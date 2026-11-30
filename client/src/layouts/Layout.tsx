@@ -6,11 +6,13 @@ export default function Layout() {
     const isLoading = navigation.state === "loading"
 
     return (
-        <div className="flex min-h-screen flex-wrap">
+        // From lg (1024px) up the sidebar sits on the left and stays put while the page scrolls.
+        // Below that it goes on top and scrolls away, so it does not cover a phone screen.
+        <div className="flex min-h-screen flex-col lg:flex-row">
             <Sidebar />
             <main
                 aria-busy={isLoading}
-                className={`min-w-0 flex-[999_1_560px] px-10 py-8 ${isLoading ? "opacity-50" : ""}`}
+                className={`min-w-0 flex-1 px-10 py-8 ${isLoading ? "opacity-50" : ""}`}
             >
                 <Outlet />
             </main>
