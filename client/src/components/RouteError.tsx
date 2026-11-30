@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType, type SVGProps } from "react"
+import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react"
 import { isAxiosError } from "axios"
 import { Link, useRevalidator, useRouteError } from "react-router"
 import {
@@ -56,6 +56,21 @@ export default function RouteError() {
     const { Icon, title, message, canRetry, retriesAlone } = describeError(error)
     const isRetrying = revalidator.state === "loading"
 
+    // Only a retry the user asked for dims the button: the automatic one changes nothing on screen
+    const [isRetryPressed, setIsRetryPressed] = useState(false)
+    const wasRetrying = useRef(false)
+    useEffect(() => {
+        if (wasRetrying.current && !isRetrying) {
+            setIsRetryPressed(false)
+        }
+        wasRetrying.current = isRetrying
+    }, [isRetrying])
+
+    function retry() {
+        setIsRetryPressed(true)
+        revalidator.revalidate()
+    }
+
     useEffect(() => {
         console.error(error)
     }, [error])
@@ -83,7 +98,7 @@ export default function RouteError() {
         <div className="flex min-h-[60vh] items-center justify-center p-4">
             <div
                 role="alert"
-                className="flex max-w-md flex-col items-center gap-3.5 rounded-2xl border border-line bg-white px-8 py-9 text-center"
+                className="flex max-w-lg flex-col items-center gap-3.5 rounded-2xl border border-line bg-white px-8 py-9 text-center"
             >
                 <div className="flex size-16 items-center justify-center rounded-full bg-page">
                     <Icon className="size-8 text-ink-soft" strokeWidth={1.8} aria-hidden="true" />
@@ -94,11 +109,12 @@ export default function RouteError() {
                     {canRetry && (
                         <button
                             type="button"
-                            onClick={() => revalidator.revalidate()}
-                            disabled={isRetrying}
+                            onClick={retry}
+                            disabled={isRetryPressed}
+                            aria-busy={isRetryPressed}
                             className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            {isRetrying ? "Reintentando..." : "Reintentar"}
+                            Reintentar
                         </button>
                     )}
                     <Link
