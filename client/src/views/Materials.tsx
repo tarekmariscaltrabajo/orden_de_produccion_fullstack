@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckCircleIcon } from "@heroicons/react/24/outline"
+import { CheckCircleIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData, useSubmit } from "react-router"
 import type { newMaterialAction } from "../actions/materialActions"
 import CatalogTabs from "../components/CatalogTabs"
@@ -103,12 +103,18 @@ export default function Materials() {
                                             <td className="px-3 py-2.5">
                                                 <StatusBadge isActive={material.isActive} />
                                             </td>
-                                            <td className="px-3 py-2.5 text-right">
+                                            <td className="px-3 py-1 text-right">
                                                 <Link
                                                     to={`/catalogos/materiales/${material.id}/editar`}
-                                                    className="font-semibold text-accent"
+                                                    aria-label={`Editar ${material.code}`}
+                                                    title="Editar"
+                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
                                                 >
-                                                    Editar
+                                                    <PencilSquareIcon
+                                                        className="size-5"
+                                                        strokeWidth={2}
+                                                        aria-hidden="true"
+                                                    />
                                                 </Link>
                                             </td>
                                         </tr>
