@@ -1,0 +1,69 @@
+import {
+    array,
+    boolean,
+    maxLength,
+    nonEmpty,
+    nullable,
+    number,
+    object,
+    optional,
+    pipe,
+    string,
+    toUpperCase,
+    transform,
+    trim,
+    type InferOutput
+} from "valibot"
+
+export const PaginationSchema = object({
+    page: number(),
+    limit: number(),
+    total: number(),
+    totalPages: number()
+})
+
+export type Pagination = InferOutput<typeof PaginationSchema>
+
+export const MaterialSchema = object({
+    id: number(),
+    code: string(),
+    description: nullable(string()),
+    isActive: boolean()
+})
+
+export type Material = InferOutput<typeof MaterialSchema>
+
+export const MaterialsResponseSchema = object({
+    data: array(MaterialSchema),
+    meta: PaginationSchema
+})
+
+export const MaterialResponseSchema = object({
+    data: MaterialSchema
+})
+
+// What the material form sends. An unchecked checkbox is not sent at all
+export const MaterialFormSchema = pipe(
+    object({
+        code: pipe(
+            string(),
+            trim(),
+            toUpperCase(),
+            nonEmpty("Escribe el código."),
+            maxLength(50, "El código puede tener hasta 50 caracteres.")
+        ),
+        description: pipe(
+            string(),
+            trim(),
+            maxLength(255, "La descripción puede tener hasta 255 caracteres.")
+        ),
+        isActive: optional(string())
+    }),
+    transform(({ code, description, isActive }) => ({
+        code,
+        description: description || null,
+        isActive: isActive === "on"
+    }))
+)
+
+export type MaterialInput = InferOutput<typeof MaterialFormSchema>
