@@ -186,6 +186,94 @@ describe("GET /api/materials", () => {
     })
 })
 
+describe("GET /api/materials?search=", () => {
+    const codes = (res: request.Response) => res.body.data.map((m: { code: string }) => m.code)
+
+    async function search(query: string) {
+        return request(server).get(`/api/materials?${query}`)
+    }
+
+    beforeEach(async () => {
+        await createMaterial({ code: "AC-CMAL3004LR", description: "Rolado en frío" })
+        await createMaterial({ code: "AC-CMAL0203LR" })
+        await createMaterial({ code: "AC-GALV0254", description: "Galvanizado G90" })
+        await createMaterial({ code: "AC-CMAL1506LR", isActive: false })
+    })
+
+    it("finds materials by part of the code, ignoring case", async () => {
+        const res = await search("search=cmal")
+
+        expect(res.status).toBe(200)
+        expect(codes(res)).toEqual(["AC-CMAL0203LR", "AC-CMAL3004LR"])
+    })
+
+    it("finds materials by part of the description, ignoring case", async () => {
+        const res = await search("search=GALVANIZADO")
+
+        expect(codes(res)).toEqual(["AC-GALV0254"])
+    })
+
+    it("counts only the matches in meta", async () => {
+        const res = await search("search=cmal&limit=1")
+
+        expect(res.body.meta).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 })
+    })
+
+    it("leaves out the inactive matches unless includeInactive is true", async () => {
+        const res = await search("search=cmal&includeInactive=true")
+
+        expect(codes(res)).toEqual(["AC-CMAL0203LR", "AC-CMAL1506LR", "AC-CMAL3004LR"])
+    })
+
+    it("trims the search", async () => {
+        const res = await search("search=%20%200254%20%20")
+
+        expect(codes(res)).toEqual(["AC-GALV0254"])
+    })
+
+    it("returns every material for an empty search", async () => {
+        const res = await search("search=%20%20")
+
+        expect(res.body.meta.total).toBe(3)
+    })
+
+    it("returns an empty list when nothing matches", async () => {
+        const res = await search("search=xyz")
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 }
+        })
+    })
+
+    it("treats % and _ as plain characters, not wildcards", async () => {
+        await createMaterial({ code: "AC_50%" })
+
+        const percent = await search("search=%25")
+        const underscore = await search("search=_")
+
+        expect(codes(percent)).toEqual(["AC_50%"])
+        expect(codes(underscore)).toEqual(["AC_50%"])
+    })
+
+    it("returns 400 for a search longer than 50 characters", async () => {
+        const res = await search(`search=${"a".repeat(51)}`)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Search must be up to 50 characters", path: "search" }
+        ])
+    })
+
+    it("returns 400 when search is sent more than once", async () => {
+        const res = await search("search=a&search=b")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Search must be a string", path: "search" }])
+    })
+})
+
 describe("GET /api/materials/:id", () => {
     it("returns the material", async () => {
         await createMaterial(validMaterial)
