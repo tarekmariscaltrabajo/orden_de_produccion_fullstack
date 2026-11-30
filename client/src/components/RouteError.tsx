@@ -1,31 +1,119 @@
+import { useEffect, useRef, type ComponentType, type SVGProps } from "react"
 import { isAxiosError } from "axios"
-import { useRouteError } from "react-router"
-import { XCircleIcon } from "@heroicons/react/24/outline"
+import { Link, useRevalidator, useRouteError } from "react-router"
+import {
+    ExclamationTriangleIcon,
+    MagnifyingGlassIcon,
+    SignalSlashIcon
+} from "@heroicons/react/24/outline"
 
-function getErrorMessage(error: unknown) {
-    if (isAxiosError(error)) {
-        if (!error.response) {
-            return "No se pudo conectar con la API. Revisa que esté encendida."
+// While the server is unreachable, the screen tries again on its own this often
+const RETRY_EVERY_MS = 15_000
+
+type ErrorView = {
+    Icon: ComponentType<SVGProps<SVGSVGElement>>
+    title: string
+    message: string
+    canRetry: boolean
+    retriesAlone: boolean
+}
+
+function describeError(error: unknown): ErrorView {
+    if (isAxiosError(error) && !error.response) {
+        return {
+            Icon: SignalSlashIcon,
+            title: "Sin conexión con el servidor",
+            message:
+                "No se pudo abrir esta pantalla. Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.",
+            canRetry: true,
+            retriesAlone: true
         }
-        if (error.response.status === 404 || error.response.status === 400) {
-            return "No se encontró lo que buscabas. Revisa la dirección."
-        }
-        return `La API respondió con un error ${error.response.status}.`
     }
-    return "Ocurrió un error inesperado."
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    if (status === 404 || status === 400) {
+        return {
+            Icon: MagnifyingGlassIcon,
+            title: "No se encontró lo que buscabas",
+            message: "Revisa la dirección o vuelve al inicio.",
+            canRetry: false,
+            retriesAlone: false
+        }
+    }
+    return {
+        Icon: ExclamationTriangleIcon,
+        title: "Algo salió mal",
+        message: status
+            ? `El servidor respondió con un error ${status}. Intenta de nuevo; si sigue igual, avisa a sistemas.`
+            : "Ocurrió un error inesperado. Intenta de nuevo; si sigue igual, avisa a sistemas.",
+        canRetry: true,
+        retriesAlone: false
+    }
 }
 
 export default function RouteError() {
     const error = useRouteError()
-    console.error(error)
+    const revalidator = useRevalidator()
+    const { Icon, title, message, canRetry, retriesAlone } = describeError(error)
+    const isRetrying = revalidator.state === "loading"
+
+    useEffect(() => {
+        console.error(error)
+    }, [error])
+
+    // The timer reads the latest revalidator, so it is not restarted on every render
+    const revalidatorRef = useRef(revalidator)
+    useEffect(() => {
+        revalidatorRef.current = revalidator
+    })
+
+    // Reloading the screen's data clears this error as soon as the server answers again
+    useEffect(() => {
+        if (!retriesAlone) {
+            return
+        }
+        const timer = setInterval(() => {
+            if (revalidatorRef.current.state === "idle") {
+                revalidatorRef.current.revalidate()
+            }
+        }, RETRY_EVERY_MS)
+        return () => clearInterval(timer)
+    }, [retriesAlone])
 
     return (
-        <div
-            role="alert"
-            className="m-8 flex items-center gap-2 rounded-lg border-2 border-warning bg-warning-bg p-5 text-lg font-bold text-warning-text"
-        >
-            <XCircleIcon className="size-7 shrink-0" strokeWidth={2} />
-            {getErrorMessage(error)}
+        <div className="flex min-h-[60vh] items-center justify-center p-4">
+            <div
+                role="alert"
+                className="flex max-w-md flex-col items-center gap-3.5 rounded-2xl border border-line bg-white px-8 py-9 text-center"
+            >
+                <div className="flex size-16 items-center justify-center rounded-full bg-page">
+                    <Icon className="size-8 text-ink-soft" strokeWidth={1.8} aria-hidden="true" />
+                </div>
+                <h1 className="text-[22px] font-bold">{title}</h1>
+                <p className="text-sm leading-relaxed text-ink-soft">{message}</p>
+                <div className="mt-1 flex flex-wrap justify-center gap-2.5">
+                    {canRetry && (
+                        <button
+                            type="button"
+                            onClick={() => revalidator.revalidate()}
+                            disabled={isRetrying}
+                            className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {isRetrying ? "Reintentando..." : "Reintentar"}
+                        </button>
+                    )}
+                    <Link
+                        to="/"
+                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    >
+                        Ir al inicio
+                    </Link>
+                </div>
+                {retriesAlone && (
+                    <p className="text-xs text-ink-soft">
+                        Se vuelve a intentar sola cada 15 segundos.
+                    </p>
+                )}
+            </div>
         </div>
     )
 }
