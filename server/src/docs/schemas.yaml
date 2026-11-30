@@ -1,5 +1,66 @@
 components:
     schemas:
+        Material:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                code:
+                    type: string
+                    maxLength: 50
+                    example: AC-CMAL3004LR
+                description:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    example: null
+                isActive:
+                    type: boolean
+                    example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        MaterialInput:
+            type: object
+            required:
+                - code
+            properties:
+                code:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed and in uppercase
+                    example: ac-cmal3004lr
+                description:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    default: true
+        MaterialUpdate:
+            type: object
+            required:
+                - code
+                - isActive
+            properties:
+                code:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed and in uppercase
+                    example: AC-CMAL3004LR
+                description:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    example: true
         Error:
             type: object
             properties:

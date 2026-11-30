@@ -1,6 +1,7 @@
 import request from "supertest"
 import db from "../config/db"
 import server, { connectDB } from "../server"
+import Material from "../models/Material.model"
 
 afterAll(async () => {
     await db.close()
@@ -22,6 +23,18 @@ describe("server", () => {
 
         expect(res.status).toBe(400)
         expect(res.headers["content-type"]).toMatch(/json/)
+    })
+
+    it("returns 500 without details when the database fails", async () => {
+        jest.spyOn(Material, "findAndCountAll").mockRejectedValueOnce(new Error("DB down"))
+        const consoleError = jest.spyOn(console, "error").mockImplementation(() => {})
+
+        const res = await request(server).get("/api/materials")
+
+        expect(res.status).toBe(500)
+        expect(res.body.errors).toEqual([{ msg: "Internal server error" }])
+        expect(consoleError).toHaveBeenCalled()
+        consoleError.mockRestore()
     })
 })
 

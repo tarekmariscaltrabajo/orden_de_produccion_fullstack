@@ -18,7 +18,10 @@ describe("API docs", () => {
     it("documents every route", async () => {
         const docs = await SwaggerParser.validate(JSON.parse(JSON.stringify(swaggerSpec)))
 
-        expect(Object.keys(docs.paths ?? {}).sort()).toEqual([])
+        expect(Object.keys(docs.paths ?? {}).sort()).toEqual([
+            "/api/materials",
+            "/api/materials/{id}"
+        ])
     })
 
     it("serves the docs page at /docs", async () => {
