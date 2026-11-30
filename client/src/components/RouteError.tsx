@@ -7,6 +7,9 @@ function getErrorMessage(error: unknown) {
         if (!error.response) {
             return "No se pudo conectar con la API. Revisa que esté encendida."
         }
+        if (error.response.status === 404 || error.response.status === 400) {
+            return "No se encontró lo que buscabas. Revisa la dirección."
+        }
         return `La API respondió con un error ${error.response.status}.`
     }
     return "Ocurrió un error inesperado."

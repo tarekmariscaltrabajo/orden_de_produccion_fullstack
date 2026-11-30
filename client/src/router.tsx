@@ -1,9 +1,13 @@
-import { createBrowserRouter } from "react-router"
+import { createBrowserRouter, redirect } from "react-router"
 import Layout from "./layouts/Layout"
 import Home from "./views/Home"
 import NotFound from "./views/NotFound"
+import Materials from "./views/Materials"
+import EditMaterial from "./views/EditMaterial"
 import RouteError from "./components/RouteError"
 import Loading from "./components/Loading"
+import { editMaterialLoader, materialsLoader } from "./loaders/materialLoaders"
+import { editMaterialAction, newMaterialAction } from "./actions/materialActions"
 
 export const router = createBrowserRouter([
     {
@@ -13,6 +17,21 @@ export const router = createBrowserRouter([
         errorElement: <RouteError />,
         children: [
             { index: true, element: <Home /> },
+            { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
+            {
+                path: "catalogos/materiales",
+                element: <Materials />,
+                loader: materialsLoader,
+                action: newMaterialAction,
+                errorElement: <RouteError />
+            },
+            {
+                path: "catalogos/materiales/:id/editar",
+                element: <EditMaterial />,
+                loader: editMaterialLoader,
+                action: editMaterialAction,
+                errorElement: <RouteError />
+            },
             { path: "*", element: <NotFound /> }
         ]
     }

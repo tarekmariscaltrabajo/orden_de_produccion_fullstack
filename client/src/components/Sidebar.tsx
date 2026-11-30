@@ -3,13 +3,14 @@ import { NavLink } from "react-router"
 type Module = {
     label: string
     to?: string
+    end?: boolean
 }
 
 // The modules without a route are not built yet
 const modules: Module[] = [
-    { label: "Inicio", to: "/" },
+    { label: "Inicio", to: "/", end: true },
     { label: "Aceros" },
-    { label: "Catálogos" },
+    { label: "Catálogos", to: "/catalogos" },
     { label: "Órdenes" },
     { label: "Trazabilidad" },
     { label: "Administración" }
@@ -28,7 +29,7 @@ export default function Sidebar() {
                         {module.to ? (
                             <NavLink
                                 to={module.to}
-                                end
+                                end={module.end}
                                 className={({ isActive }) =>
                                     `block rounded-lg px-3 py-2.5 text-sm ${
                                         isActive
