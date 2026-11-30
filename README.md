@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas, y la API de rollos de acero. Faltan las pantallas de rollos.
 
 ## Qué hace
 
@@ -14,6 +14,12 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 - **El código no se repite:** se guarda sin espacios a los lados y en mayúsculas, así que `ac-cmal3004lr` y `AC-CMAL3004LR` son el mismo.
 - **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se marque **Mostrar inactivos**.
 - **Búsqueda:** el campo arriba de la lista busca en el código y la descripción, sin distinguir mayúsculas, mientras se escribe. Se combina con **Mostrar inactivos**, y cada búsqueda nueva empieza en la página 1.
+- **Un material con rollos no cambia de código**, para que la trazabilidad de esos rollos no cambie. Su descripción y si está activo sí se pueden cambiar.
+- **Rollos de acero:** se registran con los datos de la etiqueta: folio, material, factura, número de rollo, peso, ancho, espesor y avance. El folio se captura a mano mientras se use el sistema anterior, y no se repite.
+- **El servidor calcula el gross weight:** ancho × espesor × avance × 7.85e-6 kg/mm³, guardado con 10 decimales. Con la etiqueta 9054 (475 × 1.75 × 260 mm) da 1.6965812500 kg. Los golpes son el peso entre el gross weight, redondeado hacia abajo.
+- **El avance de un rollo nunca cambia.** Los demás datos de la etiqueta se pueden corregir, y el gross weight se vuelve a calcular.
+- **Scrap de 2 % por rollo**, ajustable. Incluye puntas y colas.
+- **Un rollo no se borra, se da de baja con motivo**, y se puede reactivar. No se puede dar de baja uno en proceso o consumido.
 - **Alta en la misma pantalla de la lista:** el formulario de la derecha guarda el material, muestra un aviso y queda vacío para el siguiente. Si hay un error, lo dice debajo del campo y conserva lo que se escribió.
 
 ## Cómo funciona
@@ -51,14 +57,24 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 ### Rutas de la API
 
-| Método | Ruta                 | Qué hace                                                                                   | Éxito |
-| ------ | -------------------- | ------------------------------------------------------------------------------------------ | ----- |
-| `GET`  | `/api/materials`     | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search` | `200` |
-| `GET`  | `/api/materials/:id` | Un material, aunque esté inactivo                                                          | `200` |
-| `POST` | `/api/materials`     | Crea un material con `code`, y opcionalmente `description` e `isActive`                    | `201` |
-| `PUT`  | `/api/materials/:id` | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio                       | `200` |
+| Método  | Ruta                        | Qué hace                                                                                                                                                  | Éxito |
+| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `GET`   | `/api/materials`            | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search`                                                                | `200` |
+| `GET`   | `/api/materials/:id`        | Un material, aunque esté inactivo                                                                                                                         | `200` |
+| `POST`  | `/api/materials`            | Crea un material con `code`, y opcionalmente `description` e `isActive`                                                                                   | `201` |
+| `PUT`   | `/api/materials/:id`        | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio. El código no cambia si el material tiene rollos                                     | `200` |
+| `GET`   | `/api/coils`                | Lista los rollos del folio más nuevo al más viejo, con su material, `page`, `limit`, `status`, `materialId` y `search` (folio, factura o número de rollo) | `200` |
+| `GET`   | `/api/coils/:id`            | Un rollo, con su material y sus golpes                                                                                                                    | `200` |
+| `POST`  | `/api/coils`                | Registra un rollo; siempre nace `available`                                                                                                               | `201` |
+| `PUT`   | `/api/coils/:id`            | Corrige los datos de la etiqueta; el avance no se acepta                                                                                                  | `200` |
+| `PATCH` | `/api/coils/:id/deactivate` | Da de baja el rollo con `reason`                                                                                                                          | `200` |
+| `PATCH` | `/api/coils/:id/reactivate` | Regresa un rollo inactivo a `available`                                                                                                                   | `200` |
 
-Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código repetido y `500` sin detalles internos.
+Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
+
+Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. Por ahora la API solo cambia entre `available` e `inactive`: los demás los pondrán las órdenes, en la misma transacción que crea o cierra cada orden.
+
+Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
 
 ### Pantallas
 
@@ -94,10 +110,10 @@ server/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
     ├── handlers/          # Un handler por ruta
-    ├── middleware/        # Errores de validación, búsqueda del material, 404 y errores
-    ├── models/            # Material
-    ├── routes/            # Router de materiales
-    ├── types/             # req.material para Express
+    ├── middleware/        # Errores de validación, búsqueda del material y del rollo, 404 y errores
+    ├── models/            # Material y SteelCoil
+    ├── routes/            # Routers de materiales y de rollos
+    ├── types/             # req.material y req.coil para Express
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
@@ -208,11 +224,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Módulo Aceros:** falta la API de rollos de acero y sus pantallas.
-- [ ] **Bloquear el código de un material con rollos**, en cuanto existan los rollos: un material que ya se usó no debe cambiar de código.
+- [ ] **Módulo Aceros:** faltan las pantallas de rollos.
+- [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Columna Rollos en la lista de materiales**, con el mismo conteo que el bloqueo del código.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
+- [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Bloquear el código de un material con rollos.**
 - [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
 - [x] **Búsqueda de materiales** por código o descripción, en la API y en la lista.
 - [x] **Comparar migraciones contra modelos en la CI.**
