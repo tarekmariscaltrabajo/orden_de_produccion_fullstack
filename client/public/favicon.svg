@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -5.9 52 52">
+    <defs>
+        <linearGradient id="steel-top">
+            <stop offset="0" stop-color="#5b595a" />
+            <stop offset="0.5" stop-color="#c9c9c9" />
+            <stop offset="1" stop-color="#f6f6f6" />
+        </linearGradient>
+        <linearGradient id="steel-bottom">
+            <stop offset="0" stop-color="#6e6c6d" />
+            <stop offset="0.5" stop-color="#cfcfcf" />
+            <stop offset="1" stop-color="#fafafa" />
+        </linearGradient>
+    </defs>
+    <!-- Punzón -->
+    <path
+        d="M0 0H48V10H36.5L29 19.6H19L11.5 10H0Z"
+        fill="url(#steel-top)"
+        stroke="#111"
+        stroke-width="0.7"
+        stroke-linejoin="round"
+    />
+    <!-- Chapa estampada -->
+    <path d="M0 16.6H11.5L19 26.2H29L36.5 16.6H48" fill="none" stroke="#111" stroke-width="2.2" />
+    <path d="M0 16.6H11.5L19 26.2H29L36.5 16.6H48" fill="none" stroke="#e3141a" stroke-width="1.1" />
+    <!-- Matriz -->
+    <path
+        d="M0 20.8H11.2L18.4 30.2H29.6L36.8 20.8H48V40.2H0Z"
+        fill="url(#steel-bottom)"
+        stroke="#111"
+        stroke-width="0.7"
+        stroke-linejoin="round"
+    />
+</svg>

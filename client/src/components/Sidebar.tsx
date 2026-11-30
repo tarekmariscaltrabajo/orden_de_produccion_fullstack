@@ -1,0 +1,56 @@
+import { NavLink } from "react-router"
+
+type Module = {
+    label: string
+    to?: string
+}
+
+// The modules without a route are not built yet
+const modules: Module[] = [
+    { label: "Inicio", to: "/" },
+    { label: "Aceros" },
+    { label: "Catálogos" },
+    { label: "Órdenes" },
+    { label: "Trazabilidad" },
+    { label: "Administración" }
+]
+
+export default function Sidebar() {
+    return (
+        <nav
+            aria-label="Navegación principal"
+            className="flex flex-[1_1_220px] flex-col gap-6 bg-nav px-3.5 py-6 text-nav-text"
+        >
+            <span className="px-2.5 text-[15px] font-bold text-white">Órdenes de Producción</span>
+            <ul className="flex flex-col gap-1">
+                {modules.map((module) => (
+                    <li key={module.label}>
+                        {module.to ? (
+                            <NavLink
+                                to={module.to}
+                                end
+                                className={({ isActive }) =>
+                                    `block rounded-lg px-3 py-2.5 text-sm ${
+                                        isActive
+                                            ? "bg-nav-active font-semibold text-white"
+                                            : "font-medium hover:bg-nav-active"
+                                    }`
+                                }
+                            >
+                                {module.label}
+                            </NavLink>
+                        ) : (
+                            <span
+                                aria-disabled="true"
+                                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-nav-text/60"
+                            >
+                                {module.label}
+                                <span className="text-xs">Pronto</span>
+                            </span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    )
+}
