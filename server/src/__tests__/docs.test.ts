@@ -19,6 +19,10 @@ describe("API docs", () => {
         const docs = await SwaggerParser.validate(JSON.parse(JSON.stringify(swaggerSpec)))
 
         expect(Object.keys(docs.paths ?? {}).sort()).toEqual([
+            "/api/coils",
+            "/api/coils/{id}",
+            "/api/coils/{id}/deactivate",
+            "/api/coils/{id}/reactivate",
             "/api/materials",
             "/api/materials/{id}"
         ])

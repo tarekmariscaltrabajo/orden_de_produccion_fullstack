@@ -1,0 +1,138 @@
+import { RequestHandler } from "express"
+import { matchedData } from "express-validator"
+import { Op, Sequelize, WhereOptions } from "sequelize"
+import Material from "../models/Material.model"
+import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
+
+// % and _ are LIKE wildcards: escape them, and the escape character, so they match themselves
+const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`
+
+// A coil can only be registered, or moved, to a material that exists and is active
+async function materialError(materialId: number) {
+    const material = await Material.findByPk(materialId)
+    if (!material) return "Material does not exist"
+    if (!material.isActive) return "Material is inactive"
+    return null
+}
+
+export const getCoils: RequestHandler = async (req, res) => {
+    const { page = 1, limit = 20, status, materialId, search } = matchedData(req)
+    const offset = (page - 1) * limit
+
+    const where: WhereOptions<SteelCoil> = {}
+    if (status) where.status = status
+    if (materialId) where.materialId = materialId
+    if (search) {
+        const pattern = likeContains(search)
+        Object.assign(where, {
+            [Op.or]: [
+                Sequelize.where(Sequelize.cast(Sequelize.col("SteelCoil.folio"), "TEXT"), {
+                    [Op.iLike]: pattern
+                }),
+                { invoice: { [Op.iLike]: pattern } },
+                { coilNumber: { [Op.iLike]: pattern } }
+            ]
+        })
+    }
+
+    const { count, rows } = await SteelCoil.findAndCountAll({
+        where,
+        include: [materialInclude],
+        order: [["folio", "DESC"]],
+        limit,
+        offset
+    })
+    res.json({
+        data: rows,
+        meta: {
+            page,
+            limit,
+            total: count,
+            totalPages: Math.ceil(count / limit)
+        }
+    })
+}
+
+export const getCoilById: RequestHandler<{ id: string }> = async (req, res) => {
+    res.json({ data: req.coil })
+}
+
+export const createCoil: RequestHandler = async (req, res) => {
+    const data = matchedData(req)
+    const error = await materialError(data.materialId)
+    if (error) {
+        return res.status(400).json({ errors: [{ msg: error, path: "materialId" }] })
+    }
+
+    const coil = await SteelCoil.create({
+        folio: data.folio,
+        materialId: data.materialId,
+        invoice: data.invoice,
+        coilNumber: data.coilNumber,
+        weightKg: data.weightKg,
+        widthMm: data.widthMm,
+        thicknessMm: data.thicknessMm,
+        feedMm: data.feedMm,
+        grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, data.feedMm),
+        scrapPercent: data.scrapPercent ?? 2,
+        status: "available"
+    })
+    await coil.reload({ include: [materialInclude] })
+    res.status(201).json({ data: coil })
+}
+
+// Corrects the data from the label. The feed never changes, and neither does the status
+export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
+    const coil = req.coil!
+    const data = matchedData(req)
+    if (data.materialId !== coil.materialId) {
+        const error = await materialError(data.materialId)
+        if (error) {
+            return res.status(400).json({ errors: [{ msg: error, path: "materialId" }] })
+        }
+    }
+
+    await coil.update({
+        folio: data.folio,
+        materialId: data.materialId,
+        invoice: data.invoice,
+        coilNumber: data.coilNumber,
+        weightKg: data.weightKg,
+        widthMm: data.widthMm,
+        thicknessMm: data.thicknessMm,
+        grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, coil.feedMm),
+        scrapPercent: data.scrapPercent
+    })
+    await coil.reload({ include: [materialInclude] })
+    res.json({ data: coil })
+}
+
+// Only a coil nobody is using can be taken out: one in process belongs to an open order,
+// and a consumed one has no steel left
+const deactivateBlocked: Partial<Record<SteelCoil["status"], string>> = {
+    in_process: "A coil in process cannot be deactivated",
+    consumed: "A consumed coil cannot be deactivated",
+    inactive: "Coil is already inactive"
+}
+
+export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) => {
+    const coil = req.coil!
+    const blocked = deactivateBlocked[coil.status]
+    if (blocked) {
+        return res.status(409).json({ errors: [{ msg: blocked }] })
+    }
+    const { reason } = matchedData(req)
+    await coil.update({ status: "inactive", inactiveReason: reason })
+    res.json({ data: coil })
+}
+
+// Back to available. Once there are orders, a coil that had steel taken out will have to
+// go back to partial instead
+export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) => {
+    const coil = req.coil!
+    if (coil.status !== "inactive") {
+        return res.status(409).json({ errors: [{ msg: "Coil is not inactive" }] })
+    }
+    await coil.update({ status: "available", inactiveReason: null })
+    res.json({ data: coil })
+}

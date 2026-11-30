@@ -2,6 +2,7 @@ import express from "express"
 import path from "path"
 import cors from "cors"
 import materialsRouter from "./routes/materials.router"
+import coilsRouter from "./routes/coils.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import colors from "colors"
@@ -19,6 +20,7 @@ server.use(cors({ origin: process.env.FRONTEND_URL }))
 server.use(express.json())
 
 server.use("/api/materials", materialsRouter)
+server.use("/api/coils", coilsRouter)
 server.use("/api", notFound)
 
 if (process.env.NODE_ENV !== "production") {
