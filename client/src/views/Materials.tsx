@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react"
 import { CheckCircleIcon, MagnifyingGlassIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
-import { Form, Link, useActionData, useLoaderData, useSubmit } from "react-router"
+import {
+    Form,
+    Link,
+    useActionData,
+    useLoaderData,
+    useLocation,
+    useNavigation,
+    useSubmit
+} from "react-router"
 import type { newMaterialAction } from "../actions/materialActions"
 import CatalogTabs from "../components/CatalogTabs"
 import MaterialForm from "../components/MaterialForm"
@@ -12,6 +20,11 @@ export default function Materials() {
     const { materials, includeInactive, search } = useLoaderData<typeof materialsLoader>()
     const actionData = useActionData<typeof newMaterialAction>()
     const submit = useSubmit()
+    const navigation = useNavigation()
+    const location = useLocation()
+    // A search, a filter or a page reloads only the list: dim just that while it loads
+    const isReloadingList =
+        navigation.state === "loading" && navigation.location.pathname === location.pathname
     const created = actionData && "created" in actionData ? actionData.created : undefined
     const errors = actionData && "errors" in actionData ? actionData.errors : undefined
 
@@ -142,81 +155,86 @@ export default function Materials() {
                         </div>
                     </Form>
 
-                    {materials.data.length === 0 ? (
-                        <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
-                            {search
-                                ? `Ningún material coincide con «${search}».`
-                                : "Todavía no hay materiales registrados."}
-                        </p>
-                    ) : (
-                        <div className="relative overflow-x-auto rounded-lg border border-line">
-                            {/* Fixed shares of the width keep the columns still, whatever the rows show */}
-                            <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
-                                <thead>
-                                    <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[36%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Código
-                                        </th>
-                                        <th className="border-b border-line px-3 py-2.5 font-semibold">
-                                            Descripción
-                                        </th>
-                                        <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Estado
-                                        </th>
-                                        <th className="w-[17%] border-b border-line px-3 py-2.5">
-                                            <span className="sr-only">Acciones</span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {materials.data.map((material) => (
-                                        <tr
-                                            key={material.id}
-                                            className="border-b border-line last:border-b-0"
-                                        >
-                                            <td
-                                                title={material.code}
-                                                className={`truncate px-3 py-2.5 font-mono font-semibold ${
-                                                    material.isActive ? "" : "text-ink-soft"
-                                                }`}
-                                            >
-                                                {material.code}
-                                            </td>
-                                            <td
-                                                title={material.description ?? undefined}
-                                                className="truncate px-3 py-2.5 text-ink-soft"
-                                            >
-                                                {material.description ?? "—"}
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                <StatusBadge isActive={material.isActive} />
-                                            </td>
-                                            <td className="px-3 py-1 text-right">
-                                                <Link
-                                                    to={`/catalogos/materiales/${material.id}/editar`}
-                                                    aria-label={`Editar ${material.code}`}
-                                                    title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
-                                                >
-                                                    <PencilSquareIcon
-                                                        className="size-5"
-                                                        strokeWidth={2}
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </td>
+                    <div
+                        aria-busy={isReloadingList}
+                        className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
+                    >
+                        {materials.data.length === 0 ? (
+                            <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
+                                {search
+                                    ? `Ningún material coincide con «${search}».`
+                                    : "Todavía no hay materiales registrados."}
+                            </p>
+                        ) : (
+                            <div className="relative overflow-x-auto rounded-lg border border-line">
+                                {/* Fixed shares of the width keep the columns still, whatever the rows show */}
+                                <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
+                                    <thead>
+                                        <tr className="bg-page text-left text-xs text-ink-soft">
+                                            <th className="w-[36%] border-b border-line px-3 py-2.5 font-semibold">
+                                                Código
+                                            </th>
+                                            <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                                Descripción
+                                            </th>
+                                            <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
+                                                Estado
+                                            </th>
+                                            <th className="w-[17%] border-b border-line px-3 py-2.5">
+                                                <span className="sr-only">Acciones</span>
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+                                    </thead>
+                                    <tbody>
+                                        {materials.data.map((material) => (
+                                            <tr
+                                                key={material.id}
+                                                className="border-b border-line last:border-b-0"
+                                            >
+                                                <td
+                                                    title={material.code}
+                                                    className={`truncate px-3 py-2.5 font-mono font-semibold ${
+                                                        material.isActive ? "" : "text-ink-soft"
+                                                    }`}
+                                                >
+                                                    {material.code}
+                                                </td>
+                                                <td
+                                                    title={material.description ?? undefined}
+                                                    className="truncate px-3 py-2.5 text-ink-soft"
+                                                >
+                                                    {material.description ?? "—"}
+                                                </td>
+                                                <td className="px-3 py-2.5">
+                                                    <StatusBadge isActive={material.isActive} />
+                                                </td>
+                                                <td className="px-3 py-1 text-right">
+                                                    <Link
+                                                        to={`/catalogos/materiales/${material.id}/editar`}
+                                                        aria-label={`Editar ${material.code}`}
+                                                        title="Editar"
+                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                                                    >
+                                                        <PencilSquareIcon
+                                                            className="size-5"
+                                                            strokeWidth={2}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
 
-                    <Pagination
-                        page={materials.meta.page}
-                        totalPages={materials.meta.totalPages}
-                        pageUrl={pageUrl}
-                    />
+                        <Pagination
+                            page={materials.meta.page}
+                            totalPages={materials.meta.totalPages}
+                            pageUrl={pageUrl}
+                        />
+                    </div>
                 </div>
 
                 <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">

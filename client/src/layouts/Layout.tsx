@@ -1,9 +1,13 @@
-import { Outlet, useNavigation } from "react-router"
+import { Outlet, useLocation, useNavigation } from "react-router"
 import Sidebar from "../components/Sidebar"
 
 export default function Layout() {
     const navigation = useNavigation()
-    const isLoading = navigation.state === "loading"
+    const location = useLocation()
+    // Only a change of screen dims the page. A search or a filter on the same screen
+    // dims just what it reloads, inside that screen.
+    const isChangingScreen =
+        navigation.state === "loading" && navigation.location.pathname !== location.pathname
 
     return (
         // From lg (1024px) up the sidebar sits on the left and stays put while the page scrolls.
@@ -11,8 +15,8 @@ export default function Layout() {
         <div className="flex min-h-screen flex-col lg:flex-row">
             <Sidebar />
             <main
-                aria-busy={isLoading}
-                className={`min-w-0 flex-1 px-10 py-8 ${isLoading ? "opacity-50" : ""}`}
+                aria-busy={isChangingScreen}
+                className={`min-w-0 flex-1 px-10 py-8 ${isChangingScreen ? "opacity-50" : ""}`}
             >
                 <Outlet />
             </main>
