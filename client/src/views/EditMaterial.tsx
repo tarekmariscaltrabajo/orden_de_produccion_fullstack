@@ -16,7 +16,9 @@ export default function EditMaterial() {
                     </Link>{" "}
                     › Editar material
                 </p>
-                <h1 className="font-mono text-3xl font-bold">{material.code}</h1>
+                <h1 title={material.code} className="truncate font-mono text-3xl font-bold">
+                    {material.code}
+                </h1>
             </div>
 
             <div className="rounded-xl border border-line bg-white p-5">
