@@ -1,14 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { CheckCircleIcon, MagnifyingGlassIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
-import {
-    Form,
-    Link,
-    useActionData,
-    useLoaderData,
-    useLocation,
-    useNavigation,
-    useSubmit
-} from "react-router"
+import { Form, Link, useActionData, useLoaderData } from "react-router"
+import { useFilterForm } from "../hooks/useFilterForm"
 import type { newMaterialAction } from "../actions/materialActions"
 import CatalogTabs from "../components/CatalogTabs"
 import MaterialForm from "../components/MaterialForm"
@@ -19,12 +12,7 @@ import type { materialsLoader } from "../loaders/materialLoaders"
 export default function Materials() {
     const { materials, includeInactive, search } = useLoaderData<typeof materialsLoader>()
     const actionData = useActionData<typeof newMaterialAction>()
-    const submit = useSubmit()
-    const navigation = useNavigation()
-    const location = useLocation()
-    // A search, a filter or a page reloads only the list: dim just that while it loads
-    const isReloadingList =
-        navigation.state === "loading" && navigation.location.pathname === location.pathname
+    const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
     const errors = actionData && "errors" in actionData ? actionData.errors : undefined
 
@@ -34,35 +22,6 @@ export default function Materials() {
     if (created && created.id !== lastCreatedId) {
         setLastCreatedId(created.id)
         setFormKey(formKey + 1)
-    }
-
-    const searchRef = useRef<HTMLInputElement>(null)
-    const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-    // Back and forward change the search in the address: show it, unless the user is typing
-    useEffect(() => {
-        const input = searchRef.current
-        if (input && document.activeElement !== input) {
-            input.value = search
-        }
-    }, [search])
-
-    useEffect(() => () => clearTimeout(searchTimer.current), [])
-
-    // Sending the filters leaves out pagina, so a new search starts on page 1
-    function submitFilters(form: HTMLFormElement, replace = false) {
-        clearTimeout(searchTimer.current)
-        const data = new FormData(form)
-        if (!String(data.get("buscar")).trim()) {
-            data.delete("buscar")
-        }
-        submit(data, { method: "get", replace })
-    }
-
-    // Waits for a pause in the typing; it replaces the history entry so Back skips each letter
-    function searchWhileTyping(form: HTMLFormElement) {
-        clearTimeout(searchTimer.current)
-        searchTimer.current = setTimeout(() => submitFilters(form, true), 300)
     }
 
     function pageUrl(page: number) {
@@ -140,7 +99,7 @@ export default function Materials() {
                                     placeholder="Buscar por código o descripción"
                                     autoComplete="off"
                                     onChange={(event) =>
-                                        searchWhileTyping(event.currentTarget.form!)
+                                        submitWhileTyping(event.currentTarget.form!)
                                     }
                                     className="h-11 w-full rounded-lg border border-line-strong bg-white pr-3 pl-10 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
                                 />
