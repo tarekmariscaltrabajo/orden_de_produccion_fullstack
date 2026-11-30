@@ -1,6 +1,7 @@
 import express from "express"
 import path from "path"
 import cors from "cors"
+import materialsRouter from "./routes/materials.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import colors from "colors"
@@ -17,6 +18,7 @@ const server = express()
 server.use(cors({ origin: process.env.FRONTEND_URL }))
 server.use(express.json())
 
+server.use("/api/materials", materialsRouter)
 server.use("/api", notFound)
 
 if (process.env.NODE_ENV !== "production") {

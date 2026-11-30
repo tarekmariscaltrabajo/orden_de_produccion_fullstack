@@ -1,0 +1,302 @@
+import request from "supertest"
+import server from "../server"
+import db from "../config/db"
+import Material from "../models/Material.model"
+
+beforeAll(async () => {
+    await db.sync({ force: true })
+})
+
+beforeEach(async () => {
+    await Material.truncate({ cascade: true, restartIdentity: true })
+})
+
+afterAll(async () => {
+    await db.close()
+})
+
+const validMaterial = { code: "AC-CMAL3004LR" }
+
+async function createMaterial(body: object) {
+    return request(server).post("/api/materials").send(body)
+}
+
+describe("POST /api/materials", () => {
+    it("creates a material and returns 201", async () => {
+        const res = await createMaterial(validMaterial)
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            id: 1,
+            code: "AC-CMAL3004LR",
+            description: null,
+            isActive: true
+        })
+    })
+
+    it("returns 400 when the code is missing", async () => {
+        const res = await createMaterial({})
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Code is required", path: "code" }])
+    })
+
+    it("rejects a code that is not a string", async () => {
+        const res = await createMaterial({ code: 123 })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Code must be a string", path: "code" }])
+    })
+
+    it("rejects an empty code", async () => {
+        const res = await createMaterial({ code: "   " })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Code cannot be empty", path: "code" }])
+    })
+
+    it("rejects a code longer than 50 characters", async () => {
+        const res = await createMaterial({ code: "A".repeat(51) })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors[0].path).toBe("code")
+    })
+
+    it("trims and uppercases the code", async () => {
+        const res = await createMaterial({ code: " ac-cmal3004lr " })
+
+        expect(res.body.data.code).toBe("AC-CMAL3004LR")
+    })
+
+    it("returns 409 when the code already exists, ignoring case", async () => {
+        await createMaterial(validMaterial)
+        const res = await createMaterial({ code: "ac-cmal3004lr" })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+    })
+
+    it("saves the description trimmed", async () => {
+        const res = await createMaterial({ ...validMaterial, description: "  Acero rolado  " })
+
+        expect(res.body.data.description).toBe("Acero rolado")
+    })
+
+    it("saves an empty or null description as null", async () => {
+        const empty = await createMaterial({ code: "A-1", description: "   " })
+        const nulled = await createMaterial({ code: "A-2", description: null })
+
+        expect(empty.body.data.description).toBeNull()
+        expect(nulled.body.data.description).toBeNull()
+    })
+
+    it("rejects a description longer than 255 characters", async () => {
+        const res = await createMaterial({ ...validMaterial, description: "a".repeat(256) })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors[0].path).toBe("description")
+    })
+
+    it("creates an inactive material when isActive is false", async () => {
+        const res = await createMaterial({ ...validMaterial, isActive: false })
+
+        expect(res.body.data.isActive).toBe(false)
+    })
+
+    it("rejects an isActive that is not a boolean", async () => {
+        const res = await createMaterial({ ...validMaterial, isActive: "false" })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "isActive must be true or false", path: "isActive" }
+        ])
+    })
+
+    it("ignores fields it does not accept", async () => {
+        const res = await createMaterial({ ...validMaterial, id: 500, createdAt: "2001-01-01" })
+
+        expect(res.body.data.id).toBe(1)
+        expect(res.body.data.createdAt).not.toContain("2001")
+    })
+})
+
+describe("GET /api/materials", () => {
+    it("returns an empty list with its meta", async () => {
+        const res = await request(server).get("/api/materials")
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 }
+        })
+    })
+
+    it("returns the materials in code order", async () => {
+        for (const code of ["C-1", "A-1", "B-1"]) {
+            await createMaterial({ code })
+        }
+
+        const res = await request(server).get("/api/materials")
+
+        expect(res.body.data.map((m: { code: string }) => m.code)).toEqual(["A-1", "B-1", "C-1"])
+    })
+
+    it("leaves out the inactive materials", async () => {
+        await createMaterial({ code: "A-1" })
+        await createMaterial({ code: "B-1", isActive: false })
+
+        const res = await request(server).get("/api/materials")
+
+        expect(res.body.data.map((m: { code: string }) => m.code)).toEqual(["A-1"])
+        expect(res.body.meta.total).toBe(1)
+    })
+
+    it("includes the inactive materials when includeInactive is true", async () => {
+        await createMaterial({ code: "A-1" })
+        await createMaterial({ code: "B-1", isActive: false })
+
+        const res = await request(server).get("/api/materials?includeInactive=true")
+
+        expect(res.body.data.map((m: { code: string }) => m.code)).toEqual(["A-1", "B-1"])
+    })
+
+    it("paginates with page and limit", async () => {
+        for (let i = 1; i <= 5; i++) {
+            await createMaterial({ code: `M-${i}` })
+        }
+
+        const res = await request(server).get("/api/materials?page=2&limit=2")
+
+        expect(res.body.data.map((m: { code: string }) => m.code)).toEqual(["M-3", "M-4"])
+        expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3 })
+    })
+
+    it("returns 400 for an invalid page", async () => {
+        const res = await request(server).get("/api/materials?page=0")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors[0].path).toBe("page")
+    })
+
+    it("returns 400 for an invalid includeInactive", async () => {
+        const res = await request(server).get("/api/materials?includeInactive=yes")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors[0].path).toBe("includeInactive")
+    })
+})
+
+describe("GET /api/materials/:id", () => {
+    it("returns the material", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server).get("/api/materials/1")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.code).toBe("AC-CMAL3004LR")
+    })
+
+    it("returns an inactive material too", async () => {
+        await createMaterial({ ...validMaterial, isActive: false })
+
+        const res = await request(server).get("/api/materials/1")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.isActive).toBe(false)
+    })
+
+    it("returns 404 when it does not exist", async () => {
+        const res = await request(server).get("/api/materials/99")
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Material not found" }])
+    })
+
+    it("returns 400 for an invalid id", async () => {
+        const res = await request(server).get("/api/materials/abc")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+    })
+})
+
+describe("PUT /api/materials/:id", () => {
+    const update = { code: "AC-CMAL0203LR", description: "Otro acero", isActive: true }
+
+    it("updates the material", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server).put("/api/materials/1").send(update)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject(update)
+    })
+
+    it("deactivates the material", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server)
+            .put("/api/materials/1")
+            .send({ ...validMaterial, isActive: false })
+
+        expect(res.body.data.isActive).toBe(false)
+    })
+
+    it("clears the description when it is not sent", async () => {
+        await createMaterial({ ...validMaterial, description: "Acero rolado" })
+
+        const res = await request(server)
+            .put("/api/materials/1")
+            .send({ ...validMaterial, isActive: true })
+
+        expect(res.body.data.description).toBeNull()
+    })
+
+    it("returns 400 when isActive is missing", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server).put("/api/materials/1").send(validMaterial)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "isActive is required", path: "isActive" }])
+    })
+
+    it("keeps its own code", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server)
+            .put("/api/materials/1")
+            .send({ ...validMaterial, description: "Acero rolado", isActive: true })
+
+        expect(res.status).toBe(200)
+    })
+
+    it("returns 409 when the code belongs to another material", async () => {
+        await createMaterial(validMaterial)
+        await createMaterial({ code: "AC-CMAL0203LR" })
+
+        const res = await request(server)
+            .put("/api/materials/2")
+            .send({ code: "ac-cmal3004lr", isActive: true })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+    })
+
+    it("returns 404 when it does not exist", async () => {
+        const res = await request(server).put("/api/materials/99").send(update)
+
+        expect(res.status).toBe(404)
+    })
+})
+
+describe("DELETE /api/materials/:id", () => {
+    it("does not exist: materials are deactivated, never deleted", async () => {
+        await createMaterial(validMaterial)
+
+        const res = await request(server).delete("/api/materials/1")
+
+        expect(res.status).toBe(404)
+        expect(await Material.count()).toBe(1)
+    })
+})
