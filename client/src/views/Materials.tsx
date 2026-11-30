@@ -41,7 +41,7 @@ export default function Materials() {
                 <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold">Materiales</h2>
+                            <h2 className="text-lg font-bold">Materiales</h2>
                             <p className="text-sm text-ink-soft">
                                 Los tipos de acero que se eligen al registrar un rollo
                             </p>
@@ -132,7 +132,7 @@ export default function Materials() {
                 </div>
 
                 <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                    <h2 className="text-base font-bold">Nuevo material</h2>
+                    <h2 className="text-lg font-bold">Nuevo material</h2>
                     {created && (
                         <p
                             role="status"
