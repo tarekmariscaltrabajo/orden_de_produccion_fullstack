@@ -62,9 +62,12 @@ export default function MaterialForm({
                     defaultValue={material?.description ?? ""}
                     autoComplete="off"
                     aria-invalid={Boolean(errors?.description)}
-                    aria-describedby="description-error"
+                    aria-describedby="description-help description-error"
                     className={inputClass}
                 />
+                <p id="description-help" className="text-xs text-ink-soft">
+                    Opcional
+                </p>
                 <FieldError id="description-error" messages={errors?.description} />
             </div>
 
