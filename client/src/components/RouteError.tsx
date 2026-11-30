@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react"
 import { isAxiosError } from "axios"
-import { Link, useRevalidator, useRouteError } from "react-router"
+import { Link, useMatches, useRevalidator, useRouteError } from "react-router"
 import {
     ExclamationTriangleIcon,
     MagnifyingGlassIcon,
@@ -10,6 +10,13 @@ import {
 // While the server is unreachable, the screen tries again on its own this often
 const RETRY_EVERY_MS = 15_000
 
+// A route's `handle` names its screen, so an error can say which one failed to open
+export type ScreenHandle = { screen: string }
+
+function hasScreen(handle: unknown): handle is ScreenHandle {
+    return typeof (handle as ScreenHandle | undefined)?.screen === "string"
+}
+
 type ErrorView = {
     Icon: ComponentType<SVGProps<SVGSVGElement>>
     title: string
@@ -18,13 +25,12 @@ type ErrorView = {
     retriesAlone: boolean
 }
 
-function describeError(error: unknown): ErrorView {
+function describeError(error: unknown, screen: string): ErrorView {
     if (isAxiosError(error) && !error.response) {
         return {
             Icon: SignalSlashIcon,
             title: "Sin conexión con el servidor",
-            message:
-                "No se pudo abrir esta pantalla. Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.",
+            message: `No se pudo abrir ${screen}. Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.`,
             canRetry: true,
             retriesAlone: true
         }
@@ -53,7 +59,13 @@ function describeError(error: unknown): ErrorView {
 export default function RouteError() {
     const error = useRouteError()
     const revalidator = useRevalidator()
-    const { Icon, title, message, canRetry, retriesAlone } = describeError(error)
+    // The deepest route that names its screen; the root layout names none
+    const screen = useMatches().findLast((match) => hasScreen(match.handle))?.handle as
+        ScreenHandle | undefined
+    const { Icon, title, message, canRetry, retriesAlone } = describeError(
+        error,
+        screen?.screen ?? "esta pantalla"
+    )
     const isRetrying = revalidator.state === "loading"
 
     // Only a retry the user asked for dims the button: the automatic one changes nothing on screen

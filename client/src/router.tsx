@@ -4,7 +4,7 @@ import Home from "./views/Home"
 import NotFound from "./views/NotFound"
 import Materials from "./views/Materials"
 import EditMaterial from "./views/EditMaterial"
-import RouteError from "./components/RouteError"
+import RouteError, { type ScreenHandle } from "./components/RouteError"
 import Loading from "./components/Loading"
 import { editMaterialLoader, materialsLoader } from "./loaders/materialLoaders"
 import { editMaterialAction, newMaterialAction } from "./actions/materialActions"
@@ -23,14 +23,16 @@ export const router = createBrowserRouter([
                 element: <Materials />,
                 loader: materialsLoader,
                 action: newMaterialAction,
-                errorElement: <RouteError />
+                errorElement: <RouteError />,
+                handle: { screen: "Catálogos" } satisfies ScreenHandle
             },
             {
                 path: "catalogos/materiales/:id/editar",
                 element: <EditMaterial />,
                 loader: editMaterialLoader,
                 action: editMaterialAction,
-                errorElement: <RouteError />
+                errorElement: <RouteError />,
+                handle: { screen: "Editar material" } satisfies ScreenHandle
             },
             { path: "*", element: <NotFound /> }
         ]
