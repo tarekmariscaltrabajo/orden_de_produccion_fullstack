@@ -2,6 +2,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { RouterProvider } from "react-router/dom"
 import "@fontsource-variable/google-sans"
+import "@fontsource-variable/google-sans-code"
 import "./index.css"
 import { router } from "./router"
 

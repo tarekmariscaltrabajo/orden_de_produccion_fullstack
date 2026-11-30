@@ -75,7 +75,7 @@ El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejem
 ## Tecnologías
 
 - **Servidor:** Node.js 24, Express 5, TypeScript 7, PostgreSQL 18 con Sequelize y sequelize-typescript, express-validator, sequelize-cli para las migraciones, Swagger (swagger-jsdoc y swagger-ui-express), Jest, @swc/jest y Supertest.
-- **Cliente:** React 19, Vite, React Router con loaders y actions, Tailwind CSS 4, Axios, Valibot, heroicons, Oxlint y la fuente Google Sans, instalada con Fontsource para que no dependa de internet.
+- **Cliente:** React 19, Vite, React Router con loaders y actions, Tailwind CSS 4, Axios, Valibot, heroicons, Oxlint y las fuentes Google Sans y Google Sans Code (para los códigos), instaladas con Fontsource para que no dependan de internet.
 - **Los dos:** Prettier, GitHub Actions y PM2.
 
 ## Estructura del repositorio
