@@ -2,7 +2,7 @@ paths:
     /api/materials:
         get:
             summary: List materials in code order
-            description: Only active materials, unless includeInactive is true.
+            description: Only active materials, unless includeInactive is true. With search, only the ones whose code or description contains it.
             tags:
                 - Materials
             parameters:
@@ -16,6 +16,13 @@ paths:
                           - "true"
                           - "false"
                       default: "false"
+                - name: search
+                  in: query
+                  description: Text the code or the description must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  schema:
+                      type: string
+                      maxLength: 50
+                  example: cmal
             responses:
                 200:
                     description: A page of materials
@@ -31,7 +38,7 @@ paths:
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
-                    description: Invalid page, limit or includeInactive
+                    description: Invalid page, limit, includeInactive or search
                     content:
                         application/json:
                             schema:

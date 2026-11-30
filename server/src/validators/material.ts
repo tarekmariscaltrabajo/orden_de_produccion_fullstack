@@ -51,5 +51,13 @@ export const listMaterialsValidator = [
     query("includeInactive")
         .optional()
         .isIn(["true", "false"])
-        .withMessage("includeInactive must be true or false")
+        .withMessage("includeInactive must be true or false"),
+    query("search")
+        .optional()
+        .isString()
+        .withMessage("Search must be a string")
+        .bail()
+        .trim()
+        .isLength({ max: 50 })
+        .withMessage("Search must be up to 50 characters")
 ]
