@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas, y la API de rollos de acero. Faltan las pantallas de rollos.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas, y los rollos de acero, con su API y sus pantallas: lista, registro, detalle y edición.
 
 ## Qué hace
 
@@ -20,6 +20,7 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 - **El avance de un rollo nunca cambia.** Los demás datos de la etiqueta se pueden corregir, y el gross weight se vuelve a calcular.
 - **Scrap de 2 % por rollo**, ajustable. Incluye puntas y colas.
 - **Un rollo no se borra, se da de baja con motivo**, y se puede reactivar. No se puede dar de baja uno en proceso o consumido.
+- **Pantallas de rollos:** la lista filtra por folio, factura o número de rollo, material, estado y fechas de registro. El registro y la edición muestran el gross weight y los golpes mientras se escribe, y aceptan punto o coma decimal. Un material nuevo se da de alta desde el registro con un diálogo, sin perder lo capturado.
 - **Alta en la misma pantalla de la lista:** el formulario de la derecha guarda el material, muestra un aviso y queda vacío para el siguiente. Si hay un error, lo dice debajo del campo y conserva lo que se escribió.
 
 ## Cómo funciona
@@ -88,8 +89,15 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/catalogos`                       | Lleva a `/catalogos/materiales`                |
 | `/catalogos/materiales`            | Lista de materiales y alta de uno nuevo        |
 | `/catalogos/materiales/:id/editar` | Editar un material, y activarlo o desactivarlo |
+| `/aceros`                          | Lleva a `/aceros/rollos`                       |
+| `/aceros/rollos`                   | Lista de rollos con sus filtros                |
+| `/aceros/rollos/nuevo`             | Registrar un rollo                             |
+| `/aceros/rollos/:id`               | Detalle del rollo, darlo de baja o reactivarlo |
+| `/aceros/rollos/:id/editar`        | Corregir los datos de la etiqueta              |
 
-La lista acepta `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir.
+La lista acepta `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
+
+El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -124,12 +132,15 @@ server/
 client/
 └── src/
     ├── actions/           # Lo que pasa al enviar cada formulario
-    ├── components/        # Menú, pestañas, formularios, paginación y estados
+    ├── components/        # Menú, pestañas, formularios, diálogos, paginación y estados
+    ├── hooks/             # Formulario de filtros que vive en la dirección
     ├── layouts/           # Menú lateral + la pantalla de cada ruta
     ├── loaders/           # Lo que se lee antes de mostrar cada pantalla
     ├── services/          # Axios y las llamadas a la API, validadas con Valibot
     ├── types/             # Esquemas de Valibot y sus tipos
+    ├── utils/             # Formato de números, medidas y fechas
     ├── views/             # Una pantalla por ruta
+    ├── config.ts          # Zona horaria de la planta
     └── router.tsx         # Las rutas
 ```
 
@@ -228,12 +239,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Módulo Aceros:** faltan las pantallas de rollos.
+- [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Columna Rollos en la lista de materiales**, con el mismo conteo que el bloqueo del código.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Pantallas de rollos:** lista, registro, detalle y edición.
 - [x] **Bloquear el código de un material con rollos.**
 - [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
 - [x] **Búsqueda de materiales** por código o descripción, en la API y en la lista.
