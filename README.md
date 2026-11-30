@@ -15,7 +15,7 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 - **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se marque **Mostrar inactivos**.
 - **Búsqueda:** el campo arriba de la lista busca en el código y la descripción, sin distinguir mayúsculas, mientras se escribe. Se combina con **Mostrar inactivos**, y cada búsqueda nueva empieza en la página 1.
 - **Un material con rollos no cambia de código**, para que la trazabilidad de esos rollos no cambie. Su descripción y si está activo sí se pueden cambiar.
-- **Rollos de acero:** se registran con los datos de la etiqueta: folio, material, factura, número de rollo, peso, ancho, espesor y avance. El folio se captura a mano mientras se use el sistema anterior, y no se repite.
+- **Rollos de acero:** se registran con los datos de la etiqueta: folio, material, factura, número de rollo, peso, ancho, espesor y avance, y observaciones opcionales (daños, etiqueta ilegible, ubicación). El folio se captura a mano mientras se use el sistema anterior, y no se repite.
 - **El servidor calcula el gross weight:** ancho × espesor × avance × 7.85e-6 kg/mm³, guardado con 10 decimales. Con la etiqueta 9054 (475 × 1.75 × 260 mm) da 1.6965812500 kg. Los golpes son el peso entre el gross weight, redondeado hacia abajo.
 - **El avance de un rollo nunca cambia.** Los demás datos de la etiqueta se pueden corregir, y el gross weight se vuelve a calcular.
 - **Scrap de 2 % por rollo**, ajustable. Incluye puntas y colas.
@@ -57,24 +57,28 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 ### Rutas de la API
 
-| Método  | Ruta                        | Qué hace                                                                                                                                                  | Éxito |
-| ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `GET`   | `/api/materials`            | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search`                                                                | `200` |
-| `GET`   | `/api/materials/:id`        | Un material, aunque esté inactivo                                                                                                                         | `200` |
-| `POST`  | `/api/materials`            | Crea un material con `code`, y opcionalmente `description` e `isActive`                                                                                   | `201` |
-| `PUT`   | `/api/materials/:id`        | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio. El código no cambia si el material tiene rollos                                     | `200` |
-| `GET`   | `/api/coils`                | Lista los rollos del folio más nuevo al más viejo, con su material, `page`, `limit`, `status`, `materialId` y `search` (folio, factura o número de rollo) | `200` |
-| `GET`   | `/api/coils/:id`            | Un rollo, con su material y sus golpes                                                                                                                    | `200` |
-| `POST`  | `/api/coils`                | Registra un rollo; siempre nace `available`                                                                                                               | `201` |
-| `PUT`   | `/api/coils/:id`            | Corrige los datos de la etiqueta; el avance no se acepta                                                                                                  | `200` |
-| `PATCH` | `/api/coils/:id/deactivate` | Da de baja el rollo con `reason`                                                                                                                          | `200` |
-| `PATCH` | `/api/coils/:id/reactivate` | Regresa un rollo inactivo a `available`                                                                                                                   | `200` |
+| Método  | Ruta                        | Qué hace                                                                                                                                                                                    | Éxito |
+| ------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `GET`   | `/api/materials`            | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search`                                                                                                  | `200` |
+| `GET`   | `/api/materials/:id`        | Un material, aunque esté inactivo                                                                                                                                                           | `200` |
+| `POST`  | `/api/materials`            | Crea un material con `code`, y opcionalmente `description` e `isActive`                                                                                                                     | `201` |
+| `PUT`   | `/api/materials/:id`        | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio. El código no cambia si el material tiene rollos                                                                       | `200` |
+| `GET`   | `/api/coils`                | Lista los rollos del folio más nuevo al más viejo, con su material, `page`, `limit`, `status`, `materialId`, `search` (folio, factura o número de rollo), `registeredFrom` y `registeredTo` | `200` |
+| `GET`   | `/api/coils/:id`            | Un rollo, con su material y sus golpes                                                                                                                                                      | `200` |
+| `POST`  | `/api/coils`                | Registra un rollo; siempre nace `available`                                                                                                                                                 | `201` |
+| `PUT`   | `/api/coils/:id`            | Corrige los datos de la etiqueta; el avance no se acepta                                                                                                                                    | `200` |
+| `PATCH` | `/api/coils/:id/deactivate` | Da de baja el rollo con `reason`                                                                                                                                                            | `200` |
+| `PATCH` | `/api/coils/:id/reactivate` | Regresa un rollo inactivo a `available`                                                                                                                                                     | `200` |
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
 Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. Por ahora la API solo cambia entre `available` e `inactive`: los demás los pondrán las órdenes, en la misma transacción que crea o cierra cada orden.
 
 Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
+
+`registeredFrom` y `registeredTo` son días `YYYY-MM-DD` y los dos cuentan. Las fechas se guardan en UTC, pero el filtro usa el día de la planta (`America/Mexico_City`, en `server/src/config/plant.ts`): un rollo registrado a las 8 p.m. es de ese día, no del siguiente.
+
+En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las columnas que se agregaron después, como `notes`. Así quedan en el mismo orden que en la tabla, donde cada migración agrega su columna al final, y la comparación de la CI no falla.
 
 ### Pantallas
 
