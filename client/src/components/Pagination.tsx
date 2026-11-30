@@ -14,7 +14,7 @@ export default function Pagination({ page, totalPages, pageUrl }: PaginationProp
     const linkClass =
         "flex h-10 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
     const disabledClass =
-        "flex h-10 items-center rounded-lg border border-line bg-white px-4 text-sm text-ink-soft/60"
+        "flex h-10 cursor-not-allowed items-center rounded-lg border border-line bg-white px-4 text-sm text-ink-soft/60"
 
     return (
         <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
