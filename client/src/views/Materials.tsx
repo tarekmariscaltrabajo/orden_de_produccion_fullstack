@@ -66,20 +66,21 @@ export default function Materials() {
                             Todavía no hay materiales registrados.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto rounded-lg border border-line">
-                            <table className="w-full text-sm whitespace-nowrap">
+                        <div className="relative overflow-x-auto rounded-lg border border-line">
+                            {/* Fixed shares of the width keep the columns still, whatever the rows show */}
+                            <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[36%] border-b border-line px-3 py-2.5 font-semibold">
                                             Código
                                         </th>
                                         <th className="border-b border-line px-3 py-2.5 font-semibold">
                                             Descripción
                                         </th>
-                                        <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
                                             Estado
                                         </th>
-                                        <th className="border-b border-line px-3 py-2.5">
+                                        <th className="w-[17%] border-b border-line px-3 py-2.5">
                                             <span className="sr-only">Acciones</span>
                                         </th>
                                     </tr>
@@ -91,13 +92,17 @@ export default function Materials() {
                                             className="border-b border-line last:border-b-0"
                                         >
                                             <td
-                                                className={`px-3 py-2.5 font-mono font-semibold ${
+                                                title={material.code}
+                                                className={`truncate px-3 py-2.5 font-mono font-semibold ${
                                                     material.isActive ? "" : "text-ink-soft"
                                                 }`}
                                             >
                                                 {material.code}
                                             </td>
-                                            <td className="px-3 py-2.5 text-ink-soft">
+                                            <td
+                                                title={material.description ?? undefined}
+                                                className="truncate px-3 py-2.5 text-ink-soft"
+                                            >
                                                 {material.description ?? "—"}
                                             </td>
                                             <td className="px-3 py-2.5">
