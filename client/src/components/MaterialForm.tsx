@@ -30,7 +30,10 @@ export default function MaterialForm({
         <Form method="post" noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="code" className="text-sm font-semibold">
-                    Código
+                    Código{" "}
+                    <span aria-hidden="true" className="text-required">
+                        *
+                    </span>
                 </label>
                 <input
                     id="code"
@@ -38,6 +41,7 @@ export default function MaterialForm({
                     defaultValue={material?.code}
                     placeholder="Ej. AC-CMAL3004LR"
                     autoComplete="off"
+                    aria-required="true"
                     aria-invalid={Boolean(errors?.code)}
                     aria-describedby="code-help code-error"
                     className={`${inputClass} font-mono`}
@@ -50,7 +54,7 @@ export default function MaterialForm({
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="description" className="text-sm font-semibold">
-                    Descripción <span className="font-normal text-ink-soft">(opcional)</span>
+                    Descripción
                 </label>
                 <input
                     id="description"
