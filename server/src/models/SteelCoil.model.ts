@@ -80,6 +80,20 @@ class SteelCoil extends Model {
     })
     declare inactiveReason: string | null
 
+    // Declared here, and not left to Sequelize, so they keep the place they have in the table:
+    // a migration adds each new column after them
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare createdAt: Date
+
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare updatedAt: Date
+
+    // Damage, an unreadable label, where it is stored
+    @Column({
+        type: DataType.STRING(255)
+    })
+    declare notes: string | null
+
     // Strokes the coil gives: whole pieces of steel of one feed each. Not stored
     @Column({
         type: DataType.VIRTUAL,

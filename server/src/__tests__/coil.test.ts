@@ -440,3 +440,111 @@ describe("a material with coils", () => {
         expect(res.body.data).toMatchObject({ description: "Rolado en frío", isActive: false })
     })
 })
+
+describe("coil notes", () => {
+    it("saves the notes trimmed, and empty or missing as null", async () => {
+        const withNotes = await createCoil(validCoil({ folio: 1, notes: "  Etiqueta rota  " }))
+        const empty = await createCoil(validCoil({ folio: 2, notes: "   " }))
+        const missing = await createCoil(validCoil({ folio: 3 }))
+
+        expect(withNotes.body.data.notes).toBe("Etiqueta rota")
+        expect(empty.body.data.notes).toBeNull()
+        expect(missing.body.data.notes).toBeNull()
+    })
+
+    it("rejects notes longer than 255 characters", async () => {
+        const res = await createCoil(validCoil({ notes: "a".repeat(256) }))
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Notes must be up to 255 characters", path: "notes" }
+        ])
+    })
+
+    it("changes the notes on PUT, and clears them when they are not sent", async () => {
+        await createCoil(validCoil({ notes: "Etiqueta rota" }))
+
+        const changed = await request(server)
+            .put("/api/coils/1")
+            .send(withoutFeed(validCoil({ scrapPercent: 2, notes: "En el rack 3" })))
+        const cleared = await request(server)
+            .put("/api/coils/1")
+            .send(withoutFeed(validCoil({ scrapPercent: 2 })))
+
+        expect(changed.body.data.notes).toBe("En el rack 3")
+        expect(cleared.body.data.notes).toBeNull()
+    })
+})
+
+describe("GET /api/coils?registeredFrom=&registeredTo=", () => {
+    // Registered at these UTC times; the plant is UTC−6
+    async function registerAt(folio: number, createdAt: string) {
+        await createCoil(validCoil({ folio }))
+        await db.query('UPDATE steel_coils SET "createdAt" = :createdAt WHERE folio = :folio', {
+            replacements: { createdAt, folio }
+        })
+    }
+
+    beforeEach(async () => {
+        await registerAt(1, "2026-11-28T18:00:00Z") // Nov 28, 12:00 at the plant
+        await registerAt(2, "2026-11-30T02:00:00Z") // Nov 29, 20:00 at the plant
+        await registerAt(3, "2026-11-30T15:00:00Z") // Nov 30, 09:00 at the plant
+    })
+
+    it("counts both days, from the start of the first to the end of the last", async () => {
+        const res = await request(server).get(
+            "/api/coils?registeredFrom=2026-11-28&registeredTo=2026-11-29"
+        )
+
+        expect(folios(res)).toEqual([2, 1])
+    })
+
+    it("uses the plant's day, not the UTC day", async () => {
+        const res = await request(server).get(
+            "/api/coils?registeredFrom=2026-11-29&registeredTo=2026-11-29"
+        )
+
+        expect(folios(res)).toEqual([2])
+    })
+
+    it("accepts only one end of the range", async () => {
+        const from = await request(server).get("/api/coils?registeredFrom=2026-11-29")
+        const to = await request(server).get("/api/coils?registeredTo=2026-11-28")
+
+        expect(folios(from)).toEqual([3, 2])
+        expect(folios(to)).toEqual([1])
+    })
+
+    it("works with the other filters", async () => {
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Oxidado" })
+        await request(server).patch("/api/coils/2/deactivate").send({ reason: "Oxidado" })
+
+        const res = await request(server).get(
+            "/api/coils?registeredFrom=2026-11-29&status=inactive"
+        )
+
+        expect(folios(res)).toEqual([2])
+    })
+
+    it("returns 400 for a date that is not YYYY-MM-DD or does not exist", async () => {
+        for (const date of ["29/11/2026", "2026-11-31", "2026-02-30", "hoy"]) {
+            const res = await request(server).get(`/api/coils?registeredFrom=${date}`)
+
+            expect(res.status).toBe(400)
+            expect(res.body.errors).toEqual([
+                { msg: "registeredFrom must be a date as YYYY-MM-DD", path: "registeredFrom" }
+            ])
+        }
+    })
+
+    it("returns 400 when the range ends before it starts", async () => {
+        const res = await request(server).get(
+            "/api/coils?registeredFrom=2026-11-30&registeredTo=2026-11-29"
+        )
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "registeredTo cannot be before registeredFrom", path: "registeredTo" }
+        ])
+    })
+})

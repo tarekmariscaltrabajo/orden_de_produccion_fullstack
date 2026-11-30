@@ -3,6 +3,7 @@ import { matchedData } from "express-validator"
 import { Op, Sequelize, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
+import { PLANT_TIME_ZONE } from "../config/plant"
 
 // % and _ are LIKE wildcards: escape them, and the escape character, so they match themselves
 const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`
@@ -15,16 +16,30 @@ async function materialError(materialId: number) {
     return null
 }
 
+// The day the coil was registered, in the plant's time zone
+const registeredDay = Sequelize.cast(
+    Sequelize.fn("timezone", PLANT_TIME_ZONE, Sequelize.col("SteelCoil.createdAt")),
+    "DATE"
+)
+
 export const getCoils: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, status, materialId, search } = matchedData(req)
+    const {
+        page = 1,
+        limit = 20,
+        status,
+        materialId,
+        search,
+        registeredFrom,
+        registeredTo
+    } = matchedData(req)
     const offset = (page - 1) * limit
 
-    const where: WhereOptions<SteelCoil> = {}
-    if (status) where.status = status
-    if (materialId) where.materialId = materialId
+    const conditions: WhereOptions<SteelCoil>[] = []
+    if (status) conditions.push({ status })
+    if (materialId) conditions.push({ materialId })
     if (search) {
         const pattern = likeContains(search)
-        Object.assign(where, {
+        conditions.push({
             [Op.or]: [
                 Sequelize.where(Sequelize.cast(Sequelize.col("SteelCoil.folio"), "TEXT"), {
                     [Op.iLike]: pattern
@@ -34,9 +49,12 @@ export const getCoils: RequestHandler = async (req, res) => {
             ]
         })
     }
+    // Both days count: from the start of registeredFrom to the end of registeredTo
+    if (registeredFrom) conditions.push(Sequelize.where(registeredDay, Op.gte, registeredFrom))
+    if (registeredTo) conditions.push(Sequelize.where(registeredDay, Op.lte, registeredTo))
 
     const { count, rows } = await SteelCoil.findAndCountAll({
-        where,
+        where: { [Op.and]: conditions },
         include: [materialInclude],
         order: [["folio", "DESC"]],
         limit,
@@ -75,6 +93,7 @@ export const createCoil: RequestHandler = async (req, res) => {
         feedMm: data.feedMm,
         grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, data.feedMm),
         scrapPercent: data.scrapPercent ?? 2,
+        notes: data.notes || null,
         status: "available"
     })
     await coil.reload({ include: [materialInclude] })
@@ -101,7 +120,8 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
         widthMm: data.widthMm,
         thicknessMm: data.thicknessMm,
         grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, coil.feedMm),
-        scrapPercent: data.scrapPercent
+        scrapPercent: data.scrapPercent,
+        notes: data.notes || null
     })
     await coil.reload({ include: [materialInclude] })
     res.json({ data: coil })
