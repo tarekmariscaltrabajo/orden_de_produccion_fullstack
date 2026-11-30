@@ -1,0 +1,32 @@
+import { PLANT_TIME_ZONE } from "../config"
+
+// Numbers as the plant reads them: comma for thousands, point for decimals
+export function formatNumber(value: number, decimals = 0) {
+    return value.toLocaleString("es-MX", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+    })
+}
+
+// The gross weight keeps its 10 decimals, as on the paper order
+export function formatGrossWeight(value: number) {
+    return value.toFixed(10)
+}
+
+// A date and time in the plant's time zone, as 30/11/2026 14:05
+export function formatDateTime(iso: string) {
+    return new Date(iso).toLocaleString("es-MX", {
+        timeZone: PLANT_TIME_ZONE,
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    })
+}
+
+// A measure with only the decimals it has, up to 4: 475, 1.75, 260.5
+export function formatMeasure(value: number) {
+    return value.toLocaleString("es-MX", { maximumFractionDigits: 4 })
+}

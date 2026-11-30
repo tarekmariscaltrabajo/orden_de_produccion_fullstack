@@ -32,3 +32,20 @@ export async function createMaterial(material: MaterialInput) {
 export async function updateMaterial(id: number, material: MaterialInput) {
     await api.put(`/api/materials/${id}`, material)
 }
+
+// Every material, for a list to choose from. The API gives up to 100 per page
+export async function getAllMaterials({ includeInactive }: { includeInactive: boolean }) {
+    const materials = []
+    let page = 1
+    let totalPages = 1
+    do {
+        const { data } = await api.get("/api/materials", {
+            params: { page, limit: 100, includeInactive: includeInactive ? "true" : undefined }
+        })
+        const result = parse(MaterialsResponseSchema, data)
+        materials.push(...result.data)
+        totalPages = result.meta.totalPages
+        page++
+    } while (page <= totalPages)
+    return materials
+}
