@@ -8,6 +8,12 @@ import RouteError, { type ScreenHandle } from "./components/RouteError"
 import Loading from "./components/Loading"
 import { editMaterialLoader, materialsLoader } from "./loaders/materialLoaders"
 import { editMaterialAction, newMaterialAction } from "./actions/materialActions"
+import Coils from "./views/Coils"
+import NewCoil from "./views/NewCoil"
+import CoilDetail from "./views/CoilDetail"
+import EditCoil from "./views/EditCoil"
+import { coilLoader, coilsLoader, editCoilLoader, newCoilLoader } from "./loaders/coilLoaders"
+import { coilStatusAction, editCoilAction, newCoilAction } from "./actions/coilActions"
 
 export const router = createBrowserRouter([
     {
@@ -17,6 +23,38 @@ export const router = createBrowserRouter([
         errorElement: <RouteError />,
         children: [
             { index: true, element: <Home /> },
+            { path: "aceros", loader: () => redirect("/aceros/rollos") },
+            {
+                path: "aceros/rollos",
+                element: <Coils />,
+                loader: coilsLoader,
+                errorElement: <RouteError />,
+                handle: { screen: "Rollos de acero" } satisfies ScreenHandle
+            },
+            {
+                path: "aceros/rollos/nuevo",
+                element: <NewCoil />,
+                loader: newCoilLoader,
+                action: newCoilAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Registrar rollo" } satisfies ScreenHandle
+            },
+            {
+                path: "aceros/rollos/:id",
+                element: <CoilDetail />,
+                loader: coilLoader,
+                action: coilStatusAction,
+                errorElement: <RouteError />,
+                handle: { screen: "el rollo" } satisfies ScreenHandle
+            },
+            {
+                path: "aceros/rollos/:id/editar",
+                element: <EditCoil />,
+                loader: editCoilLoader,
+                action: editCoilAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Editar rollo" } satisfies ScreenHandle
+            },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
             {
                 path: "catalogos/materiales",

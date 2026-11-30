@@ -22,6 +22,12 @@
 
     --color-required: #b3261e;
 
+    --color-partial: #5b2a9e;
+    --color-partial-bg: #f1eafb;
+
+    --color-neutral: #4a5059;
+    --color-neutral-bg: #eceef1;
+
     --color-warning: #c98a00;
     --color-warning-bg: #fbefd9;
     --color-warning-text: #6b4700;
