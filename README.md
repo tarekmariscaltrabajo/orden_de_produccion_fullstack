@@ -6,7 +6,13 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-Por ahora es solo la base del proyecto: el servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Todavía no hay tablas ni rutas de la API. El primer módulo será **Aceros**.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está la API del catálogo de materiales, todavía sin pantallas.
+
+## Qué hace
+
+- **Catálogo de materiales:** los tipos de acero (por ejemplo `AC-CMAL3004LR`) que se eligen al registrar un rollo. Cada material tiene código, descripción opcional y si está activo.
+- **El código no se repite:** se guarda sin espacios a los lados y en mayúsculas, así que `ac-cmal3004lr` y `AC-CMAL3004LR` son el mismo.
+- **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se pidan también los inactivos.
 
 ## Cómo funciona
 
@@ -41,9 +47,18 @@ PostgreSQL  (localhost:5432, no se abre a la red)
 
 Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
-### Respuestas de la API
+### Rutas de la API
 
-Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un conflicto y `500` sin detalles internos.
+| Método | Ruta                 | Qué hace                                                                         | Éxito |
+| ------ | -------------------- | -------------------------------------------------------------------------------- | ----- |
+| `GET`  | `/api/materials`     | Lista los materiales activos por código, con `page`, `limit` e `includeInactive` | `200` |
+| `GET`  | `/api/materials/:id` | Un material, aunque esté inactivo                                                | `200` |
+| `POST` | `/api/materials`     | Crea un material con `code`, y opcionalmente `description` e `isActive`          | `201` |
+| `PUT`  | `/api/materials/:id` | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio             | `200` |
+
+Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código repetido y `500` sin detalles internos.
+
+El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejemplo `materials_code_key`), no con el texto del error: ese texto cambia según el idioma de PostgreSQL. Cada restricción única nueva se agrega a `uniqueConstraints` en `server/src/middleware/index.ts`.
 
 ## Tecnologías
 
@@ -63,7 +78,12 @@ server/
     ├── __tests__/         # Tests de integración, con un cliente de prueba en fixtures/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
-    ├── middleware/        # Errores de validación, 404 y errores
+    ├── handlers/          # Un handler por ruta
+    ├── middleware/        # Errores de validación, búsqueda del material, 404 y errores
+    ├── models/            # Material
+    ├── routes/            # Router de materiales
+    ├── types/             # req.material para Express
+    ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
 client/
@@ -75,7 +95,7 @@ client/
     └── router.tsx         # Las rutas
 ```
 
-Conforme se agreguen módulos aparecerán `handlers/`, `models/`, `routes/` y `validators/` en el servidor; `actions/`, `loaders/`, `types/` y `utils/` en el cliente.
+Conforme se agreguen pantallas aparecerán `actions/`, `loaders/`, `types/` y `utils/` en el cliente.
 
 ## Desarrollo
 
@@ -157,7 +177,7 @@ npm run format:check    # Revisa el formato sin cambiar nada
 
 Antes de cada commit corre los checks de la carpeta que cambiaste: en `server/`, `format:check`, `typecheck` y `test`; en `client/`, `format:check`, `lint` y `build`. La CI corre los mismos en cada push a `main` y en cada pull request.
 
-Un cambio en las tablas lleva dos partes: una migración nueva en `server/migrations/` y el mismo cambio en el modelo.
+Un cambio en las tablas lleva dos partes: una migración nueva en `server/migrations/` y el mismo cambio en el modelo. En `server/` la CI aplica las migraciones a una base vacía y comprueba que dejan las mismas tablas que los modelos; si falta una de las dos partes, la CI falla. Cada tabla nueva se agrega con `-t` a los dos `pg_dump` de `.github/workflows/ci.yml`.
 
 ## Producción
 
@@ -172,6 +192,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Módulo Aceros:** especificaciones de material y rollos de acero, con API, pruebas y pantallas.
-- [ ] **Comparar migraciones contra modelos en la CI**, en cuanto exista la primera tabla: aplicar las migraciones a una base vacía y comprobar que dejan las mismas tablas que los modelos.
+- [ ] **Módulo Aceros:** falta la API de rollos de acero y las pantallas de materiales y rollos.
+- [ ] **Bloquear el código de un material con rollos**, en cuanto existan los rollos: un material que ya se usó no debe cambiar de código.
+- [x] **API del catálogo de materiales**, con pruebas y Swagger.
+- [x] **Comparar migraciones contra modelos en la CI.**
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
