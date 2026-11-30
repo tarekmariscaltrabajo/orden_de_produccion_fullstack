@@ -9,7 +9,7 @@ type Module = {
 // The modules without a route are not built yet
 const modules: Module[] = [
     { label: "Inicio", to: "/", end: true },
-    { label: "Aceros" },
+    { label: "Aceros", to: "/aceros" },
     { label: "Catálogos", to: "/catalogos" },
     { label: "Órdenes" },
     { label: "Trazabilidad" },
