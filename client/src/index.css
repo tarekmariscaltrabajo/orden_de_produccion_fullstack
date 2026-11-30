@@ -2,7 +2,7 @@
 
 @theme {
     --font-sans: "Google Sans Variable", "Segoe UI", Arial, sans-serif;
-    --font-mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+    --font-mono: "Google Sans Code Variable", Consolas, "Courier New", monospace;
 
     --color-page: #f4f5f7;
     --color-line: #dde1e6;
