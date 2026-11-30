@@ -5,11 +5,16 @@ import { api } from "./api"
 type GetMaterialsOptions = {
     page: number
     includeInactive: boolean
+    search?: string
 }
 
-export async function getMaterials({ page, includeInactive }: GetMaterialsOptions) {
+export async function getMaterials({ page, includeInactive, search }: GetMaterialsOptions) {
     const { data } = await api.get("/api/materials", {
-        params: { page, includeInactive: includeInactive ? "true" : undefined }
+        params: {
+            page,
+            includeInactive: includeInactive ? "true" : undefined,
+            search: search || undefined
+        }
     })
     return parse(MaterialsResponseSchema, data)
 }

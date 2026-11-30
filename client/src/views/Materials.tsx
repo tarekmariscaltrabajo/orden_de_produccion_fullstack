@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { CheckCircleIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
+import { useEffect, useRef, useState } from "react"
+import { CheckCircleIcon, MagnifyingGlassIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData, useSubmit } from "react-router"
 import type { newMaterialAction } from "../actions/materialActions"
 import CatalogTabs from "../components/CatalogTabs"
@@ -9,7 +9,7 @@ import StatusBadge from "../components/StatusBadge"
 import type { materialsLoader } from "../loaders/materialLoaders"
 
 export default function Materials() {
-    const { materials, includeInactive } = useLoaderData<typeof materialsLoader>()
+    const { materials, includeInactive, search } = useLoaderData<typeof materialsLoader>()
     const actionData = useActionData<typeof newMaterialAction>()
     const submit = useSubmit()
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -23,14 +23,53 @@ export default function Materials() {
         setFormKey(formKey + 1)
     }
 
+    const searchRef = useRef<HTMLInputElement>(null)
+    const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+    // Back and forward change the search in the address: show it, unless the user is typing
+    useEffect(() => {
+        const input = searchRef.current
+        if (input && document.activeElement !== input) {
+            input.value = search
+        }
+    }, [search])
+
+    useEffect(() => () => clearTimeout(searchTimer.current), [])
+
+    // Sending the filters leaves out pagina, so a new search starts on page 1
+    function submitFilters(form: HTMLFormElement, replace = false) {
+        clearTimeout(searchTimer.current)
+        const data = new FormData(form)
+        if (!String(data.get("buscar")).trim()) {
+            data.delete("buscar")
+        }
+        submit(data, { method: "get", replace })
+    }
+
+    // Waits for a pause in the typing; it replaces the history entry so Back skips each letter
+    function searchWhileTyping(form: HTMLFormElement) {
+        clearTimeout(searchTimer.current)
+        searchTimer.current = setTimeout(() => submitFilters(form, true), 300)
+    }
+
     function pageUrl(page: number) {
         const params = new URLSearchParams()
         if (includeInactive) {
             params.set("inactivos", "1")
         }
+        if (search) {
+            params.set("buscar", search)
+        }
         params.set("pagina", String(page))
         return `?${params}`
     }
+
+    const total = materials.meta.total
+    const countText = search
+        ? total === 0
+            ? "Ningún material coincide"
+            : `${total} ${total === 1 ? "material coincide" : "materiales coinciden"}`
+        : `${total} ${total === 1 ? "material" : "materiales"}`
 
     return (
         <section className="flex flex-col gap-5">
@@ -39,31 +78,75 @@ export default function Materials() {
 
             <div className="flex flex-wrap items-start gap-5">
                 <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 className="text-lg font-bold">Materiales</h2>
-                            <p className="text-sm text-ink-soft">
-                                Los tipos de acero que se eligen al registrar un rollo
-                            </p>
-                        </div>
-                        <Form method="get">
+                    <Form
+                        method="get"
+                        role="search"
+                        onSubmit={(event) => {
+                            event.preventDefault()
+                            submitFilters(event.currentTarget)
+                        }}
+                        className="flex flex-col gap-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-lg font-bold">Materiales</h2>
+                                <p className="text-sm text-ink-soft">
+                                    Los tipos de acero que se eligen al registrar un rollo
+                                </p>
+                            </div>
                             <label className="flex items-center gap-2 text-sm">
                                 <input
                                     type="checkbox"
                                     name="inactivos"
                                     value="1"
                                     defaultChecked={includeInactive}
-                                    onChange={(event) => submit(event.currentTarget.form)}
+                                    onChange={(event) => submitFilters(event.currentTarget.form!)}
                                     className="size-4.5 accent-accent"
                                 />
                                 Mostrar inactivos
                             </label>
-                        </Form>
-                    </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <label htmlFor="buscar" className="sr-only">
+                                Buscar material
+                            </label>
+                            <div className="relative flex min-w-0 flex-[1_1_280px] items-center">
+                                <MagnifyingGlassIcon
+                                    className="pointer-events-none absolute left-3 size-4.5 text-ink-soft"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                />
+                                <input
+                                    ref={searchRef}
+                                    id="buscar"
+                                    name="buscar"
+                                    type="search"
+                                    defaultValue={search}
+                                    maxLength={50}
+                                    placeholder="Buscar por código o descripción"
+                                    autoComplete="off"
+                                    onChange={(event) =>
+                                        searchWhileTyping(event.currentTarget.form!)
+                                    }
+                                    className="h-11 w-full rounded-lg border border-line-strong bg-white pr-3 pl-10 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                                />
+                            </div>
+                            {/* Always shown and at a fixed width, so the search box keeps its size */}
+                            <p
+                                role="status"
+                                className="ml-auto w-44 shrink-0 text-right text-sm text-ink-soft"
+                            >
+                                {countText}
+                            </p>
+                        </div>
+                    </Form>
 
                     {materials.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
-                            Todavía no hay materiales registrados.
+                            {search
+                                ? `Ningún material coincide con «${search}».`
+                                : "Todavía no hay materiales registrados."}
                         </p>
                     ) : (
                         <div className="relative overflow-x-auto rounded-lg border border-line">
