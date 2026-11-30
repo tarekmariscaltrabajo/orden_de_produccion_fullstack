@@ -1,0 +1,62 @@
+import type { LoaderFunctionArgs } from "react-router"
+import { getCoilById, getCoils } from "../services/CoilService"
+import { getAllMaterials } from "../services/MaterialService"
+import { COIL_STATUSES, type CoilStatus } from "../types/coil"
+
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+// Reads the filters from the address. A value the API would reject is left out instead,
+// so a hand-edited address shows the list rather than an error
+function readFilters(url: URL) {
+    const params = url.searchParams
+    const status = params.get("estado") ?? ""
+    const materialId = Number(params.get("material"))
+    let registeredFrom = params.get("desde") ?? ""
+    let registeredTo = params.get("hasta") ?? ""
+    if (!isDay(registeredFrom)) registeredFrom = ""
+    if (!isDay(registeredTo)) registeredTo = ""
+    if (registeredFrom && registeredTo && registeredFrom > registeredTo) {
+        ;[registeredFrom, registeredTo] = [registeredTo, registeredFrom]
+    }
+
+    return {
+        page: Number(params.get("pagina")) || 1,
+        status: (COIL_STATUSES as readonly string[]).includes(status)
+            ? (status as CoilStatus)
+            : undefined,
+        materialId: Number.isInteger(materialId) && materialId > 0 ? materialId : undefined,
+        search: (params.get("buscar") ?? "").trim().slice(0, 50),
+        registeredFrom,
+        registeredTo
+    }
+}
+
+export async function coilsLoader({ request }: LoaderFunctionArgs) {
+    const filters = readFilters(new URL(request.url))
+    // Inactive materials too: old coils still use them
+    const [coils, materials] = await Promise.all([
+        getCoils(filters),
+        getAllMaterials({ includeInactive: true })
+    ])
+    return { coils, materials, filters }
+}
+
+export async function newCoilLoader() {
+    return { materials: await getAllMaterials({ includeInactive: false }) }
+}
+
+export async function coilLoader({ params }: LoaderFunctionArgs) {
+    return getCoilById(Number(params.id))
+}
+
+export async function editCoilLoader({ params }: LoaderFunctionArgs) {
+    const [coil, materials] = await Promise.all([
+        getCoilById(Number(params.id)),
+        getAllMaterials({ includeInactive: false })
+    ])
+    // A coil keeps its material even after that material is deactivated
+    if (!materials.some((material) => material.id === coil.materialId)) {
+        materials.unshift(coil.material)
+    }
+    return { coil, materials }
+}

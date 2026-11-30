@@ -1,0 +1,173 @@
+import {
+    array,
+    boolean,
+    check,
+    integer,
+    maxLength,
+    maxValue,
+    minValue,
+    nonEmpty,
+    nullable,
+    number,
+    object,
+    optional,
+    picklist,
+    pipe,
+    string,
+    transform,
+    trim,
+    type InferOutput
+} from "valibot"
+import { PaginationSchema } from "."
+
+export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
+export type CoilStatus = (typeof COIL_STATUSES)[number]
+
+export const coilStatusLabels: Record<CoilStatus, string> = {
+    available: "Disponible",
+    in_process: "En proceso",
+    partial: "Parcial",
+    consumed: "Consumido",
+    inactive: "Inactivo"
+}
+
+export const CoilSchema = object({
+    id: number(),
+    folio: number(),
+    materialId: number(),
+    invoice: string(),
+    coilNumber: string(),
+    weightKg: number(),
+    widthMm: number(),
+    thicknessMm: number(),
+    feedMm: number(),
+    grossWeightKg: number(),
+    scrapPercent: number(),
+    strokes: number(),
+    status: picklist(COIL_STATUSES),
+    inactiveReason: nullable(string()),
+    notes: nullable(string()),
+    createdAt: string(),
+    material: object({
+        id: number(),
+        code: string(),
+        description: nullable(string()),
+        isActive: boolean()
+    })
+})
+
+export type Coil = InferOutput<typeof CoilSchema>
+
+export const CoilsResponseSchema = object({
+    data: array(CoilSchema),
+    meta: PaginationSchema
+})
+
+export const CoilResponseSchema = object({
+    data: CoilSchema
+})
+
+// Steel density in kg/mm³ (7.85 g/cm³). The server computes the gross weight that is saved;
+// the form only shows a preview with the same formula
+export const STEEL_DENSITY_KG_PER_MM3 = 7.85e-6
+
+export function grossWeight(widthMm: number, thicknessMm: number, feedMm: number) {
+    return Number((widthMm * thicknessMm * feedMm * STEEL_DENSITY_KG_PER_MM3).toFixed(10))
+}
+
+// Reads a number typed in the plant: a decimal comma or point, no thousands separator
+export function readNumber(text: string) {
+    const normalized = text.trim().replace(",", ".")
+    if (!/^\d+(\.\d+)?$/.test(normalized)) return NaN
+    return Number(normalized)
+}
+
+const decimalsOf = (value: number) => (String(value).split(".")[1] ?? "").length
+
+// A measure typed as text: required, a number above 0, up to max, with up to `decimals` decimals
+const measure = (label: string, unit: string, max: number, decimals: number) =>
+    pipe(
+        string(),
+        trim(),
+        nonEmpty(`Escribe ${label}.`),
+        transform(readNumber),
+        number(`${capitalize(label)} debe ser un número, como 1.75 o 1,75, sin separar los miles.`),
+        check((value) => value > 0, `${capitalize(label)} debe ser mayor que 0.`),
+        maxValue(
+            max,
+            `${capitalize(label)} puede ser hasta ${max.toLocaleString("es-MX")} ${unit}.`
+        ),
+        check(
+            (value) => decimalsOf(value) <= decimals,
+            `${capitalize(label)} puede tener hasta ${decimals} decimales.`
+        )
+    )
+
+function capitalize(text: string) {
+    const [first, ...rest] = text
+    return first.toUpperCase() + rest.join("")
+}
+
+const text = (label: string) =>
+    pipe(
+        string(),
+        trim(),
+        nonEmpty(`Escribe ${label}.`),
+        maxLength(50, `${capitalize(label)} puede tener hasta 50 caracteres.`)
+    )
+
+const coilFields = {
+    folio: pipe(
+        string(),
+        trim(),
+        nonEmpty("Escribe el folio."),
+        transform(readNumber),
+        number("El folio debe ser un número entero."),
+        integer("El folio debe ser un número entero."),
+        minValue(1, "El folio debe ser mayor que 0."),
+        maxValue(2147483647, "El folio es demasiado grande.")
+    ),
+    materialId: pipe(string(), nonEmpty("Elige el material."), transform(Number)),
+    invoice: text("la factura"),
+    coilNumber: text("el número de rollo"),
+    weightKg: measure("el peso", "kg", 50000, 2),
+    widthMm: measure("el ancho", "mm", 3000, 4),
+    thicknessMm: measure("el espesor", "mm", 50, 4),
+    scrapPercent: pipe(
+        string(),
+        trim(),
+        nonEmpty("Escribe el scrap."),
+        transform(readNumber),
+        number("El scrap debe ser un número, como 2 o 2.5."),
+        minValue(0, "El scrap no puede ser negativo."),
+        maxValue(99.99, "El scrap puede ser hasta 99.99 %."),
+        check((value) => decimalsOf(value) <= 2, "El scrap puede tener hasta 2 decimales.")
+    ),
+    notes: pipe(
+        optional(string(), ""),
+        trim(),
+        maxLength(255, "Las observaciones pueden tener hasta 255 caracteres."),
+        transform((value) => value || null)
+    )
+}
+
+// What the register form sends: the same as the label, feed included
+export const NewCoilFormSchema = object({
+    ...coilFields,
+    feedMm: measure("el avance", "mm", 6000, 4)
+})
+
+// What the edit form sends: the feed never changes, so it is not part of it
+export const EditCoilFormSchema = object(coilFields)
+
+export type NewCoilInput = InferOutput<typeof NewCoilFormSchema>
+export type EditCoilInput = InferOutput<typeof EditCoilFormSchema>
+
+export const DeactivateFormSchema = object({
+    reason: pipe(
+        string(),
+        trim(),
+        nonEmpty("Escribe el motivo de la baja."),
+        maxLength(255, "El motivo puede tener hasta 255 caracteres.")
+    )
+})
