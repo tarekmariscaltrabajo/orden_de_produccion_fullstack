@@ -13,6 +13,7 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 - **Catálogo de materiales:** los tipos de acero (por ejemplo `AC-CMAL3004LR`) que se eligen al registrar un rollo. Cada material tiene código, descripción opcional y si está activo.
 - **El código no se repite:** se guarda sin espacios a los lados y en mayúsculas, así que `ac-cmal3004lr` y `AC-CMAL3004LR` son el mismo.
 - **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se marque **Mostrar inactivos**.
+- **Búsqueda:** el campo arriba de la lista busca en el código y la descripción, sin distinguir mayúsculas, mientras se escribe. Se combina con **Mostrar inactivos**, y cada búsqueda nueva empieza en la página 1.
 - **Alta en la misma pantalla de la lista:** el formulario de la derecha guarda el material, muestra un aviso y queda vacío para el siguiente. Si hay un error, lo dice debajo del campo y conserva lo que se escribió.
 
 ## Cómo funciona
@@ -50,12 +51,12 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 ### Rutas de la API
 
-| Método | Ruta                 | Qué hace                                                                         | Éxito |
-| ------ | -------------------- | -------------------------------------------------------------------------------- | ----- |
-| `GET`  | `/api/materials`     | Lista los materiales activos por código, con `page`, `limit` e `includeInactive` | `200` |
-| `GET`  | `/api/materials/:id` | Un material, aunque esté inactivo                                                | `200` |
-| `POST` | `/api/materials`     | Crea un material con `code`, y opcionalmente `description` e `isActive`          | `201` |
-| `PUT`  | `/api/materials/:id` | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio             | `200` |
+| Método | Ruta                 | Qué hace                                                                                   | Éxito |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------ | ----- |
+| `GET`  | `/api/materials`     | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search` | `200` |
+| `GET`  | `/api/materials/:id` | Un material, aunque esté inactivo                                                          | `200` |
+| `POST` | `/api/materials`     | Crea un material con `code`, y opcionalmente `description` e `isActive`                    | `201` |
+| `PUT`  | `/api/materials/:id` | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio                       | `200` |
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código repetido y `500` sin detalles internos.
 
@@ -68,7 +69,9 @@ Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { p
 | `/catalogos/materiales`            | Lista de materiales y alta de uno nuevo        |
 | `/catalogos/materiales/:id/editar` | Editar un material, y activarlo o desactivarlo |
 
-La lista acepta `?pagina=2` e `?inactivos=1` en la dirección, así que un filtro o una página se pueden recargar o compartir.
+La lista acepta `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir.
+
+`search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
 El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejemplo `materials_code_key`), no con el texto del error: ese texto cambia según el idioma de PostgreSQL. Cada restricción única nueva se agrega a `uniqueConstraints` en `server/src/middleware/index.ts`.
 
@@ -207,7 +210,10 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Módulo Aceros:** falta la API de rollos de acero y sus pantallas.
 - [ ] **Bloquear el código de un material con rollos**, en cuanto existan los rollos: un material que ya se usó no debe cambiar de código.
+- [ ] **Columna Rollos en la lista de materiales**, con el mismo conteo que el bloqueo del código.
+- [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
+- [x] **Búsqueda de materiales** por código o descripción, en la API y en la lista.
 - [x] **Comparar migraciones contra modelos en la CI.**
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
