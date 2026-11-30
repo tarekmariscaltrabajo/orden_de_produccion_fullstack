@@ -2,6 +2,7 @@ import { ErrorRequestHandler, RequestHandler } from "express"
 import { validationResult } from "express-validator"
 import { UniqueConstraintError } from "sequelize"
 import Material from "../models/Material.model"
+import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
     const errors = validationResult(req)
@@ -19,7 +20,8 @@ export const handleInputErrors: RequestHandler = (req, res, next) => {
 // The field of each unique constraint, by constraint name. Sequelize reads the field from
 // the PostgreSQL message, which fails when PostgreSQL answers in another language
 const uniqueConstraints: Record<string, { msg: string; path: string }> = {
-    materials_code_key: { msg: "Code already exists", path: "code" }
+    materials_code_key: { msg: "Code already exists", path: "code" },
+    steel_coils_folio_key: { msg: "Folio already exists", path: "folio" }
 }
 
 export const handleErrors: ErrorRequestHandler = (err, req, res, next) => {
@@ -46,5 +48,14 @@ export const validateMaterialExists: RequestHandler<{ id: string }> = async (req
         return res.status(404).json({ errors: [{ msg: "Material not found" }] })
     }
     req.material = material
+    next()
+}
+
+export const validateCoilExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const coil = await SteelCoil.findByPk(req.params.id, { include: [materialInclude] })
+    if (!coil) {
+        return res.status(404).json({ errors: [{ msg: "Coil not found" }] })
+    }
+    req.coil = coil
     next()
 }

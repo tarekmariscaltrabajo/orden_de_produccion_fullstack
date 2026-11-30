@@ -61,6 +61,199 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        CoilStatus:
+            type: string
+            enum:
+                - available
+                - in_process
+                - partial
+                - consumed
+                - inactive
+            description: Only deactivate and reactivate change it for now; the others will come from the orders
+        Coil:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                folio:
+                    type: integer
+                    example: 9054
+                materialId:
+                    type: integer
+                    example: 1
+                invoice:
+                    type: string
+                    maxLength: 50
+                    example: F-12345
+                coilNumber:
+                    type: string
+                    maxLength: 50
+                    example: R-7788
+                weightKg:
+                    type: number
+                    example: 1000
+                widthMm:
+                    type: number
+                    example: 475
+                thicknessMm:
+                    type: number
+                    example: 1.75
+                feedMm:
+                    type: number
+                    example: 260
+                grossWeightKg:
+                    type: number
+                    description: Width × thickness × feed × 7.85e-6 kg/mm³, computed by the server
+                    example: 1.69658125
+                scrapPercent:
+                    type: number
+                    example: 2
+                strokes:
+                    type: integer
+                    description: Whole strokes the weight gives, weight ÷ gross weight rounded down. Not stored
+                    example: 589
+                status:
+                    $ref: "#/components/schemas/CoilStatus"
+                inactiveReason:
+                    type: string
+                    nullable: true
+                    example: null
+                material:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
+                        description:
+                            type: string
+                            nullable: true
+                            example: null
+                        isActive:
+                            type: boolean
+                            example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        CoilInput:
+            type: object
+            required:
+                - folio
+                - materialId
+                - invoice
+                - coilNumber
+                - weightKg
+                - widthMm
+                - thicknessMm
+                - feedMm
+            properties:
+                folio:
+                    type: integer
+                    minimum: 1
+                    description: Typed by hand while the old system is still in use. Unique
+                    example: 9054
+                materialId:
+                    type: integer
+                    minimum: 1
+                    description: An active material
+                    example: 1
+                invoice:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed
+                    example: F-12345
+                coilNumber:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed
+                    example: R-7788
+                weightKg:
+                    type: number
+                    exclusiveMinimum: true
+                    minimum: 0
+                    maximum: 50000
+                    description: Up to 2 decimals
+                    example: 1000
+                widthMm:
+                    type: number
+                    exclusiveMinimum: true
+                    minimum: 0
+                    maximum: 3000
+                    description: Up to 4 decimals
+                    example: 475
+                thicknessMm:
+                    type: number
+                    exclusiveMinimum: true
+                    minimum: 0
+                    maximum: 50
+                    description: Up to 4 decimals
+                    example: 1.75
+                feedMm:
+                    type: number
+                    exclusiveMinimum: true
+                    minimum: 0
+                    maximum: 6000
+                    description: Up to 4 decimals. Never changes after this
+                    example: 260
+                scrapPercent:
+                    type: number
+                    minimum: 0
+                    maximum: 99.99
+                    default: 2
+                    description: Up to 2 decimals. Includes heads and tails
+        CoilUpdate:
+            type: object
+            description: The same fields as CoilInput, without feedMm, and with scrapPercent required
+            required:
+                - folio
+                - materialId
+                - invoice
+                - coilNumber
+                - weightKg
+                - widthMm
+                - thicknessMm
+                - scrapPercent
+            properties:
+                folio:
+                    type: integer
+                    minimum: 1
+                    example: 9054
+                materialId:
+                    type: integer
+                    minimum: 1
+                    description: A new material must be active; the one it has can stay
+                    example: 1
+                invoice:
+                    type: string
+                    maxLength: 50
+                    example: F-12345
+                coilNumber:
+                    type: string
+                    maxLength: 50
+                    example: R-7788
+                weightKg:
+                    type: number
+                    maximum: 50000
+                    example: 1000
+                widthMm:
+                    type: number
+                    maximum: 3000
+                    example: 475
+                thicknessMm:
+                    type: number
+                    maximum: 50
+                    example: 1.75
+                scrapPercent:
+                    type: number
+                    minimum: 0
+                    maximum: 99.99
+                    example: 2
         Error:
             type: object
             properties:
@@ -94,6 +287,13 @@ components:
                     type: integer
                     example: 5
     parameters:
+        CoilId:
+            name: id
+            in: path
+            required: true
+            schema:
+                type: integer
+                minimum: 1
         Page:
             name: page
             in: query

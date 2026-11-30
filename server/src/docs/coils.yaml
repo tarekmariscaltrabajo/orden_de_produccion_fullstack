@@ -1,0 +1,232 @@
+paths:
+    /api/coils:
+        get:
+            summary: List steel coils from the newest folio
+            tags:
+                - Coils
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: status
+                  in: query
+                  schema:
+                      $ref: "#/components/schemas/CoilStatus"
+                - name: materialId
+                  in: query
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: search
+                  in: query
+                  description: Text the folio, the invoice or the coil number must contain, ignoring case. Trimmed; empty means no search.
+                  schema:
+                      type: string
+                      maxLength: 50
+                  example: "917"
+            responses:
+                200:
+                    description: A page of coils, each with its material
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Coil"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, status, materialId or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Register a coil from its label
+            description: The server computes the gross weight. A new coil is always available.
+            tags:
+                - Coils
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CoilInput"
+            responses:
+                201:
+                    description: The registered coil
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Coil"
+                400:
+                    description: Invalid data, or a material that does not exist or is inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The folio already exists
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/coils/{id}:
+        parameters:
+            - $ref: "#/components/parameters/CoilId"
+        get:
+            summary: Get a coil by id
+            description: Also returns inactive coils.
+            tags:
+                - Coils
+            responses:
+                200:
+                    description: The coil, with its material
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Coil"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Coil not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Correct the label data of a coil
+            description: The feed never changes, so it cannot be sent. The status stays as it is. The gross weight is computed again with the coil's feed.
+            tags:
+                - Coils
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CoilUpdate"
+            responses:
+                200:
+                    description: The corrected coil
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Coil"
+                400:
+                    description: Invalid id or data, a feed sent, or a new material that does not exist or is inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Coil not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The folio belongs to another coil
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/coils/{id}/deactivate:
+        parameters:
+            - $ref: "#/components/parameters/CoilId"
+        patch:
+            summary: Take a coil out, with a reason
+            description: Coils are never deleted. Only an available or partial coil can be deactivated.
+            tags:
+                - Coils
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - reason
+                            properties:
+                                reason:
+                                    type: string
+                                    maxLength: 255
+                                    description: Saved trimmed
+                                    example: Rollo oxidado
+            responses:
+                200:
+                    description: The inactive coil
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Coil"
+                400:
+                    description: Invalid id or reason
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Coil not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The coil is in process, consumed or already inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/coils/{id}/reactivate:
+        parameters:
+            - $ref: "#/components/parameters/CoilId"
+        patch:
+            summary: Bring an inactive coil back as available
+            tags:
+                - Coils
+            responses:
+                200:
+                    description: The available coil, without a reason
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Coil"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Coil not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The coil is not inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
