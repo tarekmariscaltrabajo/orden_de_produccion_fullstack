@@ -75,6 +75,16 @@ const scrapPercent = (required: boolean) => {
         .withMessage("Scrap must be a number from 0 to 99.99, with up to 2 decimals")
 }
 
+const notes = () =>
+    body("notes")
+        .optional({ values: "null" })
+        .isString()
+        .withMessage("Notes must be a string")
+        .bail()
+        .trim()
+        .isLength({ max: 255 })
+        .withMessage("Notes must be up to 255 characters")
+
 export const createCoilValidator = [
     folio(),
     materialId(),
@@ -84,7 +94,8 @@ export const createCoilValidator = [
     widthMm(),
     thicknessMm(),
     feedMm(),
-    scrapPercent(false)
+    scrapPercent(false),
+    notes()
 ]
 
 export const updateCoilValidator = [
@@ -96,8 +107,18 @@ export const updateCoilValidator = [
     widthMm(),
     thicknessMm(),
     body("feedMm").not().exists().withMessage("Feed cannot change"),
-    scrapPercent(true)
+    scrapPercent(true),
+    notes()
 ]
+
+// A calendar day, YYYY-MM-DD, that exists
+const isDay = (value: unknown) =>
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
+
+const day = (field: string) =>
+    query(field).optional().custom(isDay).withMessage(`${field} must be a date as YYYY-MM-DD`)
 
 export const deactivateCoilValidator = [
     body("reason")
@@ -132,5 +153,13 @@ export const listCoilsValidator = [
         .bail()
         .trim()
         .isLength({ max: 50 })
-        .withMessage("Search must be up to 50 characters")
+        .withMessage("Search must be up to 50 characters"),
+    day("registeredFrom"),
+    day("registeredTo")
+        .bail()
+        .custom((to, { req }) => {
+            const from = req.query?.registeredFrom
+            return !isDay(from) || from <= to
+        })
+        .withMessage("registeredTo cannot be before registeredFrom")
 ]

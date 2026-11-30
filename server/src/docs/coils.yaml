@@ -23,6 +23,20 @@ paths:
                       type: string
                       maxLength: 50
                   example: "917"
+                - name: registeredFrom
+                  in: query
+                  description: First day registered, in the plant's time zone (America/Mexico_City). Included.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-11-01"
+                - name: registeredTo
+                  in: query
+                  description: Last day registered, in the plant's time zone. Included. Cannot be before registeredFrom.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-11-30"
             responses:
                 200:
                     description: A page of coils, each with its material
@@ -38,7 +52,7 @@ paths:
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
-                    description: Invalid page, limit, status, materialId or search
+                    description: Invalid page, limit, status, materialId, search or dates
                     content:
                         application/json:
                             schema:

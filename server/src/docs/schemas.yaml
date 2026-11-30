@@ -119,6 +119,11 @@ components:
                     type: string
                     nullable: true
                     example: null
+                notes:
+                    type: string
+                    nullable: true
+                    description: Damage, an unreadable label, where it is stored
+                    example: Etiqueta rota
                 material:
                     type: object
                     properties:
@@ -207,6 +212,11 @@ components:
                     maximum: 99.99
                     default: 2
                     description: Up to 2 decimals. Includes heads and tails
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Optional. Saved trimmed. Empty or missing is saved as null
         CoilUpdate:
             type: object
             description: The same fields as CoilInput, without feedMm, and with scrapPercent required
@@ -254,6 +264,11 @@ components:
                     minimum: 0
                     maximum: 99.99
                     example: 2
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
         Error:
             type: object
             properties:
