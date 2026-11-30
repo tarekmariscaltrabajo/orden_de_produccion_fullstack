@@ -20,9 +20,11 @@ export default function Sidebar() {
     return (
         <nav
             aria-label="Navegación principal"
-            className="flex flex-[1_1_220px] flex-col gap-6 bg-nav px-3.5 py-6 text-nav-text"
+            className="flex flex-[1_1_230px] flex-col gap-6 bg-nav px-3.5 py-6 text-nav-text"
         >
-            <span className="px-2.5 text-[15px] font-bold text-white">Órdenes de Producción</span>
+            <span className="px-2.5 text-base leading-tight font-bold text-white">
+                Órdenes de Producción
+            </span>
             <ul className="flex flex-col gap-1">
                 {modules.map((module) => (
                     <li key={module.label}>

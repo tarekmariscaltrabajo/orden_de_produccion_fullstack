@@ -23,7 +23,7 @@ export default function CatalogTabs() {
                         key={tab.label}
                         to={tab.to}
                         className={({ isActive }) =>
-                            `-mb-px flex h-11 items-center border-b-2 px-4 text-sm ${
+                            `-mb-px flex h-11 items-center border-b-2 px-3.5 text-sm ${
                                 isActive
                                     ? "border-accent font-semibold text-accent"
                                     : "border-transparent font-medium"
@@ -36,7 +36,7 @@ export default function CatalogTabs() {
                     <span
                         key={tab.label}
                         aria-disabled="true"
-                        className="flex h-11 items-center gap-2 px-4 text-sm font-medium text-ink-soft"
+                        className="flex h-11 items-center gap-2 px-3.5 text-sm font-medium text-ink-soft"
                     >
                         {tab.label}
                         <span className="text-xs">Pronto</span>
