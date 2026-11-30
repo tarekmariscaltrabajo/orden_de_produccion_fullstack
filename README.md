@@ -6,13 +6,14 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está la API del catálogo de materiales, todavía sin pantallas.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas.
 
 ## Qué hace
 
 - **Catálogo de materiales:** los tipos de acero (por ejemplo `AC-CMAL3004LR`) que se eligen al registrar un rollo. Cada material tiene código, descripción opcional y si está activo.
 - **El código no se repite:** se guarda sin espacios a los lados y en mayúsculas, así que `ac-cmal3004lr` y `AC-CMAL3004LR` son el mismo.
-- **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se pidan también los inactivos.
+- **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se marque **Mostrar inactivos**.
+- **Alta en la misma pantalla de la lista:** el formulario de la derecha guarda el material, muestra un aviso y queda vacío para el siguiente. Si hay un error, lo dice debajo del campo y conserva lo que se escribió.
 
 ## Cómo funciona
 
@@ -58,6 +59,17 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código repetido y `500` sin detalles internos.
 
+### Pantallas
+
+| Ruta                               | Pantalla                                       |
+| ---------------------------------- | ---------------------------------------------- |
+| `/`                                | Inicio                                         |
+| `/catalogos`                       | Lleva a `/catalogos/materiales`                |
+| `/catalogos/materiales`            | Lista de materiales y alta de uno nuevo        |
+| `/catalogos/materiales/:id/editar` | Editar un material, y activarlo o desactivarlo |
+
+La lista acepta `?pagina=2` e `?inactivos=1` en la dirección, así que un filtro o una página se pueden recargar o compartir.
+
 El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejemplo `materials_code_key`), no con el texto del error: ese texto cambia según el idioma de PostgreSQL. Cada restricción única nueva se agrega a `uniqueConstraints` en `server/src/middleware/index.ts`.
 
 ## Tecnologías
@@ -88,14 +100,15 @@ server/
     └── server.ts          # La app de Express: API, Swagger y el cliente
 client/
 └── src/
-    ├── components/        # Menú lateral y estados de carga y error
+    ├── actions/           # Lo que pasa al enviar cada formulario
+    ├── components/        # Menú, pestañas, formularios, paginación y estados
     ├── layouts/           # Menú lateral + la pantalla de cada ruta
-    ├── services/          # Axios y las llamadas a la API
+    ├── loaders/           # Lo que se lee antes de mostrar cada pantalla
+    ├── services/          # Axios y las llamadas a la API, validadas con Valibot
+    ├── types/             # Esquemas de Valibot y sus tipos
     ├── views/             # Una pantalla por ruta
     └── router.tsx         # Las rutas
 ```
-
-Conforme se agreguen pantallas aparecerán `actions/`, `loaders/`, `types/` y `utils/` en el cliente.
 
 ## Desarrollo
 
@@ -192,8 +205,9 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Módulo Aceros:** falta la API de rollos de acero y las pantallas de materiales y rollos.
+- [ ] **Módulo Aceros:** falta la API de rollos de acero y sus pantallas.
 - [ ] **Bloquear el código de un material con rollos**, en cuanto existan los rollos: un material que ya se usó no debe cambiar de código.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
+- [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
 - [x] **Comparar migraciones contra modelos en la CI.**
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
