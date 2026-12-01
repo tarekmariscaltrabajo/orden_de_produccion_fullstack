@@ -89,19 +89,21 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 ### Pantallas
 
-| Ruta                               | Pantalla                                       |
-| ---------------------------------- | ---------------------------------------------- |
-| `/`                                | Inicio                                         |
-| `/catalogos`                       | Lleva a `/catalogos/materiales`                |
-| `/catalogos/materiales`            | Lista de materiales y alta de uno nuevo        |
-| `/catalogos/materiales/:id/editar` | Editar un material, y activarlo o desactivarlo |
-| `/aceros`                          | Lleva a `/aceros/rollos`                       |
-| `/aceros/rollos`                   | Lista de rollos con sus filtros                |
-| `/aceros/rollos/nuevo`             | Registrar un rollo                             |
-| `/aceros/rollos/:id`               | Detalle del rollo, darlo de baja o reactivarlo |
-| `/aceros/rollos/:id/editar`        | Corregir los datos de la etiqueta              |
+| Ruta                                     | Pantalla                                              |
+| ---------------------------------------- | ----------------------------------------------------- |
+| `/`                                      | Inicio                                                |
+| `/catalogos`                             | Lleva a `/catalogos/materiales`                       |
+| `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo               |
+| `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo        |
+| `/catalogos/numeros-de-parte`            | Lista de números de parte y alta de uno nuevo         |
+| `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo |
+| `/aceros`                                | Lleva a `/aceros/rollos`                              |
+| `/aceros/rollos`                         | Lista de rollos con sus filtros                       |
+| `/aceros/rollos/nuevo`                   | Registrar un rollo                                    |
+| `/aceros/rollos/:id`                     | Detalle del rollo, darlo de baja o reactivarlo        |
+| `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                     |
 
-La lista acepta `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
+Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
 
@@ -247,13 +249,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
-- [ ] **Pantallas del catálogo de números de parte:** lista, alta y edición.
 - [ ] **Ligar cada número de parte a su troquel** (y si sale en DER, IZQ o al centro), en cuanto exista el catálogo de troqueles.
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
 - [x] **API del catálogo de números de parte**, con pruebas y Swagger.
+- [x] **Pantallas del catálogo de números de parte:** lista, alta y edición.
 - [x] **Pantallas de rollos:** lista, registro, detalle y edición.
 - [x] **Bloquear el código de un material con rollos.**
 - [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
