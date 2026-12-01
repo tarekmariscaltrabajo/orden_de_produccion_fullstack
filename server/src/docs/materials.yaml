@@ -34,7 +34,7 @@ paths:
                                     data:
                                         type: array
                                         items:
-                                            $ref: "#/components/schemas/Material"
+                                            $ref: "#/components/schemas/MaterialListItem"
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
