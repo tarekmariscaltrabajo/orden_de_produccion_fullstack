@@ -8,7 +8,7 @@ type Tab = {
 // The catalogs without a route are not built yet
 const tabs: Tab[] = [
     { label: "Materiales", to: "/catalogos/materiales" },
-    { label: "Números de parte" },
+    { label: "Números de parte", to: "/catalogos/numeros-de-parte" },
     { label: "Troqueles" },
     { label: "Prensas" },
     { label: "Turnos" }

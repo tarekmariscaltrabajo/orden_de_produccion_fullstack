@@ -14,6 +14,10 @@ import CoilDetail from "./views/CoilDetail"
 import EditCoil from "./views/EditCoil"
 import { coilLoader, coilsLoader, editCoilLoader, newCoilLoader } from "./loaders/coilLoaders"
 import { coilStatusAction, editCoilAction, newCoilAction } from "./actions/coilActions"
+import PartNumbers from "./views/PartNumbers"
+import EditPartNumber from "./views/EditPartNumber"
+import { editPartNumberLoader, partNumbersLoader } from "./loaders/partNumberLoaders"
+import { editPartNumberAction, newPartNumberAction } from "./actions/partNumberActions"
 
 export const router = createBrowserRouter([
     {
@@ -71,6 +75,22 @@ export const router = createBrowserRouter([
                 action: editMaterialAction,
                 errorElement: <RouteError />,
                 handle: { screen: "Editar material" } satisfies ScreenHandle
+            },
+            {
+                path: "catalogos/numeros-de-parte",
+                element: <PartNumbers />,
+                loader: partNumbersLoader,
+                action: newPartNumberAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Catálogos" } satisfies ScreenHandle
+            },
+            {
+                path: "catalogos/numeros-de-parte/:id/editar",
+                element: <EditPartNumber />,
+                loader: editPartNumberLoader,
+                action: editPartNumberAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Editar número de parte" } satisfies ScreenHandle
             },
             { path: "*", element: <NotFound /> }
         ]
