@@ -114,26 +114,29 @@ export default function CoilDetail() {
                 </div>
             )}
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+            {/* The gross weight card is wider: with its 10 decimals, 7065.0000000000 kg fits */}
+            <div className="grid gap-4 md:grid-cols-[1fr_1.3fr_1fr]">
                 <div className="rounded-xl border border-line bg-white p-5">
                     <p className="text-xs text-ink-soft">Peso del rollo</p>
                     <p className="text-2xl font-bold tabular-nums">
-                        {formatNumber(coil.weightKg, 2)}{" "}
+                        <span className="break-all">{formatNumber(coil.weightKg, 2)}</span>{" "}
                         <span className="text-sm font-medium text-ink-soft">kg</span>
                     </p>
                 </div>
                 <div className="rounded-xl border border-line bg-white p-5">
                     <p className="text-xs text-ink-soft">Gross weight</p>
                     <p className="font-mono text-2xl font-bold">
-                        {formatGrossWeight(coil.grossWeightKg)}{" "}
-                        <span className="font-sans text-sm font-medium text-ink-soft">
+                        <span className="break-all">{formatGrossWeight(coil.grossWeightKg)}</span>{" "}
+                        <span className="font-sans text-sm font-medium whitespace-nowrap text-ink-soft">
                             kg por golpe
                         </span>
                     </p>
                 </div>
                 <div className="rounded-xl border border-line bg-white p-5">
                     <p className="text-xs text-ink-soft">Golpes posibles</p>
-                    <p className="text-2xl font-bold tabular-nums">{formatNumber(coil.strokes)}</p>
+                    <p className="text-2xl font-bold break-all tabular-nums">
+                        {formatNumber(coil.strokes)}
+                    </p>
                 </div>
             </div>
 

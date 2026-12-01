@@ -205,25 +205,25 @@ export default function Coils() {
                         <table className="w-full min-w-170 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[8%] border-b border-line px-2.5 py-3 font-semibold">
+                                    <th className="w-[8.5%] border-b border-line px-2 py-3 font-semibold">
                                         Folio
                                     </th>
-                                    <th className="w-[19%] border-b border-line px-2.5 py-3 font-semibold">
+                                    <th className="w-[18.5%] border-b border-line px-2 py-3 font-semibold">
                                         Material
                                     </th>
-                                    <th className="w-[10%] border-b border-line px-2.5 py-3 font-semibold">
+                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
                                         Factura
                                     </th>
-                                    <th className="w-[14%] border-b border-line px-2.5 py-3 font-semibold">
+                                    <th className="w-[13.5%] border-b border-line px-2 py-3 font-semibold">
                                         Número de rollo
                                     </th>
-                                    <th className="w-[12%] border-b border-line px-2.5 py-3 text-right font-semibold">
+                                    <th className="w-[11.5%] border-b border-line px-2 py-3 text-right font-semibold">
                                         Peso (kg)
                                     </th>
-                                    <th className="w-[17%] border-b border-line px-2.5 py-3 text-right font-semibold">
+                                    <th className="w-[19.5%] border-b border-line px-2 py-3 text-right font-semibold">
                                         Gross weight
                                     </th>
-                                    <th className="w-[15%] border-b border-line px-2.5 py-3 font-semibold">
+                                    <th className="w-[14.5%] border-b border-line px-2 py-3 font-semibold">
                                         Estado
                                     </th>
                                     <th className="w-[5%] border-b border-line py-3">
@@ -239,35 +239,35 @@ export default function Coils() {
                                             key={coil.id}
                                             className={`border-b border-line last:border-b-0 ${isInactive ? "text-ink-soft" : ""}`}
                                         >
-                                            <td className="px-2.5 py-3 font-mono font-semibold">
+                                            <td
+                                                title={String(coil.folio)}
+                                                className="truncate px-2 py-3 font-mono font-semibold"
+                                            >
                                                 {coil.folio}
                                             </td>
                                             <td
                                                 title={coil.material.code}
-                                                className="truncate px-2.5 py-3 font-mono"
+                                                className="truncate px-2 py-3 font-mono"
                                             >
                                                 {coil.material.code}
                                             </td>
-                                            <td
-                                                title={coil.invoice}
-                                                className="truncate px-2.5 py-3"
-                                            >
+                                            <td title={coil.invoice} className="truncate px-2 py-3">
                                                 {coil.invoice}
                                             </td>
                                             <td
                                                 title={coil.coilNumber}
-                                                className="truncate px-2.5 py-3"
+                                                className="truncate px-2 py-3"
                                             >
                                                 {coil.coilNumber}
                                             </td>
-                                            <td className="px-2.5 py-3 text-right tabular-nums">
+                                            <td className="px-2 py-3 text-right tabular-nums">
                                                 {formatNumber(coil.weightKg, 2)}
                                             </td>
-                                            <td className="px-2.5 py-3 text-right tabular-nums">
+                                            <td className="px-2 py-3 text-right tabular-nums">
                                                 {formatGrossWeight(coil.grossWeightKg)}
                                             </td>
                                             <td
-                                                className="px-2.5 py-3"
+                                                className="px-2 py-3"
                                                 title={coil.inactiveReason ?? undefined}
                                             >
                                                 <CoilStatusBadge status={coil.status} />
