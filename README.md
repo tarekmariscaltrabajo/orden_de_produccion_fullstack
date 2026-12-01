@@ -241,7 +241,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
-- [ ] **Columna Rollos en la lista de materiales**, con el mismo conteo que el bloqueo del código.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
@@ -249,5 +248,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [x] **Bloquear el código de un material con rollos.**
 - [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
 - [x] **Búsqueda de materiales** por código o descripción, en la API y en la lista.
+- [x] **Columna Rollos en la lista de materiales:** cuenta los rollos en uso, todos menos los dados de baja, y lleva a la lista de rollos de ese material.
 - [x] **Comparar migraciones contra modelos en la CI.**
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.

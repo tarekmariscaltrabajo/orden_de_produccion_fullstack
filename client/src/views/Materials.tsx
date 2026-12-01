@@ -130,16 +130,22 @@ export default function Materials() {
                                 <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
                                     <thead>
                                         <tr className="bg-page text-left text-xs text-ink-soft">
-                                            <th className="w-[36%] border-b border-line px-3 py-2.5 font-semibold">
+                                            <th className="w-[34%] border-b border-line px-3 py-2.5 font-semibold">
                                                 Código
                                             </th>
                                             <th className="border-b border-line px-3 py-2.5 font-semibold">
                                                 Descripción
                                             </th>
-                                            <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
+                                            <th
+                                                title="Rollos en uso: todos menos los dados de baja"
+                                                className="w-[13%] border-b border-line px-3 py-2.5 text-right font-semibold"
+                                            >
+                                                Rollos
+                                            </th>
+                                            <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
                                                 Estado
                                             </th>
-                                            <th className="w-[17%] border-b border-line px-3 py-2.5">
+                                            <th className="w-[12%] border-b border-line px-3 py-2.5">
                                                 <span className="sr-only">Acciones</span>
                                             </th>
                                         </tr>
@@ -163,6 +169,19 @@ export default function Materials() {
                                                     className="truncate px-3 py-2.5 text-ink-soft"
                                                 >
                                                     {material.description ?? "—"}
+                                                </td>
+                                                <td className="px-3 py-2.5 text-right tabular-nums">
+                                                    {material.coilCount > 0 ? (
+                                                        <Link
+                                                            to={`/aceros/rollos?material=${material.id}`}
+                                                            aria-label={`Ver los rollos de ${material.code}`}
+                                                            className="font-semibold text-accent underline-offset-2 hover:underline"
+                                                        >
+                                                            {material.coilCount}
+                                                        </Link>
+                                                    ) : (
+                                                        <span className="text-ink-soft">0</span>
+                                                    )}
                                                 </td>
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge isActive={material.isActive} />

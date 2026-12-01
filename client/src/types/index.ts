@@ -33,8 +33,14 @@ export const MaterialSchema = object({
 
 export type Material = InferOutput<typeof MaterialSchema>
 
+// The list also says how many coils of each material are in use (every status but inactive)
+export const MaterialListItemSchema = object({
+    ...MaterialSchema.entries,
+    coilCount: number()
+})
+
 export const MaterialsResponseSchema = object({
-    data: array(MaterialSchema),
+    data: array(MaterialListItemSchema),
     meta: PaginationSchema
 })
 
