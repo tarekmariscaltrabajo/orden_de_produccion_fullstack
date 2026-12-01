@@ -1,4 +1,4 @@
-import { NavLink } from "react-router"
+import { Link, NavLink } from "react-router"
 
 type Module = {
     label: string
@@ -22,9 +22,12 @@ export default function Sidebar() {
             aria-label="Navegación principal"
             className="flex flex-col gap-6 bg-nav px-3.5 py-6 text-nav-text lg:sticky lg:top-0 lg:h-screen lg:w-57.5 lg:shrink-0 lg:overflow-y-auto"
         >
-            <span className="px-2.5 text-base leading-tight font-bold text-white">
+            <Link
+                to="/"
+                className="rounded-lg px-2.5 text-base leading-tight font-bold cursor-pointer text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+            >
                 Órdenes de Producción
-            </span>
+            </Link>
             <ul className="flex flex-col gap-1">
                 {modules.map((module) => (
                     <li key={module.label}>
