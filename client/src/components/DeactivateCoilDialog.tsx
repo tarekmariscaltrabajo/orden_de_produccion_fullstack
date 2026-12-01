@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react"
 import { useFetcher } from "react-router"
 import type { coilStatusAction } from "../actions/coilActions"
 import FieldError from "./FieldError"
+import { invalidField } from "./fieldStyles"
 
 type DeactivateCoilDialogProps = {
     folio: number
@@ -68,7 +69,7 @@ export default function DeactivateCoilDialog({ folio, open, onClose }: Deactivat
                             aria-invalid={Boolean(errors?.reason)}
                             aria-describedby="reason-error"
                             placeholder="Oxidado, dañado, regresado al proveedor, registrado por error…"
-                            className="w-full resize-y rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                            className={`w-full resize-y rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none ${invalidField}`}
                         />
                         <FieldError id="reason-error" messages={errors?.reason} />
                         <FieldError
