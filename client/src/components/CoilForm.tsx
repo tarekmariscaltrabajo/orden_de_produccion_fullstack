@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react"
-import { LockClosedIcon, PlusIcon } from "@heroicons/react/24/outline"
+import { CheckIcon, LockClosedIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useNavigation } from "react-router"
 import { safeParse } from "valibot"
 import type { CoilFormErrors } from "../actions/coilActions"
@@ -122,9 +122,6 @@ export default function CoilForm({
     const weight = validMeasure("weightKg")
     const gross = width && thickness && feed ? grossWeight(width, thickness, feed) : null
     const strokes = gross && weight ? Math.floor(weight / gross) : null
-    const hasGrossMeasures = [measures.widthMm, measures.thicknessMm, measures.feedMm].some(
-        (value) => value.trim() !== ""
-    )
 
     return (
         <div className="flex flex-wrap items-start gap-5">
@@ -355,35 +352,64 @@ export default function CoilForm({
                 </div>
             </Form>
 
-            <aside className="flex min-w-0 flex-[1_1_330px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                <h2 className="text-lg font-bold">Lo calcula la app</h2>
-                <div className="flex flex-col gap-1">
-                    <p className="text-xs text-ink-soft">Gross weight</p>
-                    <p className="text-[22px] font-bold break-all">
-                        <span className="font-mono">{gross ? formatGrossWeight(gross) : "—"}</span>{" "}
-                        <span className="text-sm font-medium text-ink-soft">kg por golpe</span>
+            <aside className="flex min-w-0 flex-[1_1_330px] flex-col gap-4">
+                <section className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Lo calcula la app</h2>
+                    <div className="flex flex-col gap-1">
+                        <p className="text-xs text-ink-soft">Gross weight</p>
+                        <p className="text-[22px] font-bold break-all">
+                            <span className="font-mono">
+                                {gross ? formatGrossWeight(gross) : "—"}
+                            </span>{" "}
+                            <span className="text-sm font-medium text-ink-soft">kg por golpe</span>
+                        </p>
+                        <p className="text-xs leading-relaxed text-ink-soft">
+                            Ancho × espesor × avance × densidad del acero, 7.85 g/cm³
+                        </p>
+                    </div>
+                    <div className="h-px bg-line" />
+                    <div className="flex flex-col gap-1">
+                        <p className="text-xs text-ink-soft">Golpes posibles</p>
+                        <p className="text-[22px] font-bold break-all tabular-nums">
+                            {strokes !== null ? formatNumber(strokes) : "—"}
+                        </p>
+                        <p className="text-xs leading-relaxed text-ink-soft">
+                            Peso ÷ gross weight, redondeado hacia abajo
+                        </p>
+                    </div>
+                    <p className="rounded-lg bg-page px-3 py-2.5 text-xs leading-relaxed text-ink-soft">
+                        Las piezas esperadas se calculan en la orden: golpes × piezas por golpe del
+                        troquel × (100% − scrap del rollo).
                     </p>
-                    <p className="text-xs leading-relaxed text-ink-soft">
-                        Ancho × espesor × avance × densidad del acero, 7.85 g/cm³
-                    </p>
-                </div>
-                <div className="h-px bg-line" />
-                <div className="flex flex-col gap-1">
-                    <p className="text-xs text-ink-soft">Golpes posibles</p>
-                    <p className="text-[22px] font-bold break-all tabular-nums">
-                        {strokes !== null ? formatNumber(strokes) : "—"}
-                    </p>
-                    <p className="text-xs leading-relaxed text-ink-soft">
-                        Peso ÷ gross weight, redondeado hacia abajo
-                    </p>
-                </div>
-                <p className="rounded-lg bg-page px-3 py-2.5 text-xs leading-relaxed text-ink-soft">
-                    {gross
-                        ? "Es una vista previa: al guardar, el servidor hace el mismo cálculo."
-                        : hasGrossMeasures
-                          ? "El cálculo aparece cuando el ancho, el espesor y el avance son válidos."
-                          : "Escribe el ancho, el espesor y el avance para ver el cálculo."}
-                </p>
+                </section>
+
+                <section className="flex flex-col gap-3 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Al editar un rollo con órdenes</h2>
+                    <ul className="flex flex-col gap-2 text-sm">
+                        {[
+                            "Folio y material",
+                            "Peso, ancho, espesor y scrap",
+                            "Avance: nunca se modifica"
+                        ].map((fields) => (
+                            <li key={fields} className="flex items-center gap-2.5">
+                                <LockClosedIcon
+                                    className="size-4 shrink-0 text-ink-soft"
+                                    strokeWidth={2}
+                                    aria-label="Bloqueado:"
+                                />
+                                {fields}
+                            </li>
+                        ))}
+                        <li className="flex items-center gap-2.5">
+                            <CheckIcon
+                                className="size-4 shrink-0 text-success"
+                                strokeWidth={2.5}
+                                aria-label="Se puede corregir:"
+                            />
+                            Factura, número de rollo y observaciones
+                        </li>
+                    </ul>
+                </section>
             </aside>
 
             <NewMaterialDialog
