@@ -355,7 +355,7 @@ export default function CoilForm({
                 </div>
             </Form>
 
-            <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
+            <aside className="flex min-w-0 flex-[1_1_330px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
                 <h2 className="text-lg font-bold">Lo calcula la app</h2>
                 <div className="flex flex-col gap-1">
                     <p className="text-xs text-ink-soft">Gross weight</p>
