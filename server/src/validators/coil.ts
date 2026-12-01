@@ -47,21 +47,23 @@ function isMeasure(value: unknown, decimals: number, max: number, min = 0, inclu
 }
 
 // The upper limits keep the gross weight inside its column: 3000 × 50 × 6000 mm
-// weighs 7065 kg, under the 9999 kg that numeric(14,10) holds
-const measure = (field: string, label: string, max: number, decimals: number) =>
+// weighs 7065 kg, under the 9999 kg that numeric(14,10) holds. The lower limits keep it
+// above 0 once rounded: 10 × 0.1 × 10 mm weighs 0.0000785 kg, so a coil has at most
+// about 637 million strokes
+const measure = (field: string, label: string, min: number, max: number, decimals: number) =>
     body(field)
         .exists()
         .withMessage(`${label} is required`)
         .bail()
-        .custom((value) => isMeasure(value, decimals, max))
+        .custom((value) => isMeasure(value, decimals, max, min, true))
         .withMessage(
-            `${label} must be a number above 0, up to ${max}, with up to ${decimals} decimals`
+            `${label} must be a number from ${min} to ${max}, with up to ${decimals} decimals`
         )
 
-const weightKg = () => measure("weightKg", "Weight", 50000, 2)
-const widthMm = () => measure("widthMm", "Width", 3000, 4)
-const thicknessMm = () => measure("thicknessMm", "Thickness", 50, 4)
-const feedMm = () => measure("feedMm", "Feed", 6000, 4)
+const weightKg = () => measure("weightKg", "Weight", 1, 50000, 2)
+const widthMm = () => measure("widthMm", "Width", 10, 3000, 4)
+const thicknessMm = () => measure("thicknessMm", "Thickness", 0.1, 50, 4)
+const feedMm = () => measure("feedMm", "Feed", 10, 6000, 4)
 
 const scrapPercent = (required: boolean) => {
     const chain = body("scrapPercent")

@@ -117,11 +117,16 @@ describe("POST /api/coils", () => {
         }
     })
 
-    it("rejects measures sent as text, zero, negative or above their limit", async () => {
+    it("rejects measures sent as text, zero, negative, below or above their limits", async () => {
         const cases = [
             { weightKg: "1000" },
             { weightKg: 0 },
             { widthMm: -475 },
+            { weightKg: 0.99 },
+            { widthMm: 9.9999 },
+            { thicknessMm: 0.09 },
+            { feedMm: 9.9999 },
+            { thicknessMm: 1e-7 },
             { thicknessMm: 51 },
             { feedMm: 6000.0001 },
             { weightKg: 50000.01 }
@@ -132,6 +137,16 @@ describe("POST /api/coils", () => {
             expect(res.status).toBe(400)
             expect(res.body.errors[0].path).toBe(Object.keys(change)[0])
         }
+    })
+
+    it("accepts the smallest measures, with a gross weight above 0", async () => {
+        const res = await createCoil(
+            validCoil({ weightKg: 1, widthMm: 10, thicknessMm: 0.1, feedMm: 10 })
+        )
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.grossWeightKg).toBe(0.0000785)
+        expect(res.body.data.strokes).toBe(12738)
     })
 
     it("rejects more decimals than each column keeps", async () => {

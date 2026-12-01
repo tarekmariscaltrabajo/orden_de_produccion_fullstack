@@ -84,15 +84,19 @@ export function readNumber(text: string) {
 
 const decimalsOf = (value: number) => (String(value).split(".")[1] ?? "").length
 
-// A measure typed as text: required, a number above 0, up to max, with up to `decimals` decimals
-const measure = (label: string, unit: string, max: number, decimals: number) =>
+// A measure typed as text: required, a number from min to max, with up to `decimals` decimals.
+// The same limits as the server
+const measure = (label: string, unit: string, min: number, max: number, decimals: number) =>
     pipe(
         string(),
         trim(),
         nonEmpty(`Escribe ${label}.`),
         transform(readNumber),
         number(`${capitalize(label)} debe ser un número, como 1.75 o 1,75, sin separar los miles.`),
-        check((value) => value > 0, `${capitalize(label)} debe ser mayor que 0.`),
+        minValue(
+            min,
+            `${capitalize(label)} debe ser de al menos ${min.toLocaleString("es-MX")} ${unit}.`
+        ),
         maxValue(
             max,
             `${capitalize(label)} puede ser hasta ${max.toLocaleString("es-MX")} ${unit}.`
@@ -130,9 +134,9 @@ const coilFields = {
     materialId: pipe(string(), nonEmpty("Elige el material."), transform(Number)),
     invoice: text("la factura"),
     coilNumber: text("el número de rollo"),
-    weightKg: measure("el peso", "kg", 50000, 2),
-    widthMm: measure("el ancho", "mm", 3000, 4),
-    thicknessMm: measure("el espesor", "mm", 50, 4),
+    weightKg: measure("el peso", "kg", 1, 50000, 2),
+    widthMm: measure("el ancho", "mm", 10, 3000, 4),
+    thicknessMm: measure("el espesor", "mm", 0.1, 50, 4),
     scrapPercent: pipe(
         string(),
         trim(),
@@ -154,7 +158,7 @@ const coilFields = {
 // What the register form sends: the same as the label, feed included
 export const NewCoilFormSchema = object({
     ...coilFields,
-    feedMm: measure("el avance", "mm", 6000, 4)
+    feedMm: measure("el avance", "mm", 10, 6000, 4)
 })
 
 // What the edit form sends: the feed never changes, so it is not part of it

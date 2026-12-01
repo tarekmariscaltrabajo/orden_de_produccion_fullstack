@@ -180,29 +180,25 @@ components:
                     example: R-7788
                 weightKg:
                     type: number
-                    exclusiveMinimum: true
-                    minimum: 0
+                    minimum: 1
                     maximum: 50000
                     description: Up to 2 decimals
                     example: 1000
                 widthMm:
                     type: number
-                    exclusiveMinimum: true
-                    minimum: 0
+                    minimum: 10
                     maximum: 3000
                     description: Up to 4 decimals
                     example: 475
                 thicknessMm:
                     type: number
-                    exclusiveMinimum: true
-                    minimum: 0
+                    minimum: 0.1
                     maximum: 50
                     description: Up to 4 decimals
                     example: 1.75
                 feedMm:
                     type: number
-                    exclusiveMinimum: true
-                    minimum: 0
+                    minimum: 10
                     maximum: 6000
                     description: Up to 4 decimals. Never changes after this
                     example: 260
@@ -249,14 +245,17 @@ components:
                     example: R-7788
                 weightKg:
                     type: number
+                    minimum: 1
                     maximum: 50000
                     example: 1000
                 widthMm:
                     type: number
+                    minimum: 10
                     maximum: 3000
                     example: 475
                 thicknessMm:
                     type: number
+                    minimum: 0.1
                     maximum: 50
                     example: 1.75
                 scrapPercent:
