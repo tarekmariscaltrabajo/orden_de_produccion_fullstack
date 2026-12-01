@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react"
 import { useFetcher } from "react-router"
 import type { newMaterialAction } from "../actions/materialActions"
-import type { Material } from "../types"
+import { useFieldErrors } from "../hooks/useFieldErrors"
+import { MaterialFieldsSchema, type Material } from "../types"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 
@@ -19,7 +20,8 @@ export default function NewMaterialDialog({ open, onClose, onCreated }: NewMater
     const dialogRef = useRef<HTMLDialogElement>(null)
     const fetcher = useFetcher<typeof newMaterialAction>()
     const isSubmitting = fetcher.state !== "idle"
-    const errors = fetcher.data && "errors" in fetcher.data ? fetcher.data.errors : undefined
+    const actionErrors = fetcher.data && "errors" in fetcher.data ? fetcher.data.errors : undefined
+    const { errors, onChange, onBlur } = useFieldErrors(MaterialFieldsSchema.entries, actionErrors)
     const created = fetcher.data && "created" in fetcher.data ? fetcher.data.created : undefined
 
     useEffect(() => {
@@ -50,6 +52,8 @@ export default function NewMaterialDialog({ open, onClose, onCreated }: NewMater
                     method="post"
                     action="/catalogos/materiales"
                     noValidate
+                    onChange={onChange}
+                    onBlur={onBlur}
                     className="flex flex-col gap-4"
                 >
                     <h2 id="new-material-title" className="text-lg font-bold">
