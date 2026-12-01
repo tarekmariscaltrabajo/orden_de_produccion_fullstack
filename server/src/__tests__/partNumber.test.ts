@@ -2,6 +2,7 @@ import request from "supertest"
 import server from "../server"
 import db from "../config/db"
 import PartNumber from "../models/PartNumber.model"
+import Die from "../models/Die.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
@@ -9,6 +10,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     await PartNumber.truncate({ cascade: true, restartIdentity: true })
+    await Die.truncate({ cascade: true, restartIdentity: true })
 })
 
 afterAll(async () => {
@@ -365,5 +367,164 @@ describe("PUT /api/part-numbers/:id", () => {
 
         expect(res.status).toBe(404)
         expect(res.body.errors).toEqual([{ msg: "Part number not found" }])
+    })
+})
+
+describe("part number on a die", () => {
+    // Die 1 is LR, die 2 is C2, die 3 is an inactive C1
+    beforeEach(async () => {
+        await Die.bulkCreate([
+            { name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 },
+            { name: "TRP-TI-P42-104-C2", kind: "C", piecesPerStroke: 2 },
+            { name: "TRP-OLD-C1", kind: "C", piecesPerStroke: 1, isActive: false }
+        ])
+    })
+
+    const left = { code: "ESB3004I-AA", name: "Soporte izq", dieId: 1, position: "left" }
+    const right = { code: "ESB3004D-AA", name: "Soporte der", dieId: 1, position: "right" }
+    const center = { code: "T15-DC-0104", name: "Brazo", dieId: 2, position: "center" }
+
+    it("creates a part number without a die", async () => {
+        const res = await createPart(validPart)
+
+        expect(res.body.data).toMatchObject({ dieId: null, position: null, die: null })
+    })
+
+    it("puts the left and the right piece on an LR die, and returns the die", async () => {
+        const leftRes = await createPart(left)
+        const rightRes = await createPart(right)
+
+        expect(leftRes.status).toBe(201)
+        expect(rightRes.status).toBe(201)
+        expect(leftRes.body.data).toMatchObject({
+            dieId: 1,
+            position: "left",
+            die: { id: 1, name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 }
+        })
+    })
+
+    it("puts a center piece on a C die", async () => {
+        const res = await createPart(center)
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.die).toMatchObject({ kind: "C", piecesPerStroke: 2 })
+    })
+
+    it("returns 409 when the die already has a piece in that position", async () => {
+        await createPart(left)
+        await createPart(center)
+
+        const twoLeft = await createPart({ ...left, code: "OTRA-I" })
+        const twoCenter = await createPart({ ...center, code: "OTRA-C" })
+
+        const error = {
+            msg: "The die already has a part number in that position",
+            path: "position"
+        }
+        expect(twoLeft.status).toBe(409)
+        expect(twoLeft.body.errors).toEqual([error])
+        expect(twoCenter.status).toBe(409)
+        expect(twoCenter.body.errors).toEqual([error])
+    })
+
+    it("rejects a position the die does not have", async () => {
+        const centerOnLr = await createPart({ ...left, position: "center" })
+        const leftOnC = await createPart({ ...center, position: "left" })
+
+        expect(centerOnLr.status).toBe(400)
+        expect(centerOnLr.body.errors).toEqual([
+            { msg: "An LR die takes a left or a right piece", path: "position" }
+        ])
+        expect(leftOnC.body.errors).toEqual([
+            { msg: "A C die takes a center piece", path: "position" }
+        ])
+    })
+
+    it("rejects a die that does not exist or is inactive", async () => {
+        const missing = await createPart({ ...center, dieId: 99 })
+        const inactive = await createPart({ ...center, dieId: 3 })
+
+        expect(missing.status).toBe(400)
+        expect(missing.body.errors).toEqual([{ msg: "Die does not exist", path: "dieId" }])
+        expect(inactive.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
+    })
+
+    it("asks for the die and the position together", async () => {
+        const noPosition = await createPart({ ...validPart, dieId: 1 })
+        const noDie = await createPart({ ...validPart, position: "left" })
+
+        expect(noPosition.status).toBe(400)
+        expect(noPosition.body.errors).toEqual([
+            { msg: "Position is required with a die", path: "position" }
+        ])
+        expect(noDie.body.errors).toEqual([{ msg: "Position needs a die", path: "position" }])
+    })
+
+    it("rejects an invalid die id or position", async () => {
+        const badId = await createPart({ ...left, dieId: "1" })
+        const badPosition = await createPart({ ...left, position: "IZQ" })
+
+        expect(badId.body.errors).toEqual([{ msg: "Die must be a valid id", path: "dieId" }])
+        expect(badPosition.body.errors).toEqual([
+            { msg: "Position must be left, right or center", path: "position" }
+        ])
+    })
+
+    it("returns the die in the list and in the detail", async () => {
+        await createPart(center)
+
+        const list = await request(server).get("/api/part-numbers")
+        const detail = await request(server).get("/api/part-numbers/1")
+
+        expect(list.body.data[0].die.name).toBe("TRP-TI-P42-104-C2")
+        expect(detail.body.data.die.name).toBe("TRP-TI-P42-104-C2")
+    })
+
+    it("moves a part number to the other side, and takes it off its die", async () => {
+        await createPart(left)
+
+        const moved = await request(server)
+            .put("/api/part-numbers/1")
+            .send({ ...left, position: "right", isActive: true })
+        const off = await request(server)
+            .put("/api/part-numbers/1")
+            .send({ code: left.code, name: left.name, dieId: null, position: null, isActive: true })
+
+        expect(moved.body.data).toMatchObject({ dieId: 1, position: "right" })
+        expect(off.body.data).toMatchObject({ dieId: null, position: null, die: null })
+    })
+
+    it("keeps the die when dieId and position are not sent", async () => {
+        await createPart(left)
+
+        const res = await request(server)
+            .put("/api/part-numbers/1")
+            .send({ code: left.code, name: "Otro nombre", isActive: true })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ name: "Otro nombre", dieId: 1, position: "left" })
+    })
+
+    it("keeps editing a part number whose die was deactivated", async () => {
+        await createPart(center)
+        await Die.update({ isActive: false }, { where: { id: 2 } })
+
+        const res = await request(server)
+            .put("/api/part-numbers/1")
+            .send({ ...center, name: "Brazo corto", isActive: true })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ name: "Brazo corto", dieId: 2 })
+    })
+
+    it("does not move a part number to an inactive die", async () => {
+        await createPart(center)
+
+        const res = await request(server)
+            .put("/api/part-numbers/1")
+            .send({ ...center, dieId: 3, isActive: true })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
     })
 })

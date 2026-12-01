@@ -302,6 +302,22 @@ components:
                 isActive:
                     type: boolean
                     example: true
+                dieId:
+                    type: integer
+                    nullable: true
+                    example: 1
+                position:
+                    type: string
+                    nullable: true
+                    enum:
+                        - left
+                        - right
+                        - center
+                    example: left
+                die:
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/DieSummary"
                 createdAt:
                     type: string
                     format: date-time
@@ -329,6 +345,20 @@ components:
                     nullable: true
                     maxLength: 255
                     description: Saved trimmed. Empty or missing is saved as null
+                dieId:
+                    type: integer
+                    nullable: true
+                    description: The die the piece comes from. Optional for now; missing is saved as null. It must exist and be active, unless it does not change
+                    example: 1
+                position:
+                    type: string
+                    nullable: true
+                    enum:
+                        - left
+                        - right
+                        - center
+                    description: Where the piece comes out of its die. left or right on an LR die, center on a C die. Required with dieId; each die takes each position once
+                    example: left
                 isActive:
                     type: boolean
                     default: true
@@ -354,6 +384,20 @@ components:
                     nullable: true
                     maxLength: 255
                     description: Saved trimmed. Empty or missing is saved as null
+                dieId:
+                    type: integer
+                    nullable: true
+                    description: The die the piece comes from. Optional for now; on update, missing keeps the current die and null takes it off. It must exist and be active, unless it does not change
+                    example: 1
+                position:
+                    type: string
+                    nullable: true
+                    enum:
+                        - left
+                        - right
+                        - center
+                    description: Where the piece comes out of its die. left or right on an LR die, center on a C die. Required with dieId; each die takes each position once
+                    example: left
                 isActive:
                     type: boolean
                     example: true
@@ -398,12 +442,58 @@ components:
                 isActive:
                     type: boolean
                     example: true
+                partNumbers:
+                    type: array
+                    description: Left, right, then center
+                    items:
+                        $ref: "#/components/schemas/DiePartNumber"
                 createdAt:
                     type: string
                     format: date-time
                 updatedAt:
                     type: string
                     format: date-time
+        DieSummary:
+            type: object
+            description: The die of a part number
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    example: TRP-CO-ALB-3004-LR
+                kind:
+                    $ref: "#/components/schemas/DieKind"
+                piecesPerStroke:
+                    type: integer
+                    example: 1
+                isActive:
+                    type: boolean
+                    example: true
+        DiePartNumber:
+            type: object
+            description: A part number of a die
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                code:
+                    type: string
+                    example: ESB3004I-AA
+                name:
+                    type: string
+                    example: REINFORCEMENT HINGE LH
+                position:
+                    type: string
+                    enum:
+                        - left
+                        - right
+                        - center
+                    example: left
+                isActive:
+                    type: boolean
+                    example: true
         DieInput:
             type: object
             required:

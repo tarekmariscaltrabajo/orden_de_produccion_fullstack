@@ -5,6 +5,7 @@ import Material from "../models/Material.model"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
+import { dieInclude, partNumbersInclude } from "../models/includes"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
     const errors = validationResult(req)
@@ -25,7 +26,11 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     materials_code_key: { msg: "Code already exists", path: "code" },
     steel_coils_folio_key: { msg: "Folio already exists", path: "folio" },
     part_numbers_code_key: { msg: "Code already exists", path: "code" },
-    dies_name_key: { msg: "Name already exists", path: "name" }
+    dies_name_key: { msg: "Name already exists", path: "name" },
+    part_numbers_dieId_position_key: {
+        msg: "The die already has a part number in that position",
+        path: "position"
+    }
 }
 
 export const handleErrors: ErrorRequestHandler = (err, req, res, next) => {
@@ -65,7 +70,7 @@ export const validateCoilExists: RequestHandler<{ id: string }> = async (req, re
 }
 
 export const validatePartNumberExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const partNumber = await PartNumber.findByPk(req.params.id)
+    const partNumber = await PartNumber.findByPk(req.params.id, { include: [dieInclude] })
     if (!partNumber) {
         return res.status(404).json({ errors: [{ msg: "Part number not found" }] })
     }
@@ -74,7 +79,7 @@ export const validatePartNumberExists: RequestHandler<{ id: string }> = async (r
 }
 
 export const validateDieExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const die = await Die.findByPk(req.params.id)
+    const die = await Die.findByPk(req.params.id, { include: [partNumbersInclude] })
     if (!die) {
         return res.status(404).json({ errors: [{ msg: "Die not found" }] })
     }
