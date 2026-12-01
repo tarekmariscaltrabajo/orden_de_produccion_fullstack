@@ -74,10 +74,16 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `GET`   | `/api/part-numbers/:id`     | Un número de parte, aunque esté inactivo                                                                                                                                                    | `200` |
 | `POST`  | `/api/part-numbers`         | Crea un número de parte con `code` y `name`, y opcionalmente `notes` e `isActive`                                                                                                           | `201` |
 | `PUT`   | `/api/part-numbers/:id`     | Cambia `code`, `name`, `notes` e `isActive`; `isActive` es obligatorio                                                                                                                      | `200` |
+| `GET`   | `/api/dies`                 | Lista los troqueles activos por nombre, con `page`, `limit`, `includeInactive` y `search` (nombre)                                                                                          | `200` |
+| `GET`   | `/api/dies/:id`             | Un troquel, aunque esté inactivo                                                                                                                                                            | `200` |
+| `POST`  | `/api/dies`                 | Crea un troquel con `name`, `kind` y `piecesPerStroke`, y opcionalmente `speedGpm`, `notes` e `isActive`                                                                                    | `201` |
+| `PUT`   | `/api/dies/:id`             | Cambia todos sus datos; `isActive` es obligatorio                                                                                                                                           | `200` |
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
 Un número de parte es la pieza terminada (PT). No guarda cantidad: la existencia de PT se calculará con las órdenes (inventario inicial + piezas buenas de las órdenes cerradas − salidas), igual que la materia prima sale de los rollos.
+
+El nombre de un troquel termina con su tipo: `LR` saca una pieza izquierda y una derecha por golpe (dos números de parte), y `C` más un número saca esas piezas iguales al centro (un solo número de parte; `C2` saca 2). La API guarda el tipo en `kind` (`LR` o `C`) y las piezas por golpe en `piecesPerStroke`, que en un `LR` siempre es 1. `speedGpm` son los golpes por minuto, opcional.
 
 Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. Por ahora la API solo cambia entre `available` e `inactive`: los demás los pondrán las órdenes, en la misma transacción que crea o cierra cada orden.
 
@@ -130,10 +136,10 @@ server/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
     ├── handlers/          # Un handler por ruta
-    ├── middleware/        # Errores de validación, búsqueda del material, del rollo y del número de parte, 404 y errores
-    ├── models/            # Material, SteelCoil y PartNumber
-    ├── routes/            # Routers de materiales, rollos y números de parte
-    ├── types/             # req.material, req.coil y req.partNumber para Express
+    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte y del troquel, 404 y errores
+    ├── models/            # Material, SteelCoil, PartNumber y Die
+    ├── routes/            # Routers de materiales, rollos, números de parte y troqueles
+    ├── types/             # req.material, req.coil, req.partNumber y req.die para Express
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
@@ -249,11 +255,14 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
-- [ ] **Ligar cada número de parte a su troquel** (y si sale en DER, IZQ o al centro), en cuanto exista el catálogo de troqueles.
+- [ ] **Ligar cada número de parte a su troquel** (y si sale en IZQ, DER o al centro).
+- [ ] **Pantallas del catálogo de troqueles:** lista, alta y edición.
+- [ ] **Prensas donde puede correr cada troquel**, con el catálogo de prensas.
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
-- [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta espacios por dentro, emoji y caracteres invisibles.
+- [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **API del catálogo de troqueles**, con pruebas y Swagger.
 - [x] **API del catálogo de números de parte**, con pruebas y Swagger.
 - [x] **Pantallas del catálogo de números de parte:** lista, alta y edición.
 - [x] **Pantallas de rollos:** lista, registro, detalle y edición.
