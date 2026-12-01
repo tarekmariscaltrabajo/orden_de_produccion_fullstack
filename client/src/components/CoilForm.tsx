@@ -1,16 +1,11 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { LockClosedIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useNavigation } from "react-router"
+import { safeParse } from "valibot"
 import type { CoilFormErrors } from "../actions/coilActions"
 import type { Material } from "../types"
 import { useFieldErrors } from "../hooks/useFieldErrors"
-import {
-    EditCoilFormSchema,
-    grossWeight,
-    NewCoilFormSchema,
-    readNumber,
-    type Coil
-} from "../types/coil"
+import { EditCoilFormSchema, grossWeight, NewCoilFormSchema, type Coil } from "../types/coil"
 import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
@@ -115,13 +110,21 @@ export default function CoilForm({
         }
     }
 
-    const width = readNumber(measures.widthMm)
-    const thickness = readNumber(measures.thicknessMm)
-    const feed = readNumber(measures.feedMm)
-    const weight = readNumber(measures.weightKg)
-    const gross =
-        width > 0 && thickness > 0 && feed > 0 ? grossWeight(width, thickness, feed) : null
-    const strokes = gross && weight > 0 ? Math.floor(weight / gross) : null
+    // A measure counts for the preview only when it passes its own rule, limits included,
+    // so a number the server would reject never shows a result
+    function validMeasure(name: keyof typeof measures) {
+        const result = safeParse(NewCoilFormSchema.entries[name], measures[name])
+        return result.success ? result.output : null
+    }
+    const width = validMeasure("widthMm")
+    const thickness = validMeasure("thicknessMm")
+    const feed = validMeasure("feedMm")
+    const weight = validMeasure("weightKg")
+    const gross = width && thickness && feed ? grossWeight(width, thickness, feed) : null
+    const strokes = gross && weight ? Math.floor(weight / gross) : null
+    const hasGrossMeasures = [measures.widthMm, measures.thicknessMm, measures.feedMm].some(
+        (value) => value.trim() !== ""
+    )
 
     return (
         <div className="flex flex-wrap items-start gap-5">
@@ -356,7 +359,7 @@ export default function CoilForm({
                 <h2 className="text-lg font-bold">Lo calcula la app</h2>
                 <div className="flex flex-col gap-1">
                     <p className="text-xs text-ink-soft">Gross weight</p>
-                    <p className="text-[22px] font-bold">
+                    <p className="text-[22px] font-bold break-all">
                         <span className="font-mono">{gross ? formatGrossWeight(gross) : "—"}</span>{" "}
                         <span className="text-sm font-medium text-ink-soft">kg por golpe</span>
                     </p>
@@ -367,7 +370,7 @@ export default function CoilForm({
                 <div className="h-px bg-line" />
                 <div className="flex flex-col gap-1">
                     <p className="text-xs text-ink-soft">Golpes posibles</p>
-                    <p className="text-[22px] font-bold tabular-nums">
+                    <p className="text-[22px] font-bold break-all tabular-nums">
                         {strokes !== null ? formatNumber(strokes) : "—"}
                     </p>
                     <p className="text-xs leading-relaxed text-ink-soft">
@@ -377,7 +380,9 @@ export default function CoilForm({
                 <p className="rounded-lg bg-page px-3 py-2.5 text-xs leading-relaxed text-ink-soft">
                     {gross
                         ? "Es una vista previa: al guardar, el servidor hace el mismo cálculo."
-                        : "Escribe el ancho, el espesor y el avance para ver el cálculo."}
+                        : hasGrossMeasures
+                          ? "El cálculo aparece cuando el ancho, el espesor y el avance son válidos."
+                          : "Escribe el ancho, el espesor y el avance para ver el cálculo."}
                 </p>
             </aside>
 
