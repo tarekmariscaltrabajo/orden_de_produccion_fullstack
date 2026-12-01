@@ -4,9 +4,7 @@ import { Op, Sequelize, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
-
-// % and _ are LIKE wildcards: escape them, and the escape character, so they match themselves
-const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`
+import { likeContains } from "./search"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {

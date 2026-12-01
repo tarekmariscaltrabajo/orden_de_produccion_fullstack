@@ -3,9 +3,7 @@ import { matchedData } from "express-validator"
 import { literal, Op, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
-
-// % and _ are LIKE wildcards: escape them, and the escape character, so they match themselves
-const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`
+import { likeContains } from "./search"
 
 // How many coils of each material are in use: every status but inactive. Counted in the same
 // query as the page of materials
