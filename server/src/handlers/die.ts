@@ -1,0 +1,65 @@
+import { RequestHandler } from "express"
+import { matchedData } from "express-validator"
+import { Op, WhereOptions } from "sequelize"
+import Die from "../models/Die.model"
+import { likeContains } from "./search"
+
+export const getDies: RequestHandler = async (req, res) => {
+    const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
+    const offset = (page - 1) * limit
+
+    const where: WhereOptions<Die> = {}
+    if (includeInactive !== "true") {
+        where.isActive = true
+    }
+    if (search) {
+        where.name = { [Op.iLike]: likeContains(search) }
+    }
+
+    const { count, rows } = await Die.findAndCountAll({
+        where,
+        order: [["name", "ASC"]],
+        limit,
+        offset
+    })
+    res.json({
+        data: rows,
+        meta: {
+            page,
+            limit,
+            total: count,
+            totalPages: Math.ceil(count / limit)
+        }
+    })
+}
+
+export const getDieById: RequestHandler<{ id: string }> = async (req, res) => {
+    res.json({ data: req.die })
+}
+
+export const createDie: RequestHandler = async (req, res) => {
+    const { name, kind, piecesPerStroke, speedGpm, notes, isActive } = matchedData(req)
+    const die = await Die.create({
+        name,
+        kind,
+        piecesPerStroke,
+        speedGpm: speedGpm ?? null,
+        notes: notes || null,
+        isActive: isActive ?? true
+    })
+    res.status(201).json({ data: die })
+}
+
+export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
+    const { name, kind, piecesPerStroke, speedGpm, notes, isActive } = matchedData(req)
+    const die = req.die!
+    await die.update({
+        name,
+        kind,
+        piecesPerStroke,
+        speedGpm: speedGpm ?? null,
+        notes: notes || null,
+        isActive
+    })
+    res.json({ data: die })
+}
