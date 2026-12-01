@@ -1,11 +1,17 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { Op, WhereOptions } from "sequelize"
+import { literal, Op, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 
 // % and _ are LIKE wildcards: escape them, and the escape character, so they match themselves
 const likeContains = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`
+
+// How many coils of each material are in use: every status but inactive. Counted in the same
+// query as the page of materials
+const activeCoilCount = literal(
+    `(SELECT COUNT(*)::int FROM steel_coils WHERE steel_coils."materialId" = "Material"."id" AND steel_coils.status <> 'inactive')`
+)
 
 export const getMaterials: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
@@ -24,6 +30,7 @@ export const getMaterials: RequestHandler = async (req, res) => {
 
     const { count, rows } = await Material.findAndCountAll({
         where,
+        attributes: { include: [[activeCoilCount, "coilCount"]] },
         order: [["code", "ASC"]],
         limit,
         offset

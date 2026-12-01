@@ -24,6 +24,17 @@ components:
                 updatedAt:
                     type: string
                     format: date-time
+        MaterialListItem:
+            description: A material as the list returns it, with its coils in use
+            allOf:
+                - $ref: "#/components/schemas/Material"
+                - type: object
+                  properties:
+                      coilCount:
+                          type: integer
+                          minimum: 0
+                          description: Coils of this material in any status but inactive
+                          example: 3
         MaterialInput:
             type: object
             required:

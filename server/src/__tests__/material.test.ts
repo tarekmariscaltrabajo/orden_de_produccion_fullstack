@@ -186,6 +186,64 @@ describe("GET /api/materials", () => {
     })
 })
 
+describe("GET /api/materials coilCount", () => {
+    let folio = 9000
+
+    async function createCoil(materialId: number) {
+        folio += 1
+        const res = await request(server)
+            .post("/api/coils")
+            .send({
+                folio,
+                materialId,
+                invoice: "F-1",
+                coilNumber: `R-${folio}`,
+                weightKg: 1000,
+                widthMm: 475,
+                thicknessMm: 1.75,
+                feedMm: 260
+            })
+        return res.body.data.id as number
+    }
+
+    const countsByCode = (res: request.Response) =>
+        Object.fromEntries(
+            res.body.data.map((m: { code: string; coilCount: number }) => [m.code, m.coilCount])
+        )
+
+    it("counts the coils of each material, leaving out the inactive ones", async () => {
+        const withCoils = (await createMaterial({ code: "A-1" })).body.data.id
+        await createMaterial({ code: "B-1" })
+        await createCoil(withCoils)
+        await createCoil(withCoils)
+        const inactive = await createCoil(withCoils)
+        await request(server).patch(`/api/coils/${inactive}/deactivate`).send({ reason: "Oxidado" })
+
+        const res = await request(server).get("/api/materials")
+
+        expect(countsByCode(res)).toEqual({ "A-1": 2, "B-1": 0 })
+    })
+
+    it("keeps the count with a search, a page and the inactive materials", async () => {
+        const active = (await createMaterial({ code: "A-1" })).body.data.id
+        await createCoil(active)
+        await createMaterial({ code: "B-1" })
+        const material = (await createMaterial({ code: "C-1" })).body.data.id
+        await createCoil(material)
+        await request(server)
+            .put(`/api/materials/${material}`)
+            .send({ code: "C-1", isActive: false })
+
+        const searched = await request(server).get("/api/materials?search=a-")
+        const paged = await request(server).get(
+            "/api/materials?includeInactive=true&page=2&limit=2"
+        )
+
+        expect(countsByCode(searched)).toEqual({ "A-1": 1 })
+        expect(countsByCode(paged)).toEqual({ "C-1": 1 })
+    })
+})
+
 describe("GET /api/materials?search=", () => {
     const codes = (res: request.Response) => res.body.data.map((m: { code: string }) => m.code)
 
