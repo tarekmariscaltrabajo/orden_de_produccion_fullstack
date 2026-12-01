@@ -3,6 +3,7 @@ import { useFetcher } from "react-router"
 import type { newMaterialAction } from "../actions/materialActions"
 import type { Material } from "../types"
 import FieldError from "./FieldError"
+import { invalidField } from "./fieldStyles"
 
 type NewMaterialDialogProps = {
     open: boolean
@@ -10,8 +11,7 @@ type NewMaterialDialogProps = {
     onCreated: (material: Material) => void
 }
 
-const inputClass =
-    "h-11 rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+const inputClass = `h-11 rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
 
 // Registers a material without leaving the coil form, through the catalog's own action.
 // What the user typed in the coil form stays as it was
@@ -74,10 +74,12 @@ export default function NewMaterialDialog({ open, onClose, onCreated }: NewMater
                             aria-describedby="new-material-code-help new-material-code-error"
                             className={`${inputClass} font-mono`}
                         />
-                        <p id="new-material-code-help" className="text-xs text-ink-soft">
-                            Único. Se guarda en mayúsculas.
-                        </p>
-                        <FieldError id="new-material-code-error" messages={errors?.code} />
+                        <FieldError
+                            id="new-material-code-error"
+                            messages={errors?.code}
+                            help="Único. Se guarda en mayúsculas."
+                            helpId="new-material-code-help"
+                        />
                     </div>
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="new-material-description" className="text-sm font-semibold">
@@ -91,12 +93,11 @@ export default function NewMaterialDialog({ open, onClose, onCreated }: NewMater
                             aria-describedby="new-material-description-help new-material-description-error"
                             className={inputClass}
                         />
-                        <p id="new-material-description-help" className="text-xs text-ink-soft">
-                            Opcional
-                        </p>
                         <FieldError
                             id="new-material-description-error"
                             messages={errors?.description}
+                            help="Opcional"
+                            helpId="new-material-description-help"
                         />
                     </div>
                     <div className="flex justify-end gap-2.5">

@@ -1,6 +1,7 @@
 import { Form, Link, useNavigation } from "react-router"
 import type { Material } from "../types"
 import FieldError from "./FieldError"
+import { invalidField } from "./fieldStyles"
 
 export type MaterialFormErrors = {
     code?: string[]
@@ -14,8 +15,7 @@ type MaterialFormProps = {
     cancelTo?: string
 }
 
-const inputClass =
-    "h-11 rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+const inputClass = `h-11 rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
 
 export default function MaterialForm({
     material,
@@ -46,10 +46,12 @@ export default function MaterialForm({
                     aria-describedby="code-help code-error"
                     className={`${inputClass} font-mono`}
                 />
-                <p id="code-help" className="text-xs text-ink-soft">
-                    Único. Se guarda en mayúsculas.
-                </p>
-                <FieldError id="code-error" messages={errors?.code} />
+                <FieldError
+                    id="code-error"
+                    messages={errors?.code}
+                    help="Único. Se guarda en mayúsculas."
+                    helpId="code-help"
+                />
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -65,10 +67,12 @@ export default function MaterialForm({
                     aria-describedby="description-help description-error"
                     className={inputClass}
                 />
-                <p id="description-help" className="text-xs text-ink-soft">
-                    Opcional
-                </p>
-                <FieldError id="description-error" messages={errors?.description} />
+                <FieldError
+                    id="description-error"
+                    messages={errors?.description}
+                    help="Opcional"
+                    helpId="description-help"
+                />
             </div>
 
             <label className="flex items-center gap-2.5 text-sm">

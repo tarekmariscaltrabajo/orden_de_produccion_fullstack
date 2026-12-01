@@ -6,6 +6,7 @@ import type { Material } from "../types"
 import { grossWeight, readNumber, type Coil } from "../types/coil"
 import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 import FieldError from "./FieldError"
+import { invalidField } from "./fieldStyles"
 import NewMaterialDialog from "./NewMaterialDialog"
 
 type CoilFormProps = {
@@ -17,8 +18,7 @@ type CoilFormProps = {
     cancelTo: string
 }
 
-const inputClass =
-    "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
 
 type FieldProps = {
     name: keyof CoilFormErrors
@@ -57,12 +57,12 @@ function Field({ name, label, required, help, errors, children }: FieldProps) {
                 "aria-describedby": `${name}-help ${name}-error`,
                 "aria-required": required ? "true" : undefined
             })}
-            {help && (
-                <p id={`${name}-help`} className="text-xs text-ink-soft">
-                    {help}
-                </p>
-            )}
-            <FieldError id={`${name}-error`} messages={errors?.[name]} />
+            <FieldError
+                id={`${name}-error`}
+                messages={errors?.[name]}
+                help={help}
+                helpId={`${name}-help`}
+            />
         </div>
     )
 }
@@ -303,7 +303,7 @@ export default function CoilForm({
                                 maxLength={255}
                                 defaultValue={coil?.notes ?? ""}
                                 placeholder="Daños, etiqueta ilegible, ubicación…"
-                                className="w-full resize-y rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                                className={`w-full resize-y rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none ${invalidField}`}
                             />
                         )}
                     </Field>
