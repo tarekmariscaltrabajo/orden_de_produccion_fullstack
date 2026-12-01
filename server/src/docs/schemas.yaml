@@ -279,6 +279,84 @@ components:
                     nullable: true
                     maxLength: 255
                     description: Saved trimmed. Empty or missing is saved as null
+        PartNumber:
+            type: object
+            description: A finished piece (PT)
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                code:
+                    type: string
+                    maxLength: 50
+                    example: 52011-LH
+                name:
+                    type: string
+                    maxLength: 150
+                    example: Soporte izquierdo
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    example: null
+                isActive:
+                    type: boolean
+                    example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        PartNumberInput:
+            type: object
+            required:
+                - code
+                - name
+            properties:
+                code:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed and in uppercase
+                    example: 52011-lh
+                name:
+                    type: string
+                    maxLength: 150
+                    description: Saved trimmed
+                    example: Soporte izquierdo
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    default: true
+        PartNumberUpdate:
+            type: object
+            required:
+                - code
+                - name
+                - isActive
+            properties:
+                code:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed and in uppercase
+                    example: 52011-LH
+                name:
+                    type: string
+                    maxLength: 150
+                    description: Saved trimmed
+                    example: Soporte izquierdo
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    example: true
         Error:
             type: object
             properties:
