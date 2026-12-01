@@ -82,7 +82,10 @@ export function readNumber(text: string) {
     return Number(normalized)
 }
 
-const decimalsOf = (value: number) => (String(value).split(".")[1] ?? "").length
+// The same check as the server: rounding to `decimals` leaves the number as it was.
+// Counting the digits after the point fails for tiny numbers, which JavaScript writes as 1e-7
+const hasDecimalsUpTo = (value: number, decimals: number) =>
+    Number(value.toFixed(decimals)) === value
 
 // A measure typed as text: required, a number from min to max, with up to `decimals` decimals.
 // The same limits as the server
@@ -102,7 +105,7 @@ const measure = (label: string, unit: string, min: number, max: number, decimals
             `${capitalize(label)} puede ser hasta ${max.toLocaleString("es-MX")} ${unit}.`
         ),
         check(
-            (value) => decimalsOf(value) <= decimals,
+            (value) => hasDecimalsUpTo(value, decimals),
             `${capitalize(label)} puede tener hasta ${decimals} decimales.`
         )
     )
@@ -145,7 +148,7 @@ const coilFields = {
         number("El scrap debe ser un número, como 2 o 2.5."),
         minValue(0, "El scrap no puede ser negativo."),
         maxValue(99.99, "El scrap puede ser hasta 99.99 %."),
-        check((value) => decimalsOf(value) <= 2, "El scrap puede tener hasta 2 decimales.")
+        check((value) => hasDecimalsUpTo(value, 2), "El scrap puede tener hasta 2 decimales.")
     ),
     notes: pipe(
         optional(string(), ""),
