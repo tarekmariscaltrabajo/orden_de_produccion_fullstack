@@ -3,6 +3,7 @@ import path from "path"
 import cors from "cors"
 import materialsRouter from "./routes/materials.router"
 import coilsRouter from "./routes/coils.router"
+import partNumbersRouter from "./routes/partNumbers.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import colors from "colors"
@@ -21,6 +22,7 @@ server.use(express.json())
 
 server.use("/api/materials", materialsRouter)
 server.use("/api/coils", coilsRouter)
+server.use("/api/part-numbers", partNumbersRouter)
 server.use("/api", notFound)
 
 if (process.env.NODE_ENV !== "production") {

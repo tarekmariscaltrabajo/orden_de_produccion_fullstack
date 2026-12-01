@@ -3,6 +3,7 @@ import { validationResult } from "express-validator"
 import { UniqueConstraintError } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
+import PartNumber from "../models/PartNumber.model"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
     const errors = validationResult(req)
@@ -21,7 +22,8 @@ export const handleInputErrors: RequestHandler = (req, res, next) => {
 // the PostgreSQL message, which fails when PostgreSQL answers in another language
 const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     materials_code_key: { msg: "Code already exists", path: "code" },
-    steel_coils_folio_key: { msg: "Folio already exists", path: "folio" }
+    steel_coils_folio_key: { msg: "Folio already exists", path: "folio" },
+    part_numbers_code_key: { msg: "Code already exists", path: "code" }
 }
 
 export const handleErrors: ErrorRequestHandler = (err, req, res, next) => {
@@ -57,5 +59,14 @@ export const validateCoilExists: RequestHandler<{ id: string }> = async (req, re
         return res.status(404).json({ errors: [{ msg: "Coil not found" }] })
     }
     req.coil = coil
+    next()
+}
+
+export const validatePartNumberExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const partNumber = await PartNumber.findByPk(req.params.id)
+    if (!partNumber) {
+        return res.status(404).json({ errors: [{ msg: "Part number not found" }] })
+    }
+    req.partNumber = partNumber
     next()
 }

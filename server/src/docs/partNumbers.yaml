@@ -1,0 +1,151 @@
+paths:
+    /api/part-numbers:
+        get:
+            summary: List part numbers in code order
+            description: Only active part numbers, unless includeInactive is true. With search, only the ones whose code or name contains it.
+            tags:
+                - Part numbers
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
+                - name: search
+                  in: query
+                  description: Text the code or the name must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  schema:
+                      type: string
+                      maxLength: 50
+                  example: soporte
+            responses:
+                200:
+                    description: A page of part numbers
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/PartNumber"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, includeInactive or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Create a part number
+            tags:
+                - Part numbers
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PartNumberInput"
+            responses:
+                201:
+                    description: The created part number
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/PartNumber"
+                400:
+                    description: Invalid data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The code already exists
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/part-numbers/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a part number by id
+            description: Also returns inactive part numbers.
+            tags:
+                - Part numbers
+            responses:
+                200:
+                    description: The part number
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/PartNumber"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Replace the code, name, notes and status of a part number
+            description: Part numbers are never deleted. To retire one, send isActive false.
+            tags:
+                - Part numbers
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PartNumberUpdate"
+            responses:
+                200:
+                    description: The updated part number
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/PartNumber"
+                400:
+                    description: Invalid id or data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The code belongs to another part number
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"

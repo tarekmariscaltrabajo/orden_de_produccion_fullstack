@@ -1,12 +1,13 @@
 import { Sequelize } from "sequelize-typescript"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
+import PartNumber from "../models/PartNumber.model"
 
 if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is empty or undefined. Add a valid DATABASE_URL to the .env file")
 }
 const db = new Sequelize(process.env.DATABASE_URL, {
-    models: [Material, SteelCoil],
+    models: [Material, SteelCoil, PartNumber],
     logging: process.env.NODE_ENV === "development" ? console.log : false
 })
 
