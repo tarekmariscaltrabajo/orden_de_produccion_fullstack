@@ -51,6 +51,7 @@ export default function PartNumberForm({
                     id="code"
                     name="code"
                     defaultValue={partNumber?.code}
+                    placeholder="Ej. ESB3004D-AA"
                     autoComplete="off"
                     aria-required="true"
                     aria-invalid={Boolean(errors?.code)}
