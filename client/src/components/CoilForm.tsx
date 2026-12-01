@@ -3,7 +3,14 @@ import { LockClosedIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useNavigation } from "react-router"
 import type { CoilFormErrors } from "../actions/coilActions"
 import type { Material } from "../types"
-import { grossWeight, readNumber, type Coil } from "../types/coil"
+import { useFieldErrors } from "../hooks/useFieldErrors"
+import {
+    EditCoilFormSchema,
+    grossWeight,
+    NewCoilFormSchema,
+    readNumber,
+    type Coil
+} from "../types/coil"
 import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
@@ -70,13 +77,17 @@ function Field({ name, label, required, help, errors, children }: FieldProps) {
 export default function CoilForm({
     coil,
     materials,
-    errors,
+    errors: actionErrors,
     submitLabel,
     cancelTo
 }: CoilFormProps) {
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
     const isNew = !coil
+    const { errors, onChange, onBlur, clearError } = useFieldErrors<keyof CoilFormErrors>(
+        (isNew ? NewCoilFormSchema : EditCoilFormSchema).entries,
+        actionErrors
+    )
 
     // The measures feed the preview of the gross weight and the strokes
     const [measures, setMeasures] = useState({
@@ -88,10 +99,14 @@ export default function CoilForm({
     const [materialId, setMaterialId] = useState(coil ? String(coil.materialId) : "")
     const [isMaterialDialogOpen, setIsMaterialDialogOpen] = useState(false)
 
-    const onMaterialCreated = useCallback((material: Material) => {
-        setMaterialId(String(material.id))
-        setIsMaterialDialogOpen(false)
-    }, [])
+    const onMaterialCreated = useCallback(
+        (material: Material) => {
+            setMaterialId(String(material.id))
+            clearError("materialId")
+            setIsMaterialDialogOpen(false)
+        },
+        [clearError]
+    )
 
     function updateMeasure(event: React.FormEvent<HTMLFormElement>) {
         const target = event.target as HTMLInputElement
@@ -113,7 +128,11 @@ export default function CoilForm({
             <Form
                 method="post"
                 noValidate
-                onChange={updateMeasure}
+                onChange={(event) => {
+                    updateMeasure(event)
+                    onChange(event)
+                }}
+                onBlur={onBlur}
                 className="flex min-w-0 flex-[999_1_520px] flex-col gap-6 rounded-xl border border-line bg-white p-6"
             >
                 <fieldset className="flex flex-col gap-4">

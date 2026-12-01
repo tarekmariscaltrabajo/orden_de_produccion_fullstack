@@ -42,23 +42,26 @@ export const MaterialResponseSchema = object({
     data: MaterialSchema
 })
 
+// The fields of the material form, each with its own rules
+export const MaterialFieldsSchema = object({
+    code: pipe(
+        string(),
+        trim(),
+        toUpperCase(),
+        nonEmpty("Escribe el código."),
+        maxLength(50, "El código puede tener hasta 50 caracteres.")
+    ),
+    description: pipe(
+        string(),
+        trim(),
+        maxLength(255, "La descripción puede tener hasta 255 caracteres.")
+    ),
+    isActive: optional(string())
+})
+
 // What the material form sends. An unchecked checkbox is not sent at all
 export const MaterialFormSchema = pipe(
-    object({
-        code: pipe(
-            string(),
-            trim(),
-            toUpperCase(),
-            nonEmpty("Escribe el código."),
-            maxLength(50, "El código puede tener hasta 50 caracteres.")
-        ),
-        description: pipe(
-            string(),
-            trim(),
-            maxLength(255, "La descripción puede tener hasta 255 caracteres.")
-        ),
-        isActive: optional(string())
-    }),
+    MaterialFieldsSchema,
     transform(({ code, description, isActive }) => ({
         code,
         description: description || null,

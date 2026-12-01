@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react"
 import { useFetcher } from "react-router"
 import type { coilStatusAction } from "../actions/coilActions"
+import { useFieldErrors } from "../hooks/useFieldErrors"
+import { DeactivateFormSchema } from "../types/coil"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 
@@ -16,7 +18,8 @@ export default function DeactivateCoilDialog({ folio, open, onClose }: Deactivat
     const fetcher = useFetcher<typeof coilStatusAction>()
     const isSubmitting = fetcher.state !== "idle"
     const data = fetcher.data
-    const errors = data && "errors" in data ? data.errors : undefined
+    const actionErrors = data && "errors" in data ? data.errors : undefined
+    const { errors, onChange, onBlur } = useFieldErrors(DeactivateFormSchema.entries, actionErrors)
     const conflict = data && "conflict" in data ? data.conflict : undefined
 
     useEffect(() => {
@@ -43,7 +46,13 @@ export default function DeactivateCoilDialog({ folio, open, onClose }: Deactivat
             className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-2xl border border-line bg-white p-6 backdrop:bg-ink/40"
         >
             {open && (
-                <fetcher.Form method="post" noValidate className="flex flex-col gap-4">
+                <fetcher.Form
+                    method="post"
+                    noValidate
+                    onChange={onChange}
+                    onBlur={onBlur}
+                    className="flex flex-col gap-4"
+                >
                     <input type="hidden" name="intent" value="deactivate" />
                     <h2 id="deactivate-title" className="text-lg font-bold">
                         Dar de baja el rollo {folio}

@@ -1,5 +1,6 @@
 import { Form, Link, useNavigation } from "react-router"
-import type { Material } from "../types"
+import { useFieldErrors } from "../hooks/useFieldErrors"
+import { MaterialFieldsSchema, type Material } from "../types"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 
@@ -19,15 +20,22 @@ const inputClass = `h-11 rounded-lg border border-line-strong bg-white px-3 text
 
 export default function MaterialForm({
     material,
-    errors,
+    errors: actionErrors,
     submitLabel,
     cancelTo
 }: MaterialFormProps) {
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
+    const { errors, onChange, onBlur } = useFieldErrors(MaterialFieldsSchema.entries, actionErrors)
 
     return (
-        <Form method="post" noValidate className="flex flex-col gap-4">
+        <Form
+            method="post"
+            noValidate
+            onChange={onChange}
+            onBlur={onBlur}
+            className="flex flex-col gap-4"
+        >
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="code" className="text-sm font-semibold">
                     Código{" "}
