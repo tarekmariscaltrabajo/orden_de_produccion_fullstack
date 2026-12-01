@@ -23,6 +23,8 @@ describe("API docs", () => {
             "/api/coils/{id}",
             "/api/coils/{id}/deactivate",
             "/api/coils/{id}/reactivate",
+            "/api/dies",
+            "/api/dies/{id}",
             "/api/materials",
             "/api/materials/{id}",
             "/api/part-numbers",

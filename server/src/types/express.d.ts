@@ -1,6 +1,7 @@
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
+import Die from "../models/Die.model"
 
 declare global {
     namespace Express {
@@ -8,6 +9,7 @@ declare global {
             material?: Material
             coil?: SteelCoil
             partNumber?: PartNumber
+            die?: Die
         }
     }
 }

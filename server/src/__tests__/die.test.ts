@@ -1,0 +1,392 @@
+import request from "supertest"
+import server from "../server"
+import db from "../config/db"
+import Die from "../models/Die.model"
+
+beforeAll(async () => {
+    await db.sync({ force: true })
+})
+
+beforeEach(async () => {
+    await Die.truncate({ cascade: true, restartIdentity: true })
+})
+
+afterAll(async () => {
+    await db.close()
+})
+
+const validDie = { name: "TRP-TI-P42-104-C2", kind: "C", piecesPerStroke: 2 }
+const lrDie = { name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 }
+
+async function createDie(body: object) {
+    return request(server).post("/api/dies").send(body)
+}
+
+const names = (res: request.Response) => res.body.data.map((d: { name: string }) => d.name)
+
+describe("POST /api/dies", () => {
+    it("creates a die and returns 201", async () => {
+        const res = await createDie(validDie)
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            id: 1,
+            name: "TRP-TI-P42-104-C2",
+            kind: "C",
+            piecesPerStroke: 2,
+            speedGpm: null,
+            notes: null,
+            isActive: true
+        })
+    })
+
+    it("creates an LR die", async () => {
+        const res = await createDie(lrDie)
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({ kind: "LR", piecesPerStroke: 1 })
+    })
+
+    it("returns 400 with every missing field", async () => {
+        const res = await createDie({})
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Name is required", path: "name" },
+            { msg: "Kind is required", path: "kind" },
+            { msg: "Pieces per stroke is required", path: "piecesPerStroke" }
+        ])
+    })
+
+    it("rejects a name that is not a string or is empty", async () => {
+        const number = await createDie({ ...validDie, name: 123 })
+        const empty = await createDie({ ...validDie, name: "   " })
+
+        expect(number.body.errors).toEqual([{ msg: "Name must be a string", path: "name" }])
+        expect(empty.body.errors).toEqual([{ msg: "Name cannot be empty", path: "name" }])
+    })
+
+    it("accepts a name of 80 characters and rejects one of 81", async () => {
+        const longest = await createDie({ ...validDie, name: "A".repeat(80) })
+        const tooLong = await createDie({ ...validDie, name: "B".repeat(81) })
+
+        expect(longest.status).toBe(201)
+        expect(tooLong.status).toBe(400)
+        expect(tooLong.body.errors).toEqual([
+            { msg: "Name must be up to 80 characters", path: "name" }
+        ])
+    })
+
+    it("trims and uppercases the name", async () => {
+        const res = await createDie({ ...validDie, name: "  trp-lw-nca-225_226-lr  " })
+
+        expect(res.body.data.name).toBe("TRP-LW-NCA-225_226-LR")
+    })
+
+    it("returns 409 when the name already exists, ignoring case", async () => {
+        await createDie(validDie)
+
+        const res = await createDie({ ...validDie, name: "trp-ti-p42-104-c2" })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+    })
+
+    it("rejects a kind other than LR or C", async () => {
+        const lowercase = await createDie({ ...validDie, kind: "c" })
+        const typed = await createDie({ ...validDie, kind: "C2" })
+
+        expect(lowercase.status).toBe(400)
+        expect(typed.body.errors).toEqual([{ msg: "Kind must be LR or C", path: "kind" }])
+    })
+
+    it("accepts from 1 to 99 pieces per stroke on a C die", async () => {
+        const one = await createDie({ ...validDie, name: "D-C1", piecesPerStroke: 1 })
+        const sixteen = await createDie({ ...validDie, name: "D-C16", piecesPerStroke: 16 })
+        const most = await createDie({ ...validDie, name: "D-C99", piecesPerStroke: 99 })
+
+        expect([one.status, sixteen.status, most.status]).toEqual([201, 201, 201])
+    })
+
+    it("rejects pieces per stroke that are not a whole number from 1 to 99", async () => {
+        for (const piecesPerStroke of [0, 100, 2.5, "2", null]) {
+            const res = await createDie({ ...validDie, piecesPerStroke })
+
+            expect(res.status).toBe(400)
+            expect(res.body.errors).toEqual([
+                {
+                    msg: "Pieces per stroke must be a whole number from 1 to 99",
+                    path: "piecesPerStroke"
+                }
+            ])
+        }
+    })
+
+    it("rejects an LR die with more than 1 piece per stroke", async () => {
+        const res = await createDie({ ...lrDie, piecesPerStroke: 2 })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "An LR die makes 1 piece per stroke of each side", path: "piecesPerStroke" }
+        ])
+    })
+
+    it("saves the speed, or null when it is missing or null", async () => {
+        const speed = await createDie({ ...validDie, name: "D-1", speedGpm: 35 })
+        const missing = await createDie({ ...validDie, name: "D-2" })
+        const empty = await createDie({ ...validDie, name: "D-3", speedGpm: null })
+
+        expect(speed.body.data.speedGpm).toBe(35)
+        expect(missing.body.data.speedGpm).toBeNull()
+        expect(empty.body.data.speedGpm).toBeNull()
+    })
+
+    it("rejects a speed that is not a whole number from 1 to 2000", async () => {
+        for (const speedGpm of [0, 2001, 12.5, "35"]) {
+            const res = await createDie({ ...validDie, speedGpm })
+
+            expect(res.status).toBe(400)
+            expect(res.body.errors).toEqual([
+                { msg: "Speed must be a whole number from 1 to 2000", path: "speedGpm" }
+            ])
+        }
+    })
+
+    it("saves the notes trimmed, and empty notes as null", async () => {
+        const trimmed = await createDie({ ...validDie, name: "D-1", notes: "  Revisar guías  " })
+        const empty = await createDie({ ...validDie, name: "D-2", notes: "   " })
+
+        expect(trimmed.body.data.notes).toBe("Revisar guías")
+        expect(empty.body.data.notes).toBeNull()
+    })
+
+    it("rejects notes longer than 255 characters", async () => {
+        const res = await createDie({ ...validDie, notes: "a".repeat(256) })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Notes must be up to 255 characters", path: "notes" }
+        ])
+    })
+
+    it("creates an inactive die when isActive is false, and rejects a non-boolean", async () => {
+        const inactive = await createDie({ ...validDie, isActive: false })
+        const invalid = await createDie({ ...validDie, name: "D-2", isActive: "false" })
+
+        expect(inactive.body.data.isActive).toBe(false)
+        expect(invalid.body.errors).toEqual([
+            { msg: "isActive must be true or false", path: "isActive" }
+        ])
+    })
+
+    it("ignores fields it does not accept", async () => {
+        const res = await createDie({ ...validDie, id: 500, presses: [4, 5] })
+
+        expect(res.body.data.id).toBe(1)
+        expect(res.body.data).not.toHaveProperty("presses")
+    })
+})
+
+describe("GET /api/dies", () => {
+    it("returns an empty list with its meta", async () => {
+        const res = await request(server).get("/api/dies")
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 }
+        })
+    })
+
+    it("returns the dies in name order, leaving out the inactive ones", async () => {
+        await createDie({ ...validDie, name: "TRP-C" })
+        await createDie({ ...validDie, name: "TRP-A" })
+        await createDie({ ...validDie, name: "TRP-B", isActive: false })
+
+        const res = await request(server).get("/api/dies")
+
+        expect(names(res)).toEqual(["TRP-A", "TRP-C"])
+        expect(res.body.meta.total).toBe(2)
+    })
+
+    it("includes the inactive dies when includeInactive is true", async () => {
+        await createDie({ ...validDie, name: "TRP-A" })
+        await createDie({ ...validDie, name: "TRP-B", isActive: false })
+
+        const res = await request(server).get("/api/dies?includeInactive=true")
+
+        expect(names(res)).toEqual(["TRP-A", "TRP-B"])
+    })
+
+    it("paginates with page and limit", async () => {
+        for (let i = 1; i <= 5; i++) {
+            await createDie({ ...validDie, name: `TRP-${i}` })
+        }
+
+        const res = await request(server).get("/api/dies?page=2&limit=2")
+
+        expect(names(res)).toEqual(["TRP-3", "TRP-4"])
+        expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3 })
+    })
+
+    it("returns 400 for an invalid page or includeInactive", async () => {
+        const page = await request(server).get("/api/dies?page=0")
+        const inactive = await request(server).get("/api/dies?includeInactive=yes")
+
+        expect(page.body.errors[0].path).toBe("page")
+        expect(inactive.body.errors[0].path).toBe("includeInactive")
+    })
+})
+
+describe("GET /api/dies?search=", () => {
+    async function search(query: string) {
+        return request(server).get(`/api/dies?${query}`)
+    }
+
+    beforeEach(async () => {
+        await createDie({ ...lrDie, name: "TRP-LW-NCA-225_226-LR" })
+        await createDie({ ...lrDie, name: "TRP-CO-NCA-2022-LR" })
+        await createDie({ ...validDie, name: "TRP-TI-P42-104-C2" })
+        await createDie({ ...validDie, name: "TRP-ED-NCA-9000-C4", isActive: false })
+    })
+
+    it("finds dies by part of the name, ignoring case", async () => {
+        const res = await search("search=nca")
+
+        expect(res.status).toBe(200)
+        expect(names(res)).toEqual(["TRP-CO-NCA-2022-LR", "TRP-LW-NCA-225_226-LR"])
+    })
+
+    it("leaves out the inactive matches unless includeInactive is true", async () => {
+        const res = await search("search=nca&includeInactive=true")
+
+        expect(names(res)).toEqual([
+            "TRP-CO-NCA-2022-LR",
+            "TRP-ED-NCA-9000-C4",
+            "TRP-LW-NCA-225_226-LR"
+        ])
+    })
+
+    it("trims the search and returns everything for an empty one", async () => {
+        const trimmed = await search("search=%20%20p42%20%20")
+        const empty = await search("search=%20%20")
+
+        expect(names(trimmed)).toEqual(["TRP-TI-P42-104-C2"])
+        expect(empty.body.meta.total).toBe(3)
+    })
+
+    it("treats _ as a plain character, not a wildcard", async () => {
+        const res = await search("search=5_2")
+
+        expect(names(res)).toEqual(["TRP-LW-NCA-225_226-LR"])
+    })
+
+    it("returns 400 for a search longer than 80 characters", async () => {
+        const res = await search(`search=${"a".repeat(81)}`)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Search must be up to 80 characters", path: "search" }
+        ])
+    })
+})
+
+describe("GET /api/dies/:id", () => {
+    it("returns the die, even an inactive one", async () => {
+        await createDie({ ...validDie, isActive: false })
+
+        const res = await request(server).get("/api/dies/1")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ name: "TRP-TI-P42-104-C2", isActive: false })
+    })
+
+    it("returns 404 when it does not exist", async () => {
+        const res = await request(server).get("/api/dies/99")
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Die not found" }])
+    })
+
+    it("returns 400 for an invalid id", async () => {
+        const res = await request(server).get("/api/dies/abc")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+    })
+})
+
+describe("PUT /api/dies/:id", () => {
+    const update = {
+        name: "TRP-ED-WL-4000-C4",
+        kind: "C",
+        piecesPerStroke: 4,
+        speedGpm: 40,
+        notes: "Se corrigió el tipo",
+        isActive: true
+    }
+
+    it("updates the die", async () => {
+        await createDie(validDie)
+
+        const res = await request(server).put("/api/dies/1").send(update)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject(update)
+    })
+
+    it("changes a die from C to LR", async () => {
+        await createDie(validDie)
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true })
+
+        expect(res.body.data).toMatchObject({ kind: "LR", piecesPerStroke: 1 })
+    })
+
+    it("deactivates the die and clears the speed and notes that are not sent", async () => {
+        await createDie({ ...validDie, speedGpm: 30, notes: "Nota" })
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...validDie, isActive: false })
+
+        expect(res.body.data).toMatchObject({ isActive: false, speedGpm: null, notes: null })
+    })
+
+    it("returns 400 when isActive or the kind is missing", async () => {
+        await createDie(validDie)
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ name: validDie.name, piecesPerStroke: 2 })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Kind is required", path: "kind" },
+            { msg: "isActive is required", path: "isActive" }
+        ])
+    })
+
+    it("returns 409 when the name belongs to another die", async () => {
+        await createDie(validDie)
+        await createDie(lrDie)
+
+        const res = await request(server)
+            .put("/api/dies/2")
+            .send({ ...lrDie, name: "trp-ti-p42-104-c2", isActive: true })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+    })
+
+    it("returns 404 when it does not exist", async () => {
+        const res = await request(server)
+            .put("/api/dies/99")
+            .send({ ...validDie, isActive: true })
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Die not found" }])
+    })
+})

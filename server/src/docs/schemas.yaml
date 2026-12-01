@@ -357,6 +357,122 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        DieKind:
+            type: string
+            description: LR = 1 left and 1 right piece per stroke (two part numbers). C = pieces at the center, all of the same part number
+            enum:
+                - LR
+                - C
+            example: C
+        Die:
+            type: object
+            description: A die. The plant names it with its type at the end, e.g. C2 = kind C with 2 pieces per stroke
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    maxLength: 80
+                    example: TRP-TI-P42-104-C2
+                kind:
+                    $ref: "#/components/schemas/DieKind"
+                piecesPerStroke:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    description: Pieces of each part number per stroke. Always 1 for an LR die
+                    example: 2
+                speedGpm:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    maximum: 2000
+                    description: Strokes per minute
+                    example: null
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    example: null
+                isActive:
+                    type: boolean
+                    example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        DieInput:
+            type: object
+            required:
+                - name
+                - kind
+                - piecesPerStroke
+            properties:
+                name:
+                    type: string
+                    maxLength: 80
+                    description: Saved trimmed and in uppercase
+                    example: trp-ti-p42-104-c2
+                kind:
+                    $ref: "#/components/schemas/DieKind"
+                piecesPerStroke:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    description: Must be 1 for an LR die
+                    example: 2
+                speedGpm:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    maximum: 2000
+                    description: Missing is saved as null
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    default: true
+        DieUpdate:
+            type: object
+            required:
+                - name
+                - kind
+                - piecesPerStroke
+                - isActive
+            properties:
+                name:
+                    type: string
+                    maxLength: 80
+                    description: Saved trimmed and in uppercase
+                    example: TRP-TI-P42-104-C2
+                kind:
+                    $ref: "#/components/schemas/DieKind"
+                piecesPerStroke:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    description: Must be 1 for an LR die
+                    example: 2
+                speedGpm:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    maximum: 2000
+                    description: Missing is saved as null
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    example: true
         Error:
             type: object
             properties:

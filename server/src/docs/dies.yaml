@@ -1,0 +1,151 @@
+paths:
+    /api/dies:
+        get:
+            summary: List dies in name order
+            description: Only active dies, unless includeInactive is true. With search, only the ones whose name contains it.
+            tags:
+                - Dies
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
+                - name: search
+                  in: query
+                  description: Text the name must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  schema:
+                      type: string
+                      maxLength: 80
+                  example: nca
+            responses:
+                200:
+                    description: A page of dies
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Die"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, includeInactive or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Create a die
+            tags:
+                - Dies
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/DieInput"
+            responses:
+                201:
+                    description: The created die
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Die"
+                400:
+                    description: Invalid data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The name already exists
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/dies/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a die by id
+            description: Also returns inactive dies.
+            tags:
+                - Dies
+            responses:
+                200:
+                    description: The die
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Die"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Die not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Replace the data and status of a die
+            description: Dies are never deleted. To retire one, send isActive false.
+            tags:
+                - Dies
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/DieUpdate"
+            responses:
+                200:
+                    description: The updated die
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Die"
+                400:
+                    description: Invalid id or data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Die not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The name belongs to another die
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
