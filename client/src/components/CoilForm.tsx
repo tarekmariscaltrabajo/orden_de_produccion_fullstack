@@ -357,11 +357,13 @@ export default function CoilForm({
                     <h2 className="text-lg font-bold">Lo calcula la app</h2>
                     <div className="flex flex-col gap-1">
                         <p className="text-xs text-ink-soft">Gross weight</p>
-                        <p className="text-[22px] font-bold break-all">
-                            <span className="font-mono">
+                        <p className="text-[22px] font-bold">
+                            <span className="font-mono break-all">
                                 {gross ? formatGrossWeight(gross) : "—"}
                             </span>{" "}
-                            <span className="text-sm font-medium text-ink-soft">kg por golpe</span>
+                            <span className="text-sm font-medium whitespace-nowrap text-ink-soft">
+                                kg por golpe
+                            </span>
                         </p>
                         <p className="text-xs leading-relaxed text-ink-soft">
                             Ancho × espesor × avance × densidad del acero, 7.85 g/cm³
