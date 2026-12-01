@@ -1,5 +1,10 @@
 import { parse } from "valibot"
-import { MaterialResponseSchema, MaterialsResponseSchema, type MaterialInput } from "../types"
+import {
+    MaterialResponseSchema,
+    MaterialsResponseSchema,
+    type Material,
+    type MaterialInput
+} from "../types"
 import { api } from "./api"
 
 type GetMaterialsOptions = {
@@ -35,7 +40,7 @@ export async function updateMaterial(id: number, material: MaterialInput) {
 
 // Every material, for a list to choose from. The API gives up to 100 per page
 export async function getAllMaterials({ includeInactive }: { includeInactive: boolean }) {
-    const materials = []
+    const materials: Material[] = []
     let page = 1
     let totalPages = 1
     do {
