@@ -1,4 +1,5 @@
-import { Table, Column, Model, DataType } from "sequelize-typescript"
+import { Table, Column, Model, DataType, HasMany } from "sequelize-typescript"
+import PartNumber from "./PartNumber.model"
 
 // LR: one left and one right piece per stroke, two part numbers.
 // C: pieces at the center, all of the same part number
@@ -48,6 +49,9 @@ class Die extends Model {
         defaultValue: true
     })
     declare isActive: boolean
+
+    @HasMany(() => PartNumber)
+    declare partNumbers?: PartNumber[]
 }
 
 export default Die

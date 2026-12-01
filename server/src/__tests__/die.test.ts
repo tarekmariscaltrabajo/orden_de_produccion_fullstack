@@ -390,3 +390,66 @@ describe("PUT /api/dies/:id", () => {
         expect(res.body.errors).toEqual([{ msg: "Die not found" }])
     })
 })
+
+describe("part numbers of a die", () => {
+    async function addPart(code: string, dieId: number, position: string) {
+        return request(server)
+            .post("/api/part-numbers")
+            .send({ code, name: `Pieza ${code}`, dieId, position })
+    }
+
+    it("returns a new die with no part numbers", async () => {
+        const res = await createDie(validDie)
+
+        expect(res.body.data.partNumbers).toEqual([])
+    })
+
+    it("returns the part numbers of each die, left before right", async () => {
+        await createDie(lrDie)
+        await createDie(validDie)
+        await addPart("ESB3004D-AA", 1, "right")
+        await addPart("ESB3004I-AA", 1, "left")
+        await addPart("T15-DC-0104", 2, "center")
+
+        const list = await request(server).get("/api/dies")
+        const detail = await request(server).get("/api/dies/1")
+
+        const lr = list.body.data.find((d: { id: number }) => d.id === 1)
+        expect(lr.partNumbers.map((p: { code: string }) => p.code)).toEqual([
+            "ESB3004I-AA",
+            "ESB3004D-AA"
+        ])
+        expect(detail.body.data.partNumbers[0]).toMatchObject({
+            code: "ESB3004I-AA",
+            position: "left",
+            isActive: true
+        })
+    })
+
+    it("returns 409 when the kind changes and the die has part numbers", async () => {
+        await createDie(validDie)
+        await addPart("T15-DC-0104", 1, "center")
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, name: validDie.name, isActive: true })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            { msg: "Kind cannot change: the die has part numbers", path: "kind" }
+        ])
+    })
+
+    it("changes the pieces per stroke of a die with part numbers", async () => {
+        await createDie(validDie)
+        await addPart("T15-DC-0104", 1, "center")
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...validDie, piecesPerStroke: 4, isActive: true })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.piecesPerStroke).toBe(4)
+        expect(res.body.data.partNumbers).toHaveLength(1)
+    })
+})

@@ -64,13 +64,13 @@ paths:
                                     data:
                                         $ref: "#/components/schemas/PartNumber"
                 400:
-                    description: Invalid data
+                    description: Invalid data, or a die that does not exist, is inactive or does not have that position
                     content:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The code already exists
+                    description: The code already exists, or the die already has a part number in that position
                     content:
                         application/json:
                             schema:
@@ -111,8 +111,8 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
         put:
-            summary: Replace the code, name, notes and status of a part number
-            description: Part numbers are never deleted. To retire one, send isActive false.
+            summary: Replace the code, name, notes, die and status of a part number
+            description: Part numbers are never deleted. To retire one, send isActive false. Leaving out dieId and position keeps its die; sending both null takes it off.
             tags:
                 - Part numbers
             requestBody:
@@ -132,7 +132,7 @@ paths:
                                     data:
                                         $ref: "#/components/schemas/PartNumber"
                 400:
-                    description: Invalid id or data
+                    description: Invalid id or data, or a die that does not exist, is inactive or does not have that position
                     content:
                         application/json:
                             schema:
@@ -144,7 +144,7 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The code belongs to another part number
+                    description: The code belongs to another part number, or the die already has a part number in that position
                     content:
                         application/json:
                             schema:

@@ -1,8 +1,25 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Op, WhereOptions } from "sequelize"
-import PartNumber from "../models/PartNumber.model"
+import Die from "../models/Die.model"
+import PartNumber, { PartPosition } from "../models/PartNumber.model"
+import { dieInclude } from "../models/includes"
 import { likeContains } from "./search"
+
+// A part number can only be put on a die that exists and is active, in a position
+// the die has: left or right on an LR die, center on a C die
+async function dieError(dieId: number, position: PartPosition) {
+    const die = await Die.findByPk(dieId)
+    if (!die) return { msg: "Die does not exist", path: "dieId" }
+    if (!die.isActive) return { msg: "Die is inactive", path: "dieId" }
+    if (die.kind === "LR" && position === "center") {
+        return { msg: "An LR die takes a left or a right piece", path: "position" }
+    }
+    if (die.kind === "C" && position !== "center") {
+        return { msg: "A C die takes a center piece", path: "position" }
+    }
+    return null
+}
 
 export const getPartNumbers: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
@@ -21,6 +38,7 @@ export const getPartNumbers: RequestHandler = async (req, res) => {
 
     const { count, rows } = await PartNumber.findAndCountAll({
         where,
+        include: [dieInclude],
         order: [["code", "ASC"]],
         limit,
         offset
@@ -41,19 +59,42 @@ export const getPartNumberById: RequestHandler<{ id: string }> = async (req, res
 }
 
 export const createPartNumber: RequestHandler = async (req, res) => {
-    const { code, name, notes, isActive } = matchedData(req)
+    const { code, name, notes, isActive, dieId, position } = matchedData(req)
+    if (dieId) {
+        const error = await dieError(dieId, position)
+        if (error) return res.status(400).json({ errors: [error] })
+    }
     const partNumber = await PartNumber.create({
         code,
         name,
         notes: notes || null,
-        isActive: isActive ?? true
+        isActive: isActive ?? true,
+        dieId: dieId ?? null,
+        position: position ?? null
     })
+    await partNumber.reload({ include: [dieInclude] })
     res.status(201).json({ data: partNumber })
 }
 
+// Without dieId and position the part number keeps its die, so a form that does not
+// show the die cannot take it off by mistake. Both null take it off. The die is checked
+// again only when it or the position changes, so a part number whose die was
+// deactivated can still be edited
 export const updatePartNumber: RequestHandler<{ id: string }> = async (req, res) => {
-    const { code, name, notes, isActive } = matchedData(req)
+    const { code, name, notes, isActive, dieId, position } = matchedData(req)
     const partNumber = req.partNumber!
-    await partNumber.update({ code, name, notes: notes || null, isActive })
+    const keepsDie = req.body.dieId === undefined && req.body.position === undefined
+    const changes = { code, name, notes: notes || null, isActive }
+    if (!keepsDie) {
+        const dieChanged = (dieId ?? null) !== partNumber.dieId
+        const positionChanged = (position ?? null) !== partNumber.position
+        if (dieId && (dieChanged || positionChanged)) {
+            const error = await dieError(dieId, position)
+            if (error) return res.status(400).json({ errors: [error] })
+        }
+        Object.assign(changes, { dieId: dieId ?? null, position: position ?? null })
+    }
+    await partNumber.update(changes)
+    await partNumber.reload({ include: [dieInclude] })
     res.json({ data: partNumber })
 }
