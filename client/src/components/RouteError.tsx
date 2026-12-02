@@ -63,7 +63,8 @@ function describeError(error: unknown, screen: string): ErrorView {
     }
 }
 
-export default function RouteError() {
+// Bare, for a screen that opens in a modal: the modal frames the card
+export default function RouteError({ bare = false }: { bare?: boolean }) {
     const error = useRouteError()
     const revalidator = useRevalidator()
     // The deepest route that names its screen; the root layout names none
@@ -121,6 +122,7 @@ export default function RouteError() {
             title={title}
             message={message}
             isAlert
+            bare={bare}
             actions={
                 <>
                     {canRetry && (

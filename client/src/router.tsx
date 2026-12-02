@@ -26,6 +26,7 @@ import { editDieAction, newDieAction } from "./actions/dieActions"
 import Presses from "./views/Presses"
 import NewPressDialog from "./views/NewPressDialog"
 import EditPressDialog from "./views/EditPressDialog"
+import EditPressDialogError from "./views/EditPressDialogError"
 import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
 import LoadingPreview from "./views/LoadingPreview"
@@ -123,7 +124,7 @@ export const router = createBrowserRouter([
                                 element: <EditPressDialog />,
                                 loader: editPressLoader,
                                 action: editPressAction,
-                                errorElement: <RouteError />,
+                                errorElement: <EditPressDialogError />,
                                 handle: {
                                     screen: "la prensa",
                                     list: { to: "/catalogos/prensas", label: "Prensas" }
