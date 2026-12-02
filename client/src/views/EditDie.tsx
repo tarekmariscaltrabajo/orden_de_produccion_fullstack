@@ -6,7 +6,7 @@ import type { editDieLoader } from "../loaders/dieLoaders"
 const positionLabels = { left: "IZQ", right: "DER", center: "Centro" } as const
 
 export default function EditDie() {
-    const die = useLoaderData<typeof editDieLoader>()
+    const { die, presses } = useLoaderData<typeof editDieLoader>()
     const actionData = useActionData<typeof editDieAction>()
 
     return (
@@ -26,6 +26,7 @@ export default function EditDie() {
             <div className="rounded-xl border border-line bg-white p-5">
                 <DieForm
                     die={die}
+                    presses={presses}
                     errors={actionData?.errors}
                     submitLabel="Guardar cambios"
                     cancelTo="/catalogos/troqueles"

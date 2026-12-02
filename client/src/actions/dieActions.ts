@@ -10,7 +10,9 @@ import { DieFormSchema } from "../types/die"
 const serverMessages: Record<string, string> = {
     "Name already exists": "Ya existe un troquel con ese nombre.",
     "Kind cannot change: the die has part numbers":
-        "El tipo ya no se puede cambiar: el troquel tiene números de parte."
+        "El tipo ya no se puede cambiar: el troquel tiene números de parte.",
+    "Press does not exist": "Una de las prensas ya no existe. Recarga la pantalla.",
+    "Press is inactive": "Una de las prensas está inactiva. Quítala o actívala en Prensas."
 }
 
 function serverErrors(error: unknown): { errors: DieFormErrors } {
@@ -26,8 +28,12 @@ function serverErrors(error: unknown): { errors: DieFormErrors } {
 }
 
 async function readDieForm(request: Request) {
-    const formData = Object.fromEntries(await request.formData())
-    return safeParse(DieFormSchema, formData)
+    const formData = await request.formData()
+    // One pressIds for each checked press: fromEntries would keep only the last one
+    return safeParse(DieFormSchema, {
+        ...Object.fromEntries(formData),
+        pressIds: formData.getAll("pressIds")
+    })
 }
 
 export async function newDieAction({ request }: ActionFunctionArgs) {

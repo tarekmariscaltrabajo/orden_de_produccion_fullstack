@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getDieById, getDies } from "../services/DieService"
+import { getPresses } from "../services/PressService"
 
 export async function diesLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
@@ -8,10 +9,18 @@ export async function diesLoader({ request }: LoaderFunctionArgs) {
     // The API rejects more than 80 characters: cut a longer search from the address instead
     const search = (url.searchParams.get("buscar") ?? "").trim().slice(0, 80)
 
-    const dies = await getDies({ page, includeInactive, search })
-    return { dies, includeInactive, search }
+    // The active presses, for the new die form
+    const [dies, presses] = await Promise.all([
+        getDies({ page, includeInactive, search }),
+        getPresses({ includeInactive: false })
+    ])
+    return { dies, presses, includeInactive, search }
 }
 
 export async function editDieLoader({ params }: LoaderFunctionArgs) {
-    return getDieById(Number(params.id))
+    const [die, presses] = await Promise.all([
+        getDieById(Number(params.id)),
+        getPresses({ includeInactive: false })
+    ])
+    return { die, presses }
 }

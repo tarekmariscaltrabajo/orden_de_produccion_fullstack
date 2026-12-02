@@ -8,7 +8,8 @@ import {
     isValidPieces,
     typeFromName,
     type Die,
-    type DieKind
+    type DieKind,
+    type DiePress
 } from "../types/die"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
@@ -19,10 +20,13 @@ export type DieFormErrors = {
     piecesPerStroke?: string[]
     speedGpm?: string[]
     notes?: string[]
+    pressIds?: string[]
 }
 
 type DieFormProps = {
     die?: Die
+    // The active presses to choose from
+    presses: DiePress[]
     errors?: DieFormErrors
     submitLabel: string
     cancelTo?: string
@@ -48,8 +52,21 @@ function strokeText(kind: DieKind, pieces: number) {
         : `Cada golpe saca ${pieces} piezas iguales: un solo número de parte.`
 }
 
+// The presses the form offers: the active ones, plus any the die already runs on that was
+// deactivated since, so it shows and can stay or go
+function pressOptions(presses: DiePress[], die?: Die) {
+    const options = [...presses]
+    for (const press of die?.presses ?? []) {
+        if (!options.some((option) => option.id === press.id)) {
+            options.push(press)
+        }
+    }
+    return options.sort((a, b) => a.number - b.number)
+}
+
 export default function DieForm({
     die,
+    presses,
     errors: actionErrors,
     submitLabel,
     cancelTo
@@ -84,6 +101,8 @@ export default function DieForm({
     }
 
     const stroke = kind ? strokeText(kind, kind === "LR" ? 1 : Number(pieces)) : undefined
+    const options = pressOptions(presses, die)
+    const runsOn = new Set(die?.presses.map((press) => press.id))
 
     return (
         <Form
@@ -225,14 +244,46 @@ export default function DieForm({
                 )}
             </fieldset>
 
-            <div className="flex flex-col gap-1 rounded-lg border border-dashed border-line-strong px-3 py-2.5">
-                <span className="text-sm font-semibold text-ink-soft">
-                    Prensas donde puede correr · después
-                </span>
-                <span className="text-xs text-ink-soft">
-                    Se agregan cuando exista el catálogo de prensas.
-                </span>
-            </div>
+            <fieldset
+                className="flex flex-col gap-1.5"
+                aria-describedby="presses-help presses-error"
+            >
+                <legend className="mb-1.5 text-sm font-semibold">Prensas donde puede correr</legend>
+                {options.length === 0 ? (
+                    <p className="rounded-lg border border-line bg-page px-3 py-2.5 text-sm text-ink-soft">
+                        Todavía no hay prensas activas. Se dan de alta en Catálogos › Prensas.
+                    </p>
+                ) : (
+                    <div className="grid grid-cols-5 gap-1.5">
+                        {options.map((press) => (
+                            <label
+                                key={press.id}
+                                title={press.isActive ? undefined : "Prensa inactiva"}
+                                className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-1 text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                    errors?.pressIds ? "border-error" : "border-line-strong"
+                                } ${press.isActive ? "" : "text-ink-soft line-through"}`}
+                            >
+                                <input
+                                    type="checkbox"
+                                    name="pressIds"
+                                    value={press.id}
+                                    defaultChecked={runsOn.has(press.id)}
+                                    aria-label={`Prensa ${press.number}${press.isActive ? "" : ", inactiva"}`}
+                                    onChange={() => clearError("pressIds")}
+                                    className="size-4 shrink-0 accent-accent"
+                                />
+                                {press.number}
+                            </label>
+                        ))}
+                    </div>
+                )}
+                <FieldError
+                    id="presses-error"
+                    messages={errors?.pressIds}
+                    help="Opcional. Una o varias; solo aparecen las prensas activas."
+                    helpId="presses-help"
+                />
+            </fieldset>
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="speedGpm" className="text-sm font-semibold">
