@@ -152,11 +152,11 @@ client/
     ├── actions/           # Lo que pasa al enviar cada formulario
     ├── components/        # Menú, pestañas, formularios, diálogos, paginación y estados
     ├── hooks/             # Formulario de filtros que vive en la dirección
-    ├── layouts/           # Menú lateral + la pantalla de cada ruta
+    ├── layouts/           # Menú lateral + la pantalla de cada ruta, y el título y las pestañas de Catálogos
     ├── loaders/           # Lo que se lee antes de mostrar cada pantalla
     ├── services/          # Axios y las llamadas a la API, validadas con Valibot
     ├── types/             # Esquemas de Valibot y sus tipos
-    ├── utils/             # Formato de números, medidas y fechas
+    ├── utils/             # Formato de números, medidas y fechas, y la lista de pestañas de Catálogos
     ├── views/             # Una pantalla por ruta
     ├── config.ts          # Zona horaria de la planta
     └── router.tsx         # Las rutas
