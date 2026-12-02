@@ -1,11 +1,11 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getAllActiveDies, getDieById } from "../services/DieService"
 import { getPartNumberById, getPartNumbers } from "../services/PartNumberService"
-import { idFrom } from "../utils/address"
+import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
 
 export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
-    const page = Number(url.searchParams.get("pagina")) || 1
+    const page = pageFrom(url)
     const includeInactive = url.searchParams.get("inactivos") === "1"
     // The API rejects more than 50 characters: cut a longer search from the address instead
     const search = (url.searchParams.get("buscar") ?? "").trim().slice(0, 50)
@@ -14,6 +14,7 @@ export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
         getPartNumbers({ page, includeInactive, search }),
         getAllActiveDies()
     ])
+    redirectPastLastPage(url, partNumbers.meta)
     return { partNumbers, dies, includeInactive, search }
 }
 
