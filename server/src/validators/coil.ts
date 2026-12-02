@@ -1,5 +1,6 @@
 import { body, query } from "express-validator"
 import { COIL_STATUSES } from "../models/SteelCoil.model"
+import { dayRange } from "./days"
 
 const MAX_INT = 2147483647
 
@@ -113,15 +114,6 @@ export const updateCoilValidator = [
     notes()
 ]
 
-// A calendar day, YYYY-MM-DD, that exists
-const isDay = (value: unknown) =>
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
-
-const day = (field: string) =>
-    query(field).optional().custom(isDay).withMessage(`${field} must be a date as YYYY-MM-DD`)
-
 export const deactivateCoilValidator = [
     body("reason")
         .exists()
@@ -156,12 +148,5 @@ export const listCoilsValidator = [
         .trim()
         .isLength({ max: 50 })
         .withMessage("Search must be up to 50 characters"),
-    day("registeredFrom"),
-    day("registeredTo")
-        .bail()
-        .custom((to, { req }) => {
-            const from = req.query?.registeredFrom
-            return !isDay(from) || from <= to
-        })
-        .withMessage("registeredTo cannot be before registeredFrom")
+    ...dayRange("registeredFrom", "registeredTo")
 ]
