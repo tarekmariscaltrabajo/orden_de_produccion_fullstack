@@ -6,7 +6,7 @@ import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
-import { dieInclude, partNumbersInclude } from "../models/includes"
+import { dieInclude, diesInclude, partNumbersInclude, pressesInclude } from "../models/includes"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
     const errors = validationResult(req)
@@ -81,7 +81,10 @@ export const validatePartNumberExists: RequestHandler<{ id: string }> = async (r
 }
 
 export const validateDieExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const die = await Die.findByPk(req.params.id, { include: [partNumbersInclude] })
+    const die = await Die.findByPk(req.params.id, {
+        include: [partNumbersInclude, pressesInclude],
+        order: [[{ model: Press, as: "presses" }, "number", "ASC"]]
+    })
     if (!die) {
         return res.status(404).json({ errors: [{ msg: "Die not found" }] })
     }
@@ -90,7 +93,10 @@ export const validateDieExists: RequestHandler<{ id: string }> = async (req, res
 }
 
 export const validatePressExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const press = await Press.findByPk(req.params.id)
+    const press = await Press.findByPk(req.params.id, {
+        include: [diesInclude],
+        order: [[{ model: Die, as: "dies" }, "name", "ASC"]]
+    })
     if (!press) {
         return res.status(404).json({ errors: [{ msg: "Press not found" }] })
     }

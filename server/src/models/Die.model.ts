@@ -1,5 +1,7 @@
-import { Table, Column, Model, DataType, HasMany } from "sequelize-typescript"
+import { Table, Column, Model, DataType, HasMany, BelongsToMany } from "sequelize-typescript"
 import PartNumber from "./PartNumber.model"
+import Press from "./Press.model"
+import DiePress from "./DiePress.model"
 
 // LR: one left and one right piece per stroke, two part numbers.
 // C: pieces at the center, all of the same part number
@@ -52,6 +54,10 @@ class Die extends Model {
 
     @HasMany(() => PartNumber)
     declare partNumbers?: PartNumber[]
+
+    // The presses it can run on
+    @BelongsToMany(() => Press, () => DiePress)
+    declare presses?: Press[]
 }
 
 export default Die

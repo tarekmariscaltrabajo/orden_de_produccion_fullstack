@@ -40,9 +40,9 @@ jobs:
             - run: npm run format:check
             - run: npm run typecheck
             - run: npm run migrate
-            - run: docker exec ${{ job.services.postgres.id }} pg_dump -U postgres --schema-only --no-owner --restrict-key=ci -t materials -t steel_coils -t part_numbers -t dies -t presses orden_de_produccion_ci_test > migrated.sql
+            - run: docker exec ${{ job.services.postgres.id }} pg_dump -U postgres --schema-only --no-owner --restrict-key=ci -t materials -t steel_coils -t part_numbers -t dies -t presses -t die_presses orden_de_produccion_ci_test > migrated.sql
             - run: npm test
-            - run: docker exec ${{ job.services.postgres.id }} pg_dump -U postgres --schema-only --no-owner --restrict-key=ci -t materials -t steel_coils -t part_numbers -t dies -t presses orden_de_produccion_ci_test > synced.sql
+            - run: docker exec ${{ job.services.postgres.id }} pg_dump -U postgres --schema-only --no-owner --restrict-key=ci -t materials -t steel_coils -t part_numbers -t dies -t presses -t die_presses orden_de_produccion_ci_test > synced.sql
             - run: diff migrated.sql synced.sql
             - run: npm run build
 
