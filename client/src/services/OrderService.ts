@@ -4,10 +4,36 @@ import {
     CoilOptionsResponseSchema,
     OrderPlanResponseSchema,
     OrderResponseSchema,
+    OrdersResponseSchema,
+    type OrderStatus,
     type NewOrderInput,
     type OrderPlanInput
 } from "../types/order"
 import { api } from "./api"
+
+export type OrderFilters = {
+    page: number
+    status?: OrderStatus
+    search?: string
+    pressId?: number
+    dateFrom?: string
+    dateTo?: string
+}
+
+// A page of orders. Without a status, the inactive ones are left out
+export async function getOrders(filters: OrderFilters) {
+    const { data } = await api.get("/api/orders", {
+        params: {
+            page: filters.page,
+            status: filters.status,
+            search: filters.search || undefined,
+            pressId: filters.pressId,
+            dateFrom: filters.dateFrom || undefined,
+            dateTo: filters.dateTo || undefined
+        }
+    })
+    return parse(OrdersResponseSchema, data)
+}
 
 // Whether the coil with that folio can go in a new order, with the picked die if there is one
 export async function getCoilForOrder(folio: number, dieId?: number) {

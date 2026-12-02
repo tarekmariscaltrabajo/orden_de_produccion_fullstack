@@ -30,3 +30,9 @@ export function formatDateTime(iso: string) {
 export function formatMeasure(value: number) {
     return value.toLocaleString("es-MX", { maximumFractionDigits: 4 })
 }
+
+// A plant day kept as YYYY-MM-DD, as 02/12/2026. It is already the plant's day: no time zone
+export function formatDay(day: string) {
+    const [year, month, date] = day.split("-")
+    return `${date}/${month}/${year}`
+}

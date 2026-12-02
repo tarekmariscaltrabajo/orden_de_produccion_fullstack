@@ -1,9 +1,11 @@
 import { isAxiosError } from "axios"
 import type { LoaderFunctionArgs } from "react-router"
 import { getAllActiveDies } from "../services/DieService"
-import { getCoilForOrder, getCoilOptions, previewOrder } from "../services/OrderService"
+import { getPresses } from "../services/PressService"
+import { getCoilForOrder, getCoilOptions, getOrders, previewOrder } from "../services/OrderService"
+import { pageFrom, redirectPastLastPage } from "../utils/address"
 import type { Die } from "../types/die"
-import { CoilProblemSchema, type Shift } from "../types/order"
+import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
 import { is } from "valibot"
 
 // The positions a die needs a part number in, as the server checks them
@@ -18,13 +20,52 @@ export function usableDie(die: Die) {
     )
 }
 
+const wholeNumber = (value: string | null) =>
+    value && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647 ? Number(value) : undefined
+
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+// Reads the filters from the address. A value the API would reject is left out instead,
+// so a hand-edited address shows the list rather than an error
+function readFilters(url: URL) {
+    const params = url.searchParams
+    const status = params.get("estado") ?? ""
+    let dateFrom = params.get("desde") ?? ""
+    let dateTo = params.get("hasta") ?? ""
+    if (!isDay(dateFrom)) dateFrom = ""
+    if (!isDay(dateTo)) dateTo = ""
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+        ;[dateFrom, dateTo] = [dateTo, dateFrom]
+    }
+
+    return {
+        page: pageFrom(url),
+        status: (ORDER_STATUSES as readonly string[]).includes(status)
+            ? (status as OrderStatus)
+            : undefined,
+        search: (params.get("buscar") ?? "").trim().slice(0, 50),
+        pressId: wholeNumber(params.get("prensa")),
+        dateFrom,
+        dateTo
+    }
+}
+
+export async function ordersLoader({ request }: LoaderFunctionArgs) {
+    const url = new URL(request.url)
+    const filters = readFilters(url)
+    // Inactive presses too: older orders ran on them
+    const [orders, presses] = await Promise.all([
+        getOrders(filters),
+        getPresses({ includeInactive: true })
+    ])
+    redirectPastLastPage(url, orders.meta)
+    return { orders, presses, filters }
+}
+
 export async function newOrderLoader() {
     const dies = await getAllActiveDies()
     return { dies: dies.filter(usableDie) }
 }
-
-const wholeNumber = (value: string | null) =>
-    value && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647 ? Number(value) : undefined
 
 // The coils the folio field suggests for what is typed. Never throws: it answers a fetcher,
 // and an error would replace the whole form. A failed search just suggests nothing
