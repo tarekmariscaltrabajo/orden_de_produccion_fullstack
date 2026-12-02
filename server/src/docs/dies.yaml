@@ -2,7 +2,7 @@ paths:
     /api/dies:
         get:
             summary: List dies in name order, each with its part numbers
-            description: Only active dies, unless includeInactive is true. With search, only the ones whose name contains it.
+            description: Only active dies, unless includeInactive is true. With search, only the ones whose name, or the code of one of their part numbers, contains it.
             tags:
                 - Dies
             parameters:
@@ -18,7 +18,7 @@ paths:
                       default: "false"
                 - name: search
                   in: query
-                  description: Text the name must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  description: Text the name or a part number code must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
                   schema:
                       type: string
                       maxLength: 80

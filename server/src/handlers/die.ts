@@ -14,8 +14,16 @@ export const getDies: RequestHandler = async (req, res) => {
     if (includeInactive !== "true") {
         where.isActive = true
     }
+    // A search matches the die name or the code of one of its part numbers
     if (search) {
-        where.name = { [Op.iLike]: likeContains(search) }
+        const pattern = { [Op.iLike]: likeContains(search) }
+        const parts = await PartNumber.findAll({
+            attributes: ["dieId"],
+            where: { code: pattern, dieId: { [Op.ne]: null } }
+        })
+        Object.assign(where, {
+            [Op.or]: [{ name: pattern }, { id: parts.map((part) => part.dieId!) }]
+        })
     }
 
     const { count, rows } = await Die.findAndCountAll({

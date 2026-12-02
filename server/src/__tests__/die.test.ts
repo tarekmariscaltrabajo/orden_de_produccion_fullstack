@@ -281,6 +281,35 @@ describe("GET /api/dies?search=", () => {
         expect(names(res)).toEqual(["TRP-LW-NCA-225_226-LR"])
     })
 
+    it("finds dies by part of a part number code", async () => {
+        await request(server)
+            .post("/api/part-numbers")
+            .send({ code: "8853226", name: "Soporte der", dieId: 1, position: "right" })
+        await request(server)
+            .post("/api/part-numbers")
+            .send({ code: "T15-DC-0104", name: "Brazo", dieId: 3, position: "center" })
+
+        const lr = await search("search=53226")
+        const c = await search("search=dc-01")
+
+        expect(names(lr)).toEqual(["TRP-LW-NCA-225_226-LR"])
+        expect(lr.body.data[0].partNumbers).toHaveLength(1)
+        expect(names(c)).toEqual(["TRP-TI-P42-104-C2"])
+    })
+
+    it("leaves out an inactive die found by a part number code", async () => {
+        await request(server)
+            .post("/api/part-numbers")
+            .send({ code: "T15-DC-0104", name: "Brazo", dieId: 3, position: "center" })
+        await Die.update({ isActive: false }, { where: { id: 3 } })
+
+        const active = await search("search=dc-01")
+        const all = await search("search=dc-01&includeInactive=true")
+
+        expect(active.body.meta.total).toBe(0)
+        expect(names(all)).toEqual(["TRP-TI-P42-104-C2"])
+    })
+
     it("returns 400 for a search longer than 80 characters", async () => {
         const res = await search(`search=${"a".repeat(81)}`)
 
