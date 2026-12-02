@@ -1,0 +1,250 @@
+paths:
+    /api/orders:
+        get:
+            summary: List production orders from the newest number
+            tags:
+                - Orders
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: status
+                  in: query
+                  schema:
+                      $ref: "#/components/schemas/OrderStatus"
+                - name: search
+                  in: query
+                  description: Text the order number, the lot or the coil's folio must contain. Trimmed; empty means no search.
+                  schema:
+                      type: string
+                      maxLength: 50
+                  example: "9973"
+            responses:
+                200:
+                    description: A page of orders, each with its coil, die, press and part numbers
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Order"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, status or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Create an order and put its coil in process
+            description: >-
+                The server computes the date, lot, subfolio, start weight, strokes and the goal of
+                each part number, and copies the coil's gross weight and scrap into the order. The
+                coil goes in process in the same transaction.
+            tags:
+                - Orders
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/OrderInput"
+            responses:
+                201:
+                    description: The open order
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Order"
+                400:
+                    description: >-
+                        Invalid data; a die that does not exist, is inactive or is missing part
+                        numbers; a press that does not exist, is inactive or the die does not run on;
+                        a folio no coil has; or a coil that would give more pieces than an order can
+                        record
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: >-
+                        The number already exists, or the coil cannot go in a new order: it is
+                        inactive, consumed, in an open order, or ran on another die
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/preview:
+        post:
+            summary: Compute a new order without creating it
+            description: The same checks and numbers as creating it, so the form can show the lot, strokes and goals before saving.
+            tags:
+                - Orders
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/OrderPlanInput"
+            responses:
+                200:
+                    description: What the order would be
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/OrderPlan"
+                400:
+                    description: Invalid data, or a die, press or coil that cannot be used, as when creating
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The coil cannot go in a new order, as when creating
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/coil/{folio}:
+        get:
+            summary: Whether a coil can go in a new order, and with what
+            description: For the folio typed in the order form. Without dieId, a coil that ran on another die still shows as usable.
+            tags:
+                - Orders
+            parameters:
+                - name: folio
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+                  example: 9172
+                - name: dieId
+                  in: query
+                  description: The die picked in the form
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                200:
+                    description: The coil, and what it would give the order or why it cannot
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/CoilForOrder"
+                400:
+                    description: Invalid folio or dieId
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: No coil has that folio
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/{id}:
+        get:
+            summary: Get an order with its coil, die, press and part numbers
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                200:
+                    description: The order
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Order"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/{id}/deactivate:
+        patch:
+            summary: Take out an open order created by mistake, with a reason
+            description: >-
+                Orders are never deleted. Only an open order can be deactivated; its coil goes back
+                to partial if an earlier order used it, or to available. The order keeps its
+                subfolio, and the next order of the coil takes the following one.
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - reason
+                            properties:
+                                reason:
+                                    type: string
+                                    maxLength: 255
+                                    description: Saved trimmed
+                                    example: Se capturó dos veces
+            responses:
+                200:
+                    description: The inactive order
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Order"
+                400:
+                    description: Invalid id or reason
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The order is closed or already inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"

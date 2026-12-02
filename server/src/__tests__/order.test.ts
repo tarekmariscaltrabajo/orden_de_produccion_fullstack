@@ -1,0 +1,543 @@
+import request from "supertest"
+import server from "../server"
+import db from "../config/db"
+import Material from "../models/Material.model"
+import SteelCoil, { grossWeight } from "../models/SteelCoil.model"
+import Die from "../models/Die.model"
+import Press from "../models/Press.model"
+import PartNumber from "../models/PartNumber.model"
+import ProductionOrder from "../models/ProductionOrder.model"
+import ProductionOrderPart from "../models/ProductionOrderPart.model"
+
+// Only the clock is fake: 2 December 2026 at 9:00 in the plant, julian day 336
+beforeAll(async () => {
+    jest.useFakeTimers({
+        now: new Date("2026-12-02T15:00:00Z"),
+        doNotFake: [
+            "hrtime",
+            "nextTick",
+            "performance",
+            "queueMicrotask",
+            "requestAnimationFrame",
+            "cancelAnimationFrame",
+            "requestIdleCallback",
+            "cancelIdleCallback",
+            "setImmediate",
+            "clearImmediate",
+            "setInterval",
+            "clearInterval",
+            "setTimeout",
+            "clearTimeout"
+        ]
+    })
+    await db.sync({ force: true })
+})
+
+afterAll(async () => {
+    jest.useRealTimers()
+    await db.close()
+})
+
+// Ids, by creation order:
+// presses 4 (1), 7 (2) and 9 (3, inactive);
+// die 1 LR on presses 4 and 7, with a left and a right part number;
+// die 2 C2 on press 7, with its center part number;
+// die 3 LR on press 4, with only a left part number;
+// coils 9054 (1) and 9055 (2), 1000 kg with the label of 9054: 589 strokes
+beforeEach(async () => {
+    await SteelCoil.truncate({ cascade: true, restartIdentity: true })
+    await Material.truncate({ cascade: true, restartIdentity: true })
+    await PartNumber.truncate({ cascade: true, restartIdentity: true })
+    await Die.truncate({ cascade: true, restartIdentity: true })
+    await Press.truncate({ cascade: true, restartIdentity: true })
+
+    const material = await Material.create({ code: "AC-CMAL3004LR" })
+    const [press4, press7] = [await Press.create({ number: 4 }), await Press.create({ number: 7 })]
+    await Press.create({ number: 9, isActive: false })
+
+    const lr = await Die.create({ name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 })
+    await lr.$set("presses", [press4, press7])
+    await PartNumber.create({ code: "ESB3004D-AA", name: "Der", dieId: lr.id, position: "right" })
+    await PartNumber.create({ code: "ESB3004I-AA", name: "Izq", dieId: lr.id, position: "left" })
+
+    const c2 = await Die.create({ name: "TRP-TI-P42-104-C2", kind: "C", piecesPerStroke: 2 })
+    await c2.$set("presses", [press7])
+    await PartNumber.create({
+        code: "T15-DC-0104",
+        name: "Centro",
+        dieId: c2.id,
+        position: "center"
+    })
+
+    const half = await Die.create({ name: "TRP-ED-WL-4000-LR", kind: "LR", piecesPerStroke: 1 })
+    await half.$set("presses", [press4])
+    await PartNumber.create({ code: "308009504000", name: "Izq", dieId: half.id, position: "left" })
+
+    for (const folio of [9054, 9055]) {
+        await SteelCoil.create({
+            folio,
+            materialId: material.id,
+            invoice: "F-12345",
+            coilNumber: "R-7788",
+            weightKg: 1000,
+            widthMm: 475,
+            thicknessMm: 1.75,
+            feedMm: 260,
+            grossWeightKg: grossWeight(475, 1.75, 260)
+        })
+    }
+})
+
+const validOrder = { number: 9973, dieId: 1, pressId: 2, shift: 1, coilFolio: 9054 }
+
+const createOrder = (changes: object = {}) =>
+    request(server)
+        .post("/api/orders")
+        .send({ ...validOrder, ...changes })
+
+const preview = (changes: object = {}) => {
+    const { number, ...plan } = { ...validOrder, ...changes }
+    return request(server).post("/api/orders/preview").send(plan)
+}
+
+const coilStatus = async (folio: number) => (await SteelCoil.findOne({ where: { folio } }))!.status
+
+describe("POST /api/orders/preview", () => {
+    it("computes the order without saving it", async () => {
+        const res = await preview()
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            orderDate: "2026-12-02",
+            lot: "3360719054",
+            shift: 1,
+            coilSequence: 0,
+            subfolio: "9054.0",
+            startWeightKg: 1000,
+            grossWeightKg: 1.69658125,
+            scrapPercent: 2,
+            strokes: 589,
+            coil: { id: 1, folio: 9054, status: "available", material: { code: "AC-CMAL3004LR" } },
+            die: { id: 1, name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 },
+            press: { id: 2, number: 7 }
+        })
+        expect(await ProductionOrder.count()).toBe(0)
+        expect(await coilStatus(9054)).toBe("available")
+    })
+
+    it("gives a goal to each part number: left, then right", async () => {
+        const res = await preview()
+
+        // 589 strokes × 1 piece × 98%, rounded down
+        expect(res.body.data.parts).toEqual([
+            {
+                partNumberId: 2,
+                partNumber: { id: 2, code: "ESB3004I-AA", name: "Izq" },
+                position: "left",
+                piecesPerStroke: 1,
+                goalPieces: 577
+            },
+            {
+                partNumberId: 1,
+                partNumber: { id: 1, code: "ESB3004D-AA", name: "Der" },
+                position: "right",
+                piecesPerStroke: 1,
+                goalPieces: 577
+            }
+        ])
+    })
+
+    it("counts every piece of a C die", async () => {
+        const res = await preview({ dieId: 2 })
+
+        // 589 strokes × 2 pieces × 98%, rounded down
+        expect(res.body.data.parts).toEqual([
+            expect.objectContaining({ position: "center", piecesPerStroke: 2, goalPieces: 1154 })
+        ])
+    })
+
+    it("puts the press with 2 digits and the shift in the lot", async () => {
+        const res = await preview({ pressId: 1, shift: 2 })
+
+        expect(res.body.data.lot).toBe("3360429054")
+    })
+
+    it("takes the plant's day, not UTC's", async () => {
+        // 11:30 p.m. of 2 December in the plant is already 3 December in UTC
+        jest.setSystemTime(new Date("2026-12-03T05:30:00Z"))
+        const res = await preview()
+        jest.setSystemTime(new Date("2026-12-02T15:00:00Z"))
+
+        expect(res.body.data.orderDate).toBe("2026-12-02")
+        expect(res.body.data.lot).toBe("3360719054")
+    })
+
+    it.each([
+        [{ dieId: 99 }, "Die does not exist", "dieId"],
+        [{ dieId: 3 }, "Die is missing part numbers", "dieId"],
+        [{ pressId: 99 }, "Press does not exist", "pressId"],
+        [{ pressId: 3 }, "Press is inactive", "pressId"],
+        [{ dieId: 2, pressId: 1 }, "The die does not run on that press", "pressId"],
+        [{ coilFolio: 1 }, "Coil does not exist", "coilFolio"]
+    ])("returns 400 for %j: %s", async (changes, msg, path) => {
+        const res = await preview(changes)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path }])
+    })
+
+    it("returns 400 when the die is inactive", async () => {
+        await Die.update({ isActive: false }, { where: { id: 1 } })
+        const res = await preview()
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
+    })
+
+    it("returns 400 when a part number of the die is inactive", async () => {
+        await PartNumber.update({ isActive: false }, { where: { id: 1 } })
+        const res = await preview()
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Die is missing part numbers", path: "dieId" }])
+    })
+
+    it("returns 400 when the goal would not fit an integer", async () => {
+        // 50 t in strokes of 10 × 0.1 × 10 mm: 636,942,675 strokes, × 4 pieces × 98%
+        await SteelCoil.update(
+            { weightKg: 50000, grossWeightKg: grossWeight(10, 0.1, 10), scrapPercent: 2 },
+            { where: { folio: 9054 } }
+        )
+        await Die.update({ piecesPerStroke: 4 }, { where: { id: 2 } })
+        const res = await preview({ dieId: 2 })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "The coil gives more pieces than an order can record", path: "coilFolio" }
+        ])
+    })
+})
+
+describe("POST /api/orders", () => {
+    it("creates an open order and puts its coil in process", async () => {
+        const res = await createOrder()
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            id: 1,
+            number: 9973,
+            status: "open",
+            inactiveReason: null,
+            orderDate: "2026-12-02",
+            lot: "3360719054",
+            shift: 1,
+            coilSequence: 0,
+            subfolio: "9054.0",
+            startWeightKg: 1000,
+            grossWeightKg: 1.69658125,
+            scrapPercent: 2,
+            strokes: 589,
+            coil: { folio: 9054, status: "in_process" },
+            die: { name: "TRP-CO-ALB-3004-LR" },
+            press: { number: 7 }
+        })
+        expect(
+            res.body.data.parts.map((part: { position: string; goalPieces: number }) => [
+                part.position,
+                part.goalPieces
+            ])
+        ).toEqual([
+            ["left", 577],
+            ["right", 577]
+        ])
+        expect(await coilStatus(9054)).toBe("in_process")
+    })
+
+    it("keeps the coil's gross weight and scrap even if the coil changes later", async () => {
+        await createOrder()
+        await SteelCoil.update({ scrapPercent: 5 }, { where: { folio: 9054 } })
+
+        const res = await request(server).get("/api/orders/1")
+
+        expect(res.body.data.scrapPercent).toBe(2)
+        expect(res.body.data.parts[0].goalPieces).toBe(577)
+    })
+
+    it("returns 409 when the number already exists", async () => {
+        await createOrder()
+        const res = await createOrder({ coilFolio: 9055 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Number already exists", path: "number" }])
+        expect(await coilStatus(9055)).toBe("available")
+    })
+
+    it("returns 409 when the coil is in an open order, and saves nothing", async () => {
+        await createOrder()
+        const res = await createOrder({ number: 9974 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            {
+                msg: "Coil is in an open order",
+                path: "coilFolio",
+                details: { orderId: 1, orderNumber: 9973 }
+            }
+        ])
+        expect(await ProductionOrder.count()).toBe(1)
+        expect(await ProductionOrderPart.count()).toBe(2)
+    })
+
+    it.each([
+        ["consumed", "Coil is consumed"],
+        ["inactive", "Coil is inactive"]
+    ] as const)("returns 409 when the coil is %s", async (status, msg) => {
+        await SteelCoil.update({ status }, { where: { folio: 9054 } })
+        const res = await createOrder()
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg, path: "coilFolio" }])
+    })
+
+    it("only lets a coil go back to the die it ran on", async () => {
+        await createOrder()
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+        await SteelCoil.update({ status: "partial" }, { where: { folio: 9054 } })
+
+        const other = await createOrder({ number: 9974, dieId: 2 })
+        expect(other.status).toBe(409)
+        expect(other.body.errors).toEqual([
+            {
+                msg: "Coil ran on another die",
+                path: "coilFolio",
+                details: { dieId: 1, dieName: "TRP-CO-ALB-3004-LR" }
+            }
+        ])
+
+        const same = await createOrder({ number: 9974 })
+        expect(same.status).toBe(201)
+        expect(same.body.data.subfolio).toBe("9054.1")
+        expect(same.body.data.coil.status).toBe("in_process")
+    })
+
+    it.each([
+        [{ number: undefined }, "Number is required", "number"],
+        [{ number: "9973" }, "Number must be a whole number from 1", "number"],
+        [{ number: 0 }, "Number must be a whole number from 1", "number"],
+        [{ dieId: undefined }, "Die is required", "dieId"],
+        [{ pressId: 1.5 }, "Press must be a valid id", "pressId"],
+        [{ shift: 3 }, "Shift must be 1 or 2", "shift"],
+        [{ shift: "1" }, "Shift must be 1 or 2", "shift"],
+        [{ coilFolio: undefined }, "Coil folio is required", "coilFolio"],
+        [{ coilFolio: -1 }, "Coil folio must be a whole number from 1", "coilFolio"]
+    ])("returns 400 for %j", async (changes, msg, path) => {
+        const res = await createOrder(changes)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path }])
+    })
+})
+
+describe("PATCH /api/orders/:id/deactivate", () => {
+    const deactivate = (id: number, reason: unknown = "Se capturó dos veces") =>
+        request(server).patch(`/api/orders/${id}/deactivate`).send({ reason })
+
+    it("deactivates an open order and gives its coil back", async () => {
+        await createOrder()
+        const res = await deactivate(1)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            status: "inactive",
+            inactiveReason: "Se capturó dos veces",
+            coil: { status: "available" }
+        })
+        expect(await coilStatus(9054)).toBe("available")
+    })
+
+    it("does not give the subfolio of an inactive order again", async () => {
+        await createOrder()
+        await deactivate(1)
+        const res = await createOrder({ number: 9974, dieId: 2 })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.subfolio).toBe("9054.1")
+    })
+
+    it("leaves the coil partial when an earlier order used it", async () => {
+        await createOrder()
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+        await SteelCoil.update({ status: "partial" }, { where: { folio: 9054 } })
+        await createOrder({ number: 9974 })
+
+        await deactivate(2)
+
+        expect(await coilStatus(9054)).toBe("partial")
+    })
+
+    it("returns 409 for a closed order", async () => {
+        await createOrder()
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+        const res = await deactivate(1)
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "A closed order cannot be deactivated" }])
+    })
+
+    it("returns 409 when it is already inactive", async () => {
+        await createOrder()
+        await deactivate(1)
+        const res = await deactivate(1)
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Order is already inactive" }])
+    })
+
+    it("returns 400 without a reason", async () => {
+        await createOrder()
+        const res = await deactivate(1, "  ")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Reason cannot be empty", path: "reason" }])
+    })
+
+    it("returns 404 when the order does not exist", async () => {
+        const res = await deactivate(99)
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+    })
+})
+
+describe("GET /api/orders/coil/:folio", () => {
+    it("says a coil can go in a new order, and with what", async () => {
+        const res = await request(server).get("/api/orders/coil/9054")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            coil: { folio: 9054, status: "available", material: { code: "AC-CMAL3004LR" } },
+            usable: true,
+            problem: null,
+            coilSequence: 0,
+            subfolio: "9054.0",
+            startWeightKg: 1000,
+            strokes: 589
+        })
+    })
+
+    it("says why a coil cannot", async () => {
+        await createOrder()
+        const res = await request(server).get("/api/orders/coil/9054")
+
+        expect(res.body.data).toMatchObject({
+            usable: false,
+            problem: { msg: "Coil is in an open order", details: { orderNumber: 9973 } }
+        })
+    })
+
+    it("checks the die only when it is given", async () => {
+        await createOrder()
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+        await SteelCoil.update({ status: "partial" }, { where: { folio: 9054 } })
+
+        const any = await request(server).get("/api/orders/coil/9054")
+        const other = await request(server).get("/api/orders/coil/9054?dieId=2")
+
+        expect(any.body.data.usable).toBe(true)
+        expect(other.body.data.problem).toMatchObject({ msg: "Coil ran on another die" })
+    })
+
+    it("returns 404 when no coil has that folio", async () => {
+        const res = await request(server).get("/api/orders/coil/1")
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Coil not found" }])
+    })
+
+    it("returns 400 for a folio that is not a number", async () => {
+        const res = await request(server).get("/api/orders/coil/abc")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Folio must be a whole number from 1", path: "folio" }
+        ])
+    })
+})
+
+describe("GET /api/orders", () => {
+    beforeEach(async () => {
+        await createOrder()
+        await createOrder({ number: 9980, coilFolio: 9055, pressId: 1, shift: 2 })
+        await request(server).patch("/api/orders/2/deactivate").send({ reason: "Error" })
+    })
+
+    it("lists the orders, the newest number first", async () => {
+        const res = await request(server).get("/api/orders")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9980, 9973])
+        expect(res.body.data[0]).toMatchObject({
+            subfolio: "9055.0",
+            coil: { folio: 9055 },
+            die: { name: "TRP-CO-ALB-3004-LR" },
+            press: { number: 4 }
+        })
+        expect(res.body.meta).toEqual({ page: 1, limit: 20, total: 2, totalPages: 1 })
+    })
+
+    it("filters by status", async () => {
+        const res = await request(server).get("/api/orders?status=open")
+
+        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9973])
+    })
+
+    it.each([
+        ["9980", [9980]],
+        ["3360429055", [9980]],
+        ["9054", [9973]],
+        ["99", [9980, 9973]]
+    ])("finds %s by number, lot or coil folio", async (search, numbers) => {
+        const res = await request(server).get(`/api/orders?search=${search}`)
+
+        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual(numbers)
+    })
+
+    it("returns 400 for an unknown status", async () => {
+        const res = await request(server).get("/api/orders?status=draft")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Status must be one of: open, closed, inactive", path: "status" }
+        ])
+    })
+})
+
+describe("GET /api/orders/:id", () => {
+    it("returns the order with its coil, die, press and part numbers", async () => {
+        await createOrder()
+        const res = await request(server).get("/api/orders/1")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ number: 9973, subfolio: "9054.0" })
+        expect(res.body.data.parts).toHaveLength(2)
+    })
+
+    it("returns 404 when the order does not exist", async () => {
+        const res = await request(server).get("/api/orders/99")
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+    })
+})
+
+describe("coils in orders", () => {
+    it("cannot deactivate a coil that is in an open order", async () => {
+        await createOrder()
+        const res = await request(server)
+            .patch("/api/coils/1/deactivate")
+            .send({ reason: "Dañado" })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "A coil in process cannot be deactivated" }])
+    })
+})

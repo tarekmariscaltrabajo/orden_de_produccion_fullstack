@@ -683,6 +683,320 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        OrderStatus:
+            type: string
+            enum:
+                - open
+                - closed
+                - inactive
+            description: Open while it produces, closed when its steel is weighed at the end, inactive when created by mistake
+            example: open
+        OrderPart:
+            type: object
+            description: A part number the order makes. Position and pieces per stroke are copies of the die's at creation
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                partNumberId:
+                    type: integer
+                    example: 2
+                position:
+                    type: string
+                    enum:
+                        - left
+                        - right
+                        - center
+                    example: left
+                piecesPerStroke:
+                    type: integer
+                    example: 1
+                goalPieces:
+                    type: integer
+                    description: Strokes × pieces per stroke × (100% − scrap), rounded down
+                    example: 3405
+                partNumber:
+                    $ref: "#/components/schemas/OrderPartNumber"
+        OrderPartNumber:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                code:
+                    type: string
+                    example: ESB3004I-AA
+                name:
+                    type: string
+                    example: REINFORCEMENT HINGE TOP LH
+        OrderCoil:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                folio:
+                    type: integer
+                    example: 9172
+                status:
+                    $ref: "#/components/schemas/CoilStatus"
+                material:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
+                        description:
+                            type: string
+                            nullable: true
+                            example: null
+                        isActive:
+                            type: boolean
+                            example: true
+        OrderDie:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    example: TRP-CO-ALB-3004-LR
+                kind:
+                    $ref: "#/components/schemas/DieKind"
+                piecesPerStroke:
+                    type: integer
+                    example: 1
+        OrderPress:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 7
+                number:
+                    type: integer
+                    example: 7
+        OrderPlan:
+            type: object
+            description: What a new order takes. The coil's gross weight and scrap are copied into the order, so a later change to the coil does not change it
+            properties:
+                orderDate:
+                    type: string
+                    format: date
+                    description: The plant's day (America/Mexico_City) the order is created on
+                    example: "2026-12-02"
+                lot:
+                    type: string
+                    description: Julian day (3 digits) + press (2 digits) + shift + the coil's folio
+                    example: "3360719172"
+                shift:
+                    type: integer
+                    enum:
+                        - 1
+                        - 2
+                    example: 1
+                coilSequence:
+                    type: integer
+                    description: 0 for the coil's first order, then 1, 2… An inactive order keeps its number
+                    example: 0
+                subfolio:
+                    type: string
+                    description: The coil's folio and the coil sequence
+                    example: "9172.0"
+                startWeightKg:
+                    type: number
+                    description: The coil's weight on its first order
+                    example: 2455
+                grossWeightKg:
+                    type: number
+                    example: 0.70639459
+                scrapPercent:
+                    type: number
+                    example: 2
+                strokes:
+                    type: integer
+                    description: Start weight ÷ gross weight, rounded down
+                    example: 3475
+                coil:
+                    $ref: "#/components/schemas/OrderCoil"
+                die:
+                    $ref: "#/components/schemas/OrderDie"
+                press:
+                    $ref: "#/components/schemas/OrderPress"
+                parts:
+                    type: array
+                    description: Left, right, then center
+                    items:
+                        type: object
+                        properties:
+                            partNumberId:
+                                type: integer
+                                example: 2
+                            position:
+                                type: string
+                                enum:
+                                    - left
+                                    - right
+                                    - center
+                                example: left
+                            piecesPerStroke:
+                                type: integer
+                                example: 1
+                            goalPieces:
+                                type: integer
+                                example: 3405
+                            partNumber:
+                                $ref: "#/components/schemas/OrderPartNumber"
+        Order:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                number:
+                    type: integer
+                    description: The number on the paper
+                    example: 9973
+                status:
+                    $ref: "#/components/schemas/OrderStatus"
+                inactiveReason:
+                    type: string
+                    nullable: true
+                    example: null
+                orderDate:
+                    type: string
+                    format: date
+                    example: "2026-12-02"
+                lot:
+                    type: string
+                    example: "3360719172"
+                shift:
+                    type: integer
+                    example: 1
+                coilId:
+                    type: integer
+                    example: 1
+                coilSequence:
+                    type: integer
+                    example: 0
+                subfolio:
+                    type: string
+                    example: "9172.0"
+                dieId:
+                    type: integer
+                    example: 1
+                pressId:
+                    type: integer
+                    example: 7
+                startWeightKg:
+                    type: number
+                    example: 2455
+                grossWeightKg:
+                    type: number
+                    example: 0.70639459
+                scrapPercent:
+                    type: number
+                    example: 2
+                strokes:
+                    type: integer
+                    example: 3475
+                coil:
+                    $ref: "#/components/schemas/OrderCoil"
+                die:
+                    $ref: "#/components/schemas/OrderDie"
+                press:
+                    $ref: "#/components/schemas/OrderPress"
+                parts:
+                    type: array
+                    description: Left, right, then center
+                    items:
+                        $ref: "#/components/schemas/OrderPart"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        OrderPlanInput:
+            type: object
+            required:
+                - dieId
+                - pressId
+                - shift
+                - coilFolio
+            properties:
+                dieId:
+                    type: integer
+                    minimum: 1
+                    description: An active die with an active part number in each of its positions
+                    example: 1
+                pressId:
+                    type: integer
+                    minimum: 1
+                    description: An active press the die runs on
+                    example: 7
+                shift:
+                    type: integer
+                    enum:
+                        - 1
+                        - 2
+                    example: 1
+                coilFolio:
+                    type: integer
+                    minimum: 1
+                    description: The folio on the coil's label
+                    example: 9172
+        OrderInput:
+            allOf:
+                - type: object
+                  required:
+                      - number
+                  properties:
+                      number:
+                          type: integer
+                          minimum: 1
+                          description: The number on the paper. Unique
+                          example: 9973
+                - $ref: "#/components/schemas/OrderPlanInput"
+        CoilForOrder:
+            type: object
+            properties:
+                coil:
+                    $ref: "#/components/schemas/Coil"
+                usable:
+                    type: boolean
+                    example: true
+                problem:
+                    type: object
+                    nullable: true
+                    description: Why the coil cannot go in a new order
+                    properties:
+                        msg:
+                            type: string
+                            enum:
+                                - Coil is inactive
+                                - Coil is consumed
+                                - Coil is in an open order
+                                - Coil ran on another die
+                        details:
+                            type: object
+                            description: orderId and orderNumber of the open order, or dieId and dieName of the die the coil ran on
+                    example: null
+                coilSequence:
+                    type: integer
+                    example: 0
+                subfolio:
+                    type: string
+                    example: "9172.0"
+                startWeightKg:
+                    type: number
+                    example: 2455
+                strokes:
+                    type: integer
+                    example: 3475
         Error:
             type: object
             properties:
@@ -693,6 +1007,9 @@ components:
                     type: string
                     description: The field that caused the error, when there is one
                     example: folio
+                details:
+                    type: object
+                    description: More about the error, when there is more. A coil in an open order gives orderId and orderNumber; a coil that ran on another die gives dieId and dieName
         ErrorResponse:
             type: object
             properties:

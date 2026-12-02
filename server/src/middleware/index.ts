@@ -6,7 +6,14 @@ import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
-import { dieInclude, diesInclude, partNumbersInclude, pressesInclude } from "../models/includes"
+import ProductionOrder from "../models/ProductionOrder.model"
+import {
+    dieInclude,
+    diesInclude,
+    orderIncludes,
+    partNumbersInclude,
+    pressesInclude
+} from "../models/includes"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
     const errors = validationResult(req)
@@ -32,7 +39,8 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     part_numbers_dieId_position_key: {
         msg: "The die already has a part number in that position",
         path: "position"
-    }
+    },
+    production_orders_number_key: { msg: "Number already exists", path: "number" }
 }
 
 export const handleErrors: ErrorRequestHandler = (err, req, res, next) => {
@@ -101,5 +109,14 @@ export const validatePressExists: RequestHandler<{ id: string }> = async (req, r
         return res.status(404).json({ errors: [{ msg: "Press not found" }] })
     }
     req.press = press
+    next()
+}
+
+export const validateOrderExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const order = await ProductionOrder.findByPk(req.params.id, { include: orderIncludes })
+    if (!order) {
+        return res.status(404).json({ errors: [{ msg: "Order not found" }] })
+    }
+    req.order = order
     next()
 }

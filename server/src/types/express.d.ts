@@ -3,6 +3,7 @@ import SteelCoil from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
+import ProductionOrder from "../models/ProductionOrder.model"
 
 declare global {
     namespace Express {
@@ -12,6 +13,7 @@ declare global {
             partNumber?: PartNumber
             die?: Die
             press?: Press
+            order?: ProductionOrder
         }
     }
 }

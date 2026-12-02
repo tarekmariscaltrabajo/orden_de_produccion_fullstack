@@ -1,6 +1,8 @@
 import Die from "./Die.model"
 import PartNumber from "./PartNumber.model"
 import Press from "./Press.model"
+import SteelCoil, { materialInclude } from "./SteelCoil.model"
+import ProductionOrderPart from "./ProductionOrderPart.model"
 
 // Apart from the models: Die and PartNumber import each other, so an include built
 // inside one of them would find the other one still undefined
@@ -36,3 +38,18 @@ export const partNumbersInclude = {
         ["code", "ASC"]
     ] as [string, string][]
 }
+
+// What goes along with an order: its coil and material, die, press and part numbers.
+// The part numbers in the die's order: left, right, then center
+export const orderIncludes = [
+    { model: SteelCoil, attributes: ["id", "folio", "status"], include: [materialInclude] },
+    { model: Die, attributes: ["id", "name", "kind", "piecesPerStroke"] },
+    { model: Press, attributes: ["id", "number"] },
+    {
+        model: ProductionOrderPart,
+        attributes: ["id", "partNumberId", "position", "piecesPerStroke", "goalPieces"],
+        include: [{ model: PartNumber, attributes: ["id", "code", "name"] }],
+        separate: true,
+        order: [["position", "ASC"]] as [string, string][]
+    }
+]
