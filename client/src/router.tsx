@@ -23,6 +23,11 @@ import Dies from "./views/Dies"
 import EditDie from "./views/EditDie"
 import { diesLoader, editDieLoader } from "./loaders/dieLoaders"
 import { editDieAction, newDieAction } from "./actions/dieActions"
+import Presses from "./views/Presses"
+import NewPressPanel from "./views/NewPressPanel"
+import EditPressPanel from "./views/EditPressPanel"
+import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
+import { editPressAction, newPressAction } from "./actions/pressActions"
 
 export const router = createBrowserRouter([
     {
@@ -92,6 +97,25 @@ export const router = createBrowserRouter([
                         action: newDieAction,
                         errorElement: <RouteError />,
                         handle: { screen: "Catálogos" } satisfies ScreenHandle
+                    },
+                    // The presses open in a panel beside their cards, on the same screen
+                    {
+                        path: "catalogos/prensas",
+                        element: <Presses />,
+                        loader: pressesLoader,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Catálogos" } satisfies ScreenHandle,
+                        children: [
+                            { index: true, element: <NewPressPanel />, action: newPressAction },
+                            {
+                                path: ":id/editar",
+                                element: <EditPressPanel />,
+                                loader: editPressLoader,
+                                action: editPressAction,
+                                errorElement: <RouteError />,
+                                handle: { screen: "la prensa" } satisfies ScreenHandle
+                            }
+                        ]
                     }
                 ]
             },
