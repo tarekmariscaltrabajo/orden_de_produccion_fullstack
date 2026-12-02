@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Se está haciendo el primer módulo, **Aceros**: ya está el catálogo de materiales, con su API y sus pantallas, y los rollos de acero, con su API y sus pantallas: lista, registro, detalle y edición.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya está la API para crearlas; faltan sus pantallas, la captura por hora y el cierre.
 
 ## Qué hace
 
@@ -58,30 +58,36 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 ### Rutas de la API
 
-| Método  | Ruta                        | Qué hace                                                                                                                                                                                    | Éxito |
-| ------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `GET`   | `/api/materials`            | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search`                                                                                                  | `200` |
-| `GET`   | `/api/materials/:id`        | Un material, aunque esté inactivo                                                                                                                                                           | `200` |
-| `POST`  | `/api/materials`            | Crea un material con `code`, y opcionalmente `description` e `isActive`                                                                                                                     | `201` |
-| `PUT`   | `/api/materials/:id`        | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio. El código no cambia si el material tiene rollos                                                                       | `200` |
-| `GET`   | `/api/coils`                | Lista los rollos del folio más nuevo al más viejo, con su material, `page`, `limit`, `status`, `materialId`, `search` (folio, factura o número de rollo), `registeredFrom` y `registeredTo` | `200` |
-| `GET`   | `/api/coils/:id`            | Un rollo, con su material y sus golpes                                                                                                                                                      | `200` |
-| `POST`  | `/api/coils`                | Registra un rollo; siempre nace `available`                                                                                                                                                 | `201` |
-| `PUT`   | `/api/coils/:id`            | Corrige los datos de la etiqueta; el avance no se acepta                                                                                                                                    | `200` |
-| `PATCH` | `/api/coils/:id/deactivate` | Da de baja el rollo con `reason`                                                                                                                                                            | `200` |
-| `PATCH` | `/api/coils/:id/reactivate` | Regresa un rollo inactivo a `available`                                                                                                                                                     | `200` |
-| `GET`   | `/api/part-numbers`         | Lista los números de parte activos por código, con `page`, `limit`, `includeInactive` y `search` (código, nombre o nombre del troquel); cada uno con su troquel                             | `200` |
-| `GET`   | `/api/part-numbers/:id`     | Un número de parte, aunque esté inactivo                                                                                                                                                    | `200` |
-| `POST`  | `/api/part-numbers`         | Crea un número de parte con `code` y `name`, y opcionalmente `notes`, `isActive`, y `dieId` con `position`                                                                                  | `201` |
-| `PUT`   | `/api/part-numbers/:id`     | Cambia `code`, `name`, `notes`, `dieId`, `position` e `isActive`; `isActive` es obligatorio                                                                                                 | `200` |
-| `GET`   | `/api/dies`                 | Lista los troqueles activos por nombre, con `page`, `limit`, `includeInactive` y `search` (nombre o código de uno de sus números de parte); cada uno con sus números de parte y sus prensas | `200` |
-| `GET`   | `/api/dies/:id`             | Un troquel con sus números de parte y sus prensas, aunque esté inactivo                                                                                                                     | `200` |
-| `POST`  | `/api/dies`                 | Crea un troquel con `name`, `kind` y `piecesPerStroke`, y opcionalmente `speedGpm`, `notes`, `isActive` y `pressIds`                                                                        | `201` |
-| `PUT`   | `/api/dies/:id`             | Cambia todos sus datos; `isActive` es obligatorio. El tipo no cambia si el troquel tiene números de parte. Sin `pressIds` se quedan sus prensas                                             | `200` |
-| `GET`   | `/api/presses`              | Todas las prensas activas por número, sin páginas, con `includeInactive`; cada una con `dieCount`                                                                                           | `200` |
-| `GET`   | `/api/presses/:id`          | Una prensa con sus troqueles, aunque esté inactiva                                                                                                                                          | `200` |
-| `POST`  | `/api/presses`              | Crea una prensa con `number`, y opcionalmente `notes` e `isActive`                                                                                                                          | `201` |
-| `PUT`   | `/api/presses/:id`          | Cambia `number`, `notes` e `isActive`; `isActive` es obligatorio                                                                                                                            | `200` |
+| Método  | Ruta                         | Qué hace                                                                                                                                                                                    | Éxito |
+| ------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `GET`   | `/api/materials`             | Lista los materiales activos por código, con `page`, `limit`, `includeInactive` y `search`                                                                                                  | `200` |
+| `GET`   | `/api/materials/:id`         | Un material, aunque esté inactivo                                                                                                                                                           | `200` |
+| `POST`  | `/api/materials`             | Crea un material con `code`, y opcionalmente `description` e `isActive`                                                                                                                     | `201` |
+| `PUT`   | `/api/materials/:id`         | Cambia `code`, `description` e `isActive`; `isActive` es obligatorio. El código no cambia si el material tiene rollos                                                                       | `200` |
+| `GET`   | `/api/coils`                 | Lista los rollos del folio más nuevo al más viejo, con su material, `page`, `limit`, `status`, `materialId`, `search` (folio, factura o número de rollo), `registeredFrom` y `registeredTo` | `200` |
+| `GET`   | `/api/coils/:id`             | Un rollo, con su material y sus golpes                                                                                                                                                      | `200` |
+| `POST`  | `/api/coils`                 | Registra un rollo; siempre nace `available`                                                                                                                                                 | `201` |
+| `PUT`   | `/api/coils/:id`             | Corrige los datos de la etiqueta; el avance no se acepta                                                                                                                                    | `200` |
+| `PATCH` | `/api/coils/:id/deactivate`  | Da de baja el rollo con `reason`                                                                                                                                                            | `200` |
+| `PATCH` | `/api/coils/:id/reactivate`  | Regresa un rollo inactivo a `available`                                                                                                                                                     | `200` |
+| `GET`   | `/api/part-numbers`          | Lista los números de parte activos por código, con `page`, `limit`, `includeInactive` y `search` (código, nombre o nombre del troquel); cada uno con su troquel                             | `200` |
+| `GET`   | `/api/part-numbers/:id`      | Un número de parte, aunque esté inactivo                                                                                                                                                    | `200` |
+| `POST`  | `/api/part-numbers`          | Crea un número de parte con `code` y `name`, y opcionalmente `notes`, `isActive`, y `dieId` con `position`                                                                                  | `201` |
+| `PUT`   | `/api/part-numbers/:id`      | Cambia `code`, `name`, `notes`, `dieId`, `position` e `isActive`; `isActive` es obligatorio                                                                                                 | `200` |
+| `GET`   | `/api/dies`                  | Lista los troqueles activos por nombre, con `page`, `limit`, `includeInactive` y `search` (nombre o código de uno de sus números de parte); cada uno con sus números de parte y sus prensas | `200` |
+| `GET`   | `/api/dies/:id`              | Un troquel con sus números de parte y sus prensas, aunque esté inactivo                                                                                                                     | `200` |
+| `POST`  | `/api/dies`                  | Crea un troquel con `name`, `kind` y `piecesPerStroke`, y opcionalmente `speedGpm`, `notes`, `isActive` y `pressIds`                                                                        | `201` |
+| `PUT`   | `/api/dies/:id`              | Cambia todos sus datos; `isActive` es obligatorio. El tipo no cambia si el troquel tiene números de parte. Sin `pressIds` se quedan sus prensas                                             | `200` |
+| `GET`   | `/api/presses`               | Todas las prensas activas por número, sin páginas, con `includeInactive`; cada una con `dieCount`                                                                                           | `200` |
+| `GET`   | `/api/presses/:id`           | Una prensa con sus troqueles, aunque esté inactiva                                                                                                                                          | `200` |
+| `POST`  | `/api/presses`               | Crea una prensa con `number`, y opcionalmente `notes` e `isActive`                                                                                                                          | `201` |
+| `PUT`   | `/api/presses/:id`           | Cambia `number`, `notes` e `isActive`; `isActive` es obligatorio                                                                                                                            | `200` |
+| `GET`   | `/api/orders`                | Lista las órdenes del número más nuevo al más viejo, con su rollo, troquel, prensa y números de parte, con `page`, `limit`, `status` y `search` (número, lote o folio del rollo)            | `200` |
+| `GET`   | `/api/orders/:id`            | Una orden con su rollo, troquel, prensa y números de parte                                                                                                                                  | `200` |
+| `GET`   | `/api/orders/coil/:folio`    | Si el rollo de ese folio puede ir en una orden nueva, con qué peso y subfolio, o por qué no; con `dieId` revisa también el troquel                                                          | `200` |
+| `POST`  | `/api/orders/preview`        | Calcula la orden con `dieId`, `pressId`, `shift` y `coilFolio` sin guardarla: lote, subfolio, golpes y piezas meta                                                                          | `200` |
+| `POST`  | `/api/orders`                | Crea la orden con `number` y lo mismo que la vista previa, y pone el rollo `in_process`                                                                                                     | `201` |
+| `PATCH` | `/api/orders/:id/deactivate` | Da de baja una orden abierta con `reason` y regresa el rollo a como estaba                                                                                                                  | `200` |
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
@@ -95,7 +101,17 @@ Las prensas se nombran por número: hoy de la 1 a la 9. `number` es único y va 
 
 Un troquel corre en una o varias prensas, y una prensa corre muchos troqueles: la tabla `die_presses` guarda cada pareja una vez. Se eligen con `pressIds` al crear o editar el troquel. Cada prensa tiene que existir y estar activa; una con la que el troquel ya corre se puede quedar aunque se haya desactivado. Al editar, sin `pressIds` el troquel se queda con sus prensas, y con `[]` se le quitan todas. Por ahora son opcionales, porque los troqueles de antes no tienen prensas. `dieCount` cuenta los troqueles activos de cada prensa, y el detalle de una prensa trae todos sus troqueles por nombre, también los inactivos.
 
-Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. Por ahora la API solo cambia entre `available` e `inactive`: los demás los pondrán las órdenes, en la misma transacción que crea o cierra cada orden.
+Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. La API de rollos cambia entre `available` e `inactive`; las órdenes ponen los demás, en la misma transacción que crea, cierra o da de baja cada orden.
+
+Una orden de producción es el papel FO-LO-002: usa un solo rollo, un troquel y una prensa. `number` es el número del papel, tecleado y único, mientras conviven papel y app. Nace `open` y pasa a `closed` al cerrarse; una creada por error no se borra: se da de baja (`inactive`) con motivo, y solo si está abierta. Al crearla, el servidor calcula y guarda:
+
+- **Fecha y lote:** `orderDate` es el día de la planta en que se crea. `lot` = día juliano a 3 dígitos + prensa a 2 dígitos + turno + folio del rollo: `3360719172`.
+- **Subfolio:** `coilSequence` es 0 en la primera orden del rollo, luego 1, 2…; `subfolio` lo junta con el folio: `9172.0`. Una orden dada de baja se queda con su subfolio y la siguiente toma el que sigue.
+- **Peso y golpes:** `startWeightKg` es el peso del rollo en su primera orden; las siguientes arrancarán con lo que dejó la anterior, cuando las órdenes se puedan cerrar. `strokes` = peso ÷ gross weight, hacia abajo, en enteros para no perder un golpe por redondeo.
+- **Copias del rollo:** `grossWeightKg` y `scrapPercent` se copian a la orden, igual que la posición y las piezas por golpe de cada número de parte, para que un cambio posterior no la altere.
+- **Piezas meta:** una fila de `production_order_parts` por número de parte del troquel: golpes × piezas por golpe × (100% − scrap), hacia abajo.
+
+`shift` es 1 o 2: el turno 3 no se registra, su trabajo cuenta como del 2. El troquel tiene que estar activo y tener un número de parte activo en cada posición (`left` y `right` en un `LR`, `center` en un `C`), y la prensa tiene que estar activa y ser una de las del troquel. El rollo se busca por `coilFolio`, el folio de su etiqueta, porque troquel y material no están ligados: cualquier rollo disponible sirve en cualquier troquel. No puede ir en una orden un rollo `inactive`, `consumed` o con una orden abierta, ni uno que ya corrió en otro troquel, porque su avance es de ese troquel (`409`). Esos dos últimos errores traen `details`: la orden abierta (`orderId`, `orderNumber`) o el troquel (`dieId`, `dieName`). El rollo se bloquea mientras se crea la orden, así que dos órdenes no pueden tomarlo a la vez.
 
 Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
 
@@ -150,11 +166,11 @@ server/
     ├── __tests__/         # Tests de integración, con un cliente de prueba en fixtures/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
-    ├── handlers/          # Un handler por ruta
-    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel y de la prensa, 404 y errores
-    ├── models/            # Material, SteelCoil, PartNumber, Die, Press y DiePress, y los include que se cruzan
-    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles y prensas
-    ├── types/             # req.material, req.coil, req.partNumber, req.die y req.press para Express
+    ├── handlers/          # Un handler por ruta, y los cálculos de la orden (lote, golpes, piezas meta)
+    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa y de la orden, 404 y errores
+    ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder y ProductionOrderPart, y los include que se cruzan
+    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles, prensas y órdenes
+    ├── types/             # req.material, req.coil, req.partNumber, req.die, req.press y req.order para Express
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
@@ -268,6 +284,10 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
+- [ ] **Pantallas para crear una orden**, con el sketch del canvas: folio del rollo con su tarjeta, y el lote, los golpes y las piezas meta antes de guardar.
+- [ ] **Captura por hora y cierre de la orden:** piezas y scrap, puntas y colas, termina acero y sobrante. Al cerrar, el rollo pasa a `partial` o `consumed`, y la siguiente orden arranca con el sobrante.
+- [ ] **Sugerir folios mientras se teclea** en la orden: solo rollos `available` y `partial` que empiecen así.
+- [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
@@ -275,6 +295,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **API para crear órdenes**, con vista previa, revisión del rollo, baja, pruebas y Swagger.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
 - [x] **Pantallas de las prensas de cada troquel:** casillas en el formulario del troquel, una columna Prensas en la lista de troqueles, y en cada carta de prensa cuántos troqueles corren ahí y cuáles.
