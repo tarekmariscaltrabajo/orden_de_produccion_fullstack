@@ -210,7 +210,7 @@ export default function Orders() {
                         <table className="w-full min-w-225 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[8%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[8%] border-b border-line py-3 pr-2 pl-4 font-semibold">
                                         Orden
                                     </th>
                                     <th className="w-[10%] border-b border-line px-2 py-3 font-semibold">
@@ -244,7 +244,7 @@ export default function Orders() {
                                             order.status === "inactive" ? "text-ink-soft" : ""
                                         }`}
                                     >
-                                        <td className="truncate px-2 py-2.5 font-mono text-[15px] font-semibold">
+                                        <td className="truncate py-2.5 pr-2 pl-4 font-mono text-[15px] font-semibold">
                                             {order.number}
                                         </td>
                                         <td className="px-2 py-2.5 tabular-nums">
