@@ -1,5 +1,6 @@
 import { body, param, query } from "express-validator"
 import { ORDER_STATUSES, SHIFTS } from "../models/ProductionOrder.model"
+import { dayRange } from "./days"
 
 const MAX_INT = 2147483647
 
@@ -104,5 +105,11 @@ export const listOrdersValidator = [
         .bail()
         .trim()
         .isLength({ max: 50 })
-        .withMessage("Search must be up to 50 characters")
+        .withMessage("Search must be up to 50 characters"),
+    query("pressId")
+        .optional()
+        .isInt({ min: 1, max: MAX_INT })
+        .withMessage("Press must be a valid id")
+        .toInt(),
+    ...dayRange("dateFrom", "dateTo")
 ]
