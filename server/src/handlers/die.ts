@@ -1,10 +1,31 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Op, WhereOptions } from "sequelize"
+import db from "../config/db"
 import Die from "../models/Die.model"
 import PartNumber from "../models/PartNumber.model"
-import { partNumbersInclude } from "../models/includes"
+import Press from "../models/Press.model"
+import { partNumbersInclude, pressesInclude } from "../models/includes"
 import { likeContains } from "./search"
+
+// What is wrong with the presses picked for a die, if anything. Each press must exist and
+// be active; one the die already runs on can stay even after it was deactivated
+async function pressesError(pressIds: number[], current: number[] = []) {
+    const added = pressIds.filter((id) => !current.includes(id))
+    if (added.length === 0) return undefined
+    const presses = await Press.findAll({ where: { id: added } })
+    if (presses.length < added.length) return { msg: "Press does not exist", path: "pressIds" }
+    if (presses.some((press) => !press.isActive)) {
+        return { msg: "Press is inactive", path: "pressIds" }
+    }
+    return undefined
+}
+
+// Each die with its presses in number order
+const dieOrder = [
+    ["name", "ASC"],
+    [{ model: Press, as: "presses" }, "number", "ASC"]
+] as const
 
 export const getDies: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
@@ -26,10 +47,12 @@ export const getDies: RequestHandler = async (req, res) => {
         })
     }
 
+    // distinct: the presses join repeats a die once per press, and the count must not
     const { count, rows } = await Die.findAndCountAll({
         where,
-        include: [partNumbersInclude],
-        order: [["name", "ASC"]],
+        include: [partNumbersInclude, pressesInclude],
+        order: dieOrder as never,
+        distinct: true,
         limit,
         offset
     })
@@ -49,23 +72,44 @@ export const getDieById: RequestHandler<{ id: string }> = async (req, res) => {
 }
 
 export const createDie: RequestHandler = async (req, res) => {
-    const { name, kind, piecesPerStroke, speedGpm, notes, isActive } = matchedData(req)
-    const die = await Die.create({
+    const {
         name,
         kind,
         piecesPerStroke,
-        speedGpm: speedGpm ?? null,
-        notes: notes || null,
-        isActive: isActive ?? true
+        speedGpm,
+        notes,
+        isActive,
+        pressIds = []
+    } = matchedData(req)
+    const error = await pressesError(pressIds)
+    if (error) {
+        return res.status(400).json({ errors: [error] })
+    }
+
+    const die = await db.transaction(async (transaction) => {
+        const created = await Die.create(
+            {
+                name,
+                kind,
+                piecesPerStroke,
+                speedGpm: speedGpm ?? null,
+                notes: notes || null,
+                isActive: isActive ?? true
+            },
+            { transaction }
+        )
+        await created.$set("presses", pressIds, { transaction })
+        return created
     })
-    await die.reload({ include: [partNumbersInclude] })
+    await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
     res.status(201).json({ data: die })
 }
 
 // A die with part numbers keeps its kind: their positions (left and right, or center)
-// depend on it. The pieces per stroke can still change
+// depend on it. The pieces per stroke can still change.
+// Without pressIds the die keeps its presses, so a form that does not show them leaves them
 export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
-    const { name, kind, piecesPerStroke, speedGpm, notes, isActive } = matchedData(req)
+    const { name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds } = matchedData(req)
     const die = req.die!
     if (kind !== die.kind) {
         const partNumbers = await PartNumber.count({ where: { dieId: die.id } })
@@ -75,14 +119,30 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
             })
         }
     }
-    await die.update({
-        name,
-        kind,
-        piecesPerStroke,
-        speedGpm: speedGpm ?? null,
-        notes: notes || null,
-        isActive
+    if (pressIds) {
+        const current = (die.presses ?? []).map((press) => press.id)
+        const error = await pressesError(pressIds, current)
+        if (error) {
+            return res.status(400).json({ errors: [error] })
+        }
+    }
+
+    await db.transaction(async (transaction) => {
+        await die.update(
+            {
+                name,
+                kind,
+                piecesPerStroke,
+                speedGpm: speedGpm ?? null,
+                notes: notes || null,
+                isActive
+            },
+            { transaction }
+        )
+        if (pressIds) {
+            await die.$set("presses", pressIds, { transaction })
+        }
     })
-    await die.reload({ include: [partNumbersInclude] })
+    await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
     res.json({ data: die })
 }

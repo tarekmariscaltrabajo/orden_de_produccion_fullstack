@@ -183,7 +183,7 @@ describe("POST /api/dies", () => {
         const res = await createDie({ ...validDie, id: 500, presses: [4, 5] })
 
         expect(res.body.data.id).toBe(1)
-        expect(res.body.data).not.toHaveProperty("presses")
+        expect(res.body.data.presses).toEqual([])
     })
 })
 

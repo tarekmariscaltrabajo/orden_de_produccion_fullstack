@@ -64,12 +64,30 @@ const notes = () =>
 
 const isBoolean = (value: unknown) => typeof value === "boolean"
 
+// The presses the die can run on, by id. Optional: the dies of before have none yet
+const pressIds = () =>
+    body("pressIds")
+        .optional()
+        .isArray({ max: 99 })
+        .withMessage("pressIds must be a list of up to 99 press ids")
+        .bail()
+        .custom((ids: unknown[]) =>
+            ids.every(
+                (id) => Number.isInteger(id) && (id as number) >= 1 && (id as number) <= 2147483647
+            )
+        )
+        .withMessage("Each press id must be a whole number")
+        .bail()
+        .custom((ids: number[]) => new Set(ids).size === ids.length)
+        .withMessage("pressIds cannot repeat a press")
+
 export const createDieValidator = [
     name(),
     kind(),
     piecesPerStroke(),
     speedGpm(),
     notes(),
+    pressIds(),
     body("isActive").optional().custom(isBoolean).withMessage("isActive must be true or false")
 ]
 
@@ -79,6 +97,7 @@ export const updateDieValidator = [
     piecesPerStroke(),
     speedGpm(),
     notes(),
+    pressIds(),
     body("isActive")
         .exists()
         .withMessage("isActive is required")

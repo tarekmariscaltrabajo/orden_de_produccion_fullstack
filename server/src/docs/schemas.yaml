@@ -446,6 +446,11 @@ components:
                     description: Left, right, then center
                     items:
                         $ref: "#/components/schemas/DiePartNumber"
+                presses:
+                    type: array
+                    description: The presses it can run on, in number order
+                    items:
+                        $ref: "#/components/schemas/DiePress"
                 createdAt:
                     type: string
                     format: date-time
@@ -454,7 +459,7 @@ components:
                     format: date-time
         DieSummary:
             type: object
-            description: The die of a part number
+            description: The die of a part number, or a die that runs on a press
             properties:
                 id:
                     type: integer
@@ -493,6 +498,19 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        DiePress:
+            type: object
+            description: A press a die can run on
+            properties:
+                id:
+                    type: integer
+                    example: 4
+                number:
+                    type: integer
+                    example: 4
+                isActive:
+                    type: boolean
+                    example: true
         DieInput:
             type: object
             required:
@@ -526,6 +544,15 @@ components:
                 isActive:
                     type: boolean
                     default: true
+                pressIds:
+                    type: array
+                    maxItems: 99
+                    uniqueItems: true
+                    description: The ids of the presses it can run on. Each press must exist and be active. Missing means none
+                    items:
+                        type: integer
+                        minimum: 1
+                    example: [4, 5]
         DieUpdate:
             type: object
             required:
@@ -560,6 +587,15 @@ components:
                 isActive:
                     type: boolean
                     example: true
+                pressIds:
+                    type: array
+                    maxItems: 99
+                    uniqueItems: true
+                    description: The ids of the presses it can run on. Each press must exist and be active. A press it already runs on can stay even if it was deactivated. Missing keeps its presses; an empty list removes them all
+                    items:
+                        type: integer
+                        minimum: 1
+                    example: [4, 5]
         Press:
             type: object
             description: A press. The plant names it by number, and the lot of an order carries it with 2 digits
@@ -586,6 +622,28 @@ components:
                 updatedAt:
                     type: string
                     format: date-time
+        PressListItem:
+            description: A press as the list returns it, with how many dies run on it
+            allOf:
+                - $ref: "#/components/schemas/Press"
+                - type: object
+                  properties:
+                      dieCount:
+                          type: integer
+                          minimum: 0
+                          description: Active dies that can run on this press
+                          example: 2
+        PressDetail:
+            description: A press with the dies that can run on it
+            allOf:
+                - $ref: "#/components/schemas/Press"
+                - type: object
+                  properties:
+                      dies:
+                          type: array
+                          description: In name order, inactive ones too
+                          items:
+                              $ref: "#/components/schemas/DieSummary"
         PressInput:
             type: object
             required:

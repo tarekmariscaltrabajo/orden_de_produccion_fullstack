@@ -1,7 +1,7 @@
 paths:
     /api/dies:
         get:
-            summary: List dies in name order, each with its part numbers
+            summary: List dies in name order, each with its part numbers and presses
             description: Only active dies, unless includeInactive is true. With search, only the ones whose name, or the code of one of their part numbers, contains it.
             tags:
                 - Dies
@@ -64,7 +64,7 @@ paths:
                                     data:
                                         $ref: "#/components/schemas/Die"
                 400:
-                    description: Invalid data
+                    description: Invalid data, or a press that does not exist or is inactive
                     content:
                         application/json:
                             schema:
@@ -132,7 +132,7 @@ paths:
                                     data:
                                         $ref: "#/components/schemas/Die"
                 400:
-                    description: Invalid id or data
+                    description: Invalid id or data, or an added press that does not exist or is inactive
                     content:
                         application/json:
                             schema:
