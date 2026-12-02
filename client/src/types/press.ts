@@ -13,8 +13,10 @@ import {
     string,
     transform,
     trim,
+    picklist,
     type InferOutput
 } from "valibot"
+import { DIE_KINDS } from "./die"
 
 // The lot of an order carries the press number with 2 digits. The same as the server
 export const MAX_PRESS_NUMBER = 99
@@ -28,8 +30,33 @@ export const PressSchema = object({
 
 export type Press = InferOutput<typeof PressSchema>
 
+// The list also says how many active dies can run on each press
+export const PressListItemSchema = object({
+    ...PressSchema.entries,
+    dieCount: number()
+})
+
+export type PressListItem = InferOutput<typeof PressListItemSchema>
+
 export const PressesResponseSchema = object({
-    data: array(PressSchema)
+    data: array(PressListItemSchema)
+})
+
+// A die that can run on a press
+export const PressDieSchema = object({
+    id: number(),
+    name: string(),
+    kind: picklist(DIE_KINDS),
+    piecesPerStroke: number(),
+    isActive: boolean()
+})
+
+// One press, with the dies that can run on it, by name and inactive ones too
+export const PressDetailResponseSchema = object({
+    data: object({
+        ...PressSchema.entries,
+        dies: array(PressDieSchema)
+    })
 })
 
 export const PressResponseSchema = object({
