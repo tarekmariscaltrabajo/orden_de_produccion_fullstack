@@ -3,7 +3,8 @@ import { Link } from "react-router"
 
 // The centered card for a screen that cannot show what was asked: an icon, a short title, one
 // line and what to do next. The error screen and the page that does not exist share it. Bare
-// leaves out the frame and the page centering, for a card that goes inside a modal
+// leaves out the frame and the page centering, for a card that goes inside a modal. The frame
+// has one width, so every card is the same size whatever its text
 export default function MessageCard({
     Icon,
     title,
@@ -27,7 +28,7 @@ export default function MessageCard({
         <div
             role={isAlert ? "alert" : undefined}
             className={`flex flex-col items-center gap-3.5 text-center ${
-                bare ? "py-4" : "max-w-lg rounded-2xl border border-line bg-white px-8 py-9"
+                bare ? "py-4" : "w-110 max-w-full rounded-2xl border border-line bg-white px-8 py-9"
             }`}
         >
             <div className="flex size-16 items-center justify-center rounded-full bg-page">
