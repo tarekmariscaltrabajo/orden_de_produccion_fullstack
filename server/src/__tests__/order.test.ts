@@ -562,19 +562,28 @@ describe("GET /api/orders/coils", () => {
 })
 
 describe("GET /api/orders", () => {
+    // 9973 (id 1) open on coil 9054, press 7, shift 1.
+    // 9980 (id 2) on coil 9055 was deactivated, and 9981 (id 3) took the coil again: press 4,
+    // shift 2, subfolio 9055.1. Both on the same lot
     beforeEach(async () => {
         await createOrder()
         await createOrder({ number: 9980, coilFolio: 9055, pressId: 1, shift: 2 })
         await request(server).patch("/api/orders/2/deactivate").send({ reason: "Error" })
+        await createOrder({ number: 9981, coilFolio: 9055, pressId: 1, shift: 2 })
     })
 
-    it("lists the orders, the newest number first", async () => {
+    const numbers = async (query = "") => {
+        const res = await request(server).get(`/api/orders?${query}`)
+        return res.body.data.map((order: { number: number }) => order.number)
+    }
+
+    it("lists the orders that count, the newest number first", async () => {
         const res = await request(server).get("/api/orders")
 
         expect(res.status).toBe(200)
-        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9980, 9973])
+        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9981, 9973])
         expect(res.body.data[0]).toMatchObject({
-            subfolio: "9055.0",
+            subfolio: "9055.1",
             coil: { folio: 9055 },
             die: { name: "TRP-CO-ALB-3004-LR" },
             press: { number: 4 }
@@ -582,30 +591,32 @@ describe("GET /api/orders", () => {
         expect(res.body.meta).toEqual({ page: 1, limit: 20, total: 2, totalPages: 1 })
     })
 
-    it("filters by status", async () => {
-        const res = await request(server).get("/api/orders?status=open")
-
-        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9973])
+    it("leaves inactive orders out unless they are asked for", async () => {
+        expect(await numbers()).not.toContain(9980)
+        expect(await numbers("status=inactive")).toEqual([9980])
     })
 
-    const numbers = async (query: string) => {
-        const res = await request(server).get(`/api/orders?${query}`)
-        return res.body.data.map((order: { number: number }) => order.number)
-    }
+    it("filters by status", async () => {
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+
+        expect(await numbers("status=open")).toEqual([9981])
+        expect(await numbers("status=closed")).toEqual([9973])
+    })
 
     it("filters by press", async () => {
-        expect(await numbers("pressId=1")).toEqual([9980])
+        expect(await numbers("pressId=1")).toEqual([9981])
         expect(await numbers("pressId=2")).toEqual([9973])
         expect(await numbers("pressId=3")).toEqual([])
+        expect(await numbers("pressId=1&status=inactive")).toEqual([9980])
     })
 
     it("filters by the plant day the order was created on, both days included", async () => {
-        await ProductionOrder.update({ orderDate: "2026-11-28" }, { where: { id: 2 } })
+        await ProductionOrder.update({ orderDate: "2026-11-28" }, { where: { id: 3 } })
 
         expect(await numbers("dateFrom=2026-12-01")).toEqual([9973])
-        expect(await numbers("dateTo=2026-11-30")).toEqual([9980])
-        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-11-28")).toEqual([9980])
-        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-12-02")).toEqual([9980, 9973])
+        expect(await numbers("dateTo=2026-11-30")).toEqual([9981])
+        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-11-28")).toEqual([9981])
+        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-12-02")).toEqual([9981, 9973])
     })
 
     it.each([
@@ -621,14 +632,13 @@ describe("GET /api/orders", () => {
     })
 
     it.each([
-        ["9980", [9980]],
-        ["3360429055", [9980]],
+        ["9981", [9981]],
+        ["9980", []],
+        ["3360429055", [9981]],
         ["9054", [9973]],
-        ["99", [9980, 9973]]
-    ])("finds %s by number, lot or coil folio", async (search, numbers) => {
-        const res = await request(server).get(`/api/orders?search=${search}`)
-
-        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual(numbers)
+        ["99", [9981, 9973]]
+    ])("finds %s by number, lot or coil folio", async (search, expected) => {
+        expect(await numbers(`search=${search}`)).toEqual(expected)
     })
 
     it("returns 400 for an unknown status", async () => {
