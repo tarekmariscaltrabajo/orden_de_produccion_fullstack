@@ -84,6 +84,7 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `PUT`   | `/api/presses/:id`           | Cambia `number`, `notes` e `isActive`; `isActive` es obligatorio                                                                                                                            | `200` |
 | `GET`   | `/api/orders`                | Lista las órdenes del número más nuevo al más viejo, con su rollo, troquel, prensa y números de parte, con `page`, `limit`, `status` y `search` (número, lote o folio del rollo)            | `200` |
 | `GET`   | `/api/orders/:id`            | Una orden con su rollo, troquel, prensa y números de parte                                                                                                                                  | `200` |
+| `GET`   | `/api/orders/coils`          | Sugiere hasta 10 rollos que pueden ir en una orden nueva: `search` busca el inicio del folio o parte del código del material; con `dieId` deja fuera los que corrieron en otro troquel      | `200` |
 | `GET`   | `/api/orders/coil/:folio`    | Si el rollo de ese folio puede ir en una orden nueva, con qué peso y subfolio, o por qué no; con `dieId` revisa también el troquel                                                          | `200` |
 | `POST`  | `/api/orders/preview`        | Calcula la orden con `dieId`, `pressId`, `shift` y `coilFolio` sin guardarla: lote, subfolio, golpes y piezas meta                                                                          | `200` |
 | `POST`  | `/api/orders`                | Crea la orden con `number` y lo mismo que la vista previa, y pone el rollo `in_process`                                                                                                     | `201` |
@@ -146,7 +147,7 @@ Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
 
-En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir el folio. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden, el formulario se vacía y arriba quedan su número, lote y subfolio.
+En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. Al tocar el folio se abre una lista con hasta 10 rollos que puede usar la orden (`/api/orders/coils`), que se filtra mientras se teclea: por el inicio del folio o por parte del material. Se elige con clic, con el dedo, o con las flechas y Enter, y Esc la cierra. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir, y espera a que se cierre la lista. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden, el formulario se vacía y arriba quedan su número, lote y subfolio.
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -290,7 +291,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Lista y detalle de órdenes**, y dar de baja una orden desde la pantalla.
 - [ ] **Captura por hora y cierre de la orden:** piezas y scrap, puntas y colas, termina acero y sobrante. Al cerrar, el rollo pasa a `partial` o `consumed`, y la siguiente orden arranca con el sobrante.
-- [ ] **Sugerir folios mientras se teclea** en la orden: solo rollos `available` y `partial` que empiecen así.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
@@ -299,6 +299,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Sugerir rollos mientras se teclea el folio** en la nueva orden: por el inicio del folio o por el material, con mouse, dedo o teclado.
 - [x] **Pantalla para crear una orden:** el folio del rollo con su tarjeta, que dice si se puede usar y por qué no, y el lote, los golpes y las piezas meta que calcula el servidor antes de guardar.
 - [x] **API para crear órdenes**, con vista previa, revisión del rollo, baja, pruebas y Swagger.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
