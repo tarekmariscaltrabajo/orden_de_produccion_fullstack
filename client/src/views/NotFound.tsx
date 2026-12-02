@@ -1,12 +1,15 @@
-import { Link } from "react-router"
+import { MapIcon } from "@heroicons/react/24/outline"
+import MessageCard, { MessageCardLink } from "../components/MessageCard"
 
+// An address that leads to no screen. A record that does not exist has its own text, in the
+// error screen
 export default function NotFound() {
     return (
-        <div className="flex flex-col gap-3">
-            <h1 className="text-3xl font-bold">Página no encontrada</h1>
-            <Link to="/" className="text-accent underline">
-                Ir a Inicio
-            </Link>
-        </div>
+        <MessageCard
+            Icon={MapIcon}
+            title="Ups, esta página no existe"
+            message="No pudimos encontrar la página que buscas."
+            actions={<MessageCardLink to="/">Ir al inicio</MessageCardLink>}
+        />
     )
 }

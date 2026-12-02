@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react"
 import { isAxiosError } from "axios"
-import { Link, useMatches, useRevalidator, useRouteError } from "react-router"
+import { useMatches, useRevalidator, useRouteError } from "react-router"
 import {
     ExclamationTriangleIcon,
     MagnifyingGlassIcon,
     SignalSlashIcon
 } from "@heroicons/react/24/outline"
+import MessageCard, { MessageCardLink } from "./MessageCard"
 
 // While the server is unreachable, the screen tries again on its own this often
 const RETRY_EVERY_MS = 15_000
 
-// A route's `handle` names its screen, so an error can say which one failed to open
-export type ScreenHandle = { screen: string }
+// A route's `handle` names its screen, so an error can say which one failed to open. A screen
+// of one record also names its list, where to go back when the record does not exist
+export type ScreenHandle = { screen: string; list?: { to: string; label: string } }
 
 function hasScreen(handle: unknown): handle is ScreenHandle {
     return typeof (handle as ScreenHandle | undefined)?.screen === "string"
@@ -23,6 +25,7 @@ type ErrorView = {
     message: string
     canRetry: boolean
     retriesAlone: boolean
+    isNotFound: boolean
 }
 
 function describeError(error: unknown, screen: string): ErrorView {
@@ -32,17 +35,20 @@ function describeError(error: unknown, screen: string): ErrorView {
             title: "Sin conexión con el servidor",
             message: `No se pudo abrir ${screen}. Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.`,
             canRetry: true,
-            retriesAlone: true
+            retriesAlone: true,
+            isNotFound: false
         }
     }
     const status = isAxiosError(error) ? error.response?.status : undefined
+    // The address names a record that does not exist, or an id that is not a number
     if (status === 404 || status === 400) {
         return {
             Icon: MagnifyingGlassIcon,
-            title: "No se encontró lo que buscabas",
-            message: "Revisa la dirección o vuelve al inicio.",
+            title: "Ups, no encontramos lo que buscas",
+            message: "Este registro no existe.",
             canRetry: false,
-            retriesAlone: false
+            retriesAlone: false,
+            isNotFound: true
         }
     }
     return {
@@ -52,7 +58,8 @@ function describeError(error: unknown, screen: string): ErrorView {
             ? `El servidor respondió con un error ${status}. Intenta de nuevo; si sigue igual, avisa a sistemas.`
             : "Ocurrió un error inesperado. Intenta de nuevo; si sigue igual, avisa a sistemas.",
         canRetry: true,
-        retriesAlone: false
+        retriesAlone: false,
+        isNotFound: false
     }
 }
 
@@ -62,10 +69,12 @@ export default function RouteError() {
     // The deepest route that names its screen; the root layout names none
     const screen = useMatches().findLast((match) => hasScreen(match.handle))?.handle as
         ScreenHandle | undefined
-    const { Icon, title, message, canRetry, retriesAlone } = describeError(
+    const { Icon, title, message, canRetry, retriesAlone, isNotFound } = describeError(
         error,
         screen?.screen ?? "esta pantalla"
     )
+    // A record that does not exist leads back to its list, the one way out
+    const list = isNotFound ? screen?.list : undefined
     const isRetrying = revalidator.state === "loading"
 
     // Only a retry the user asked for dims the button: the automatic one changes nothing on screen
@@ -107,17 +116,13 @@ export default function RouteError() {
     }, [retriesAlone])
 
     return (
-        <div className="flex min-h-[60vh] items-center justify-center p-4">
-            <div
-                role="alert"
-                className="flex max-w-lg flex-col items-center gap-3.5 rounded-2xl border border-line bg-white px-8 py-9 text-center"
-            >
-                <div className="flex size-16 items-center justify-center rounded-full bg-page">
-                    <Icon className="size-8 text-ink-soft" strokeWidth={1.8} aria-hidden="true" />
-                </div>
-                <h1 className="text-[22px] font-bold">{title}</h1>
-                <p className="text-sm leading-relaxed text-ink-soft">{message}</p>
-                <div className="mt-1 flex flex-wrap justify-center gap-2.5">
+        <MessageCard
+            Icon={Icon}
+            title={title}
+            message={message}
+            isAlert
+            actions={
+                <>
                     {canRetry && (
                         <button
                             type="button"
@@ -129,19 +134,20 @@ export default function RouteError() {
                             Reintentar
                         </button>
                     )}
-                    <Link
-                        to="/"
-                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                    >
-                        Ir al inicio
-                    </Link>
-                </div>
-                {retriesAlone && (
+                    {list ? (
+                        <MessageCardLink to={list.to}>Ir a {list.label}</MessageCardLink>
+                    ) : (
+                        <MessageCardLink to="/">Ir al inicio</MessageCardLink>
+                    )}
+                </>
+            }
+            footer={
+                retriesAlone && (
                     <p className="text-xs text-ink-soft">
                         Se vuelve a intentar sola cada 15 segundos.
                     </p>
-                )}
-            </div>
-        </div>
+                )
+            }
+        />
     )
 }
