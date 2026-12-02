@@ -1,24 +1,12 @@
 import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from "sequelize-typescript"
 import Material from "./Material.model"
+import { decimal } from "./decimal"
 
 export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
 export type CoilStatus = (typeof COIL_STATUSES)[number]
 
 // Steel density in kg/mm³ (7.85 g/cm³)
 export const STEEL_DENSITY_KG_PER_MM3 = 7.85e-6
-
-// PostgreSQL returns numeric columns as text, so the JSON would carry "1.6965812500".
-// Each getter turns its column back into a number for the API.
-function decimal(precision: number, scale: number, name: string) {
-    return {
-        type: DataType.DECIMAL(precision, scale),
-        allowNull: false,
-        get(this: Model) {
-            const value = this.getDataValue(name)
-            return value === null || value === undefined ? value : Number(value)
-        }
-    }
-}
 
 @Table({
     tableName: "steel_coils"
