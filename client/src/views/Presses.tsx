@@ -18,8 +18,9 @@ export type PressPanelContext = {
     suggestedNumber: number
 }
 
+// min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
 const cardClass =
-    "flex min-h-28 flex-col gap-1.5 rounded-xl border px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    "flex min-h-28 min-w-0 flex-col gap-1.5 rounded-xl border px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 
 // How many active dies run on a press, in words
 function dieCountText(count: number) {
@@ -131,7 +132,7 @@ export default function Presses() {
 
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
                     {presses.map((press) => (
-                        <li key={press.id} className="grid">
+                        <li key={press.id} className="grid min-w-0">
                             <PressCard
                                 press={press}
                                 isSelected={press.id === selectedId}
@@ -139,7 +140,7 @@ export default function Presses() {
                             />
                         </li>
                     ))}
-                    <li className="grid">
+                    <li className="grid min-w-0">
                         <Link
                             to={backTo}
                             aria-current={selectedId === undefined ? "true" : undefined}
