@@ -100,22 +100,22 @@ describe("POST /api/dies", () => {
         expect(typed.body.errors).toEqual([{ msg: "Kind must be LR or C", path: "kind" }])
     })
 
-    it("accepts from 1 to 99 pieces per stroke on a C die", async () => {
+    it("accepts 1, 2 or 4 pieces per stroke on a C die", async () => {
         const one = await createDie({ ...validDie, name: "D-C1", piecesPerStroke: 1 })
-        const sixteen = await createDie({ ...validDie, name: "D-C16", piecesPerStroke: 16 })
-        const most = await createDie({ ...validDie, name: "D-C99", piecesPerStroke: 99 })
+        const two = await createDie({ ...validDie, name: "D-C2", piecesPerStroke: 2 })
+        const four = await createDie({ ...validDie, name: "D-C4", piecesPerStroke: 4 })
 
-        expect([one.status, sixteen.status, most.status]).toEqual([201, 201, 201])
+        expect([one.status, two.status, four.status]).toEqual([201, 201, 201])
     })
 
-    it("rejects pieces per stroke that are not a whole number from 1 to 99", async () => {
-        for (const piecesPerStroke of [0, 100, 2.5, "2", null]) {
+    it("rejects pieces per stroke other than 1, 2 or 4", async () => {
+        for (const piecesPerStroke of [0, 3, 8, 16, 2.5, "2", null]) {
             const res = await createDie({ ...validDie, piecesPerStroke })
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
                 {
-                    msg: "Pieces per stroke must be a whole number from 1 to 99",
+                    msg: "Pieces per stroke must be 1, 2 or 4",
                     path: "piecesPerStroke"
                 }
             ])

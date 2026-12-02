@@ -423,8 +423,7 @@ components:
                     $ref: "#/components/schemas/DieKind"
                 piecesPerStroke:
                     type: integer
-                    minimum: 1
-                    maximum: 99
+                    enum: [1, 2, 4]
                     description: Pieces of each part number per stroke. Always 1 for an LR die
                     example: 2
                 speedGpm:
@@ -510,8 +509,7 @@ components:
                     $ref: "#/components/schemas/DieKind"
                 piecesPerStroke:
                     type: integer
-                    minimum: 1
-                    maximum: 99
+                    enum: [1, 2, 4]
                     description: Must be 1 for an LR die
                     example: 2
                 speedGpm:
@@ -545,8 +543,7 @@ components:
                     $ref: "#/components/schemas/DieKind"
                 piecesPerStroke:
                     type: integer
-                    minimum: 1
-                    maximum: 99
+                    enum: [1, 2, 4]
                     description: Must be 1 for an LR die
                     example: 2
                 speedGpm:

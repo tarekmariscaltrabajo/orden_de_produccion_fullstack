@@ -1,7 +1,8 @@
 import { body, query } from "express-validator"
 import { DIE_KINDS } from "../models/Die.model"
 
-export const MAX_PIECES_PER_STROKE = 99
+// The pieces per stroke a C die can make, for now: C1, C2 and C4
+export const PIECES_PER_STROKE = [1, 2, 4]
 export const MAX_SPEED_GPM = 2000
 
 // Each validator builds new chains: a chain is mutable, so sharing one between
@@ -39,8 +40,8 @@ const piecesPerStroke = () =>
         .exists()
         .withMessage("Pieces per stroke is required")
         .bail()
-        .custom(isWholeNumber(1, MAX_PIECES_PER_STROKE))
-        .withMessage(`Pieces per stroke must be a whole number from 1 to ${MAX_PIECES_PER_STROKE}`)
+        .custom((value) => PIECES_PER_STROKE.includes(value))
+        .withMessage("Pieces per stroke must be 1, 2 or 4")
         .bail()
         .custom((value, { req }) => req.body.kind !== "LR" || value === 1)
         .withMessage("An LR die makes 1 piece per stroke of each side")

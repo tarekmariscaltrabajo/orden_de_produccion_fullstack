@@ -83,7 +83,7 @@ Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { p
 
 Un número de parte es la pieza terminada (PT). No guarda cantidad: la existencia de PT se calculará con las órdenes (inventario inicial + piezas buenas de las órdenes cerradas − salidas), igual que la materia prima sale de los rollos.
 
-El nombre de un troquel termina con su tipo: `LR` saca una pieza izquierda y una derecha por golpe (dos números de parte), y `C` más un número saca esas piezas iguales al centro (un solo número de parte; `C2` saca 2). La API guarda el tipo en `kind` (`LR` o `C`) y las piezas por golpe en `piecesPerStroke`, que en un `LR` siempre es 1. `speedGpm` son los golpes por minuto, opcional.
+El nombre de un troquel termina con su tipo: `LR` saca una pieza izquierda y una derecha por golpe (dos números de parte), y `C` más un número saca esas piezas iguales al centro (un solo número de parte; `C2` saca 2). Por ahora solo se aceptan `C1`, `C2` y `C4`. La API guarda el tipo en `kind` (`LR` o `C`) y las piezas por golpe en `piecesPerStroke`: 1, 2 o 4, y en un `LR` siempre 1. `speedGpm` son los golpes por minuto, opcional.
 
 Cada número de parte sale de un solo troquel: lo dice su `dieId`, junto con `position` (`left`, `right` o `center`). Un `LR` acepta una pieza `left` y una `right`, y un `C` una sola `center`; la base no deja repetir un troquel con la misma posición (`409`). El troquel tiene que existir y estar activo, salvo que no cambie. Al editar, si no se mandan `dieId` ni `position` se queda el troquel que tenía; con los dos en `null` se le quita. Por ahora es opcional, porque los números de parte de antes no tienen troquel.
 
