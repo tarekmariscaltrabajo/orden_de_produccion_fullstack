@@ -2,7 +2,7 @@ paths:
     /api/part-numbers:
         get:
             summary: List part numbers in code order
-            description: Only active part numbers, unless includeInactive is true. With search, only the ones whose code or name contains it.
+            description: Only active part numbers, unless includeInactive is true. With search, only the ones whose code, name or die name contains it.
             tags:
                 - Part numbers
             parameters:
@@ -18,7 +18,7 @@ paths:
                       default: "false"
                 - name: search
                   in: query
-                  description: Text the code or the name must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  description: Text the code, the name or the die name must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
                   schema:
                       type: string
                       maxLength: 50
