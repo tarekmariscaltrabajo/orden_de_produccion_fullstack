@@ -114,6 +114,48 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/coils:
+        get:
+            summary: Suggest the coils a new order can take
+            description: >-
+                For the folio field while it is typed: up to 10 coils, available or partial. The
+                search matches the start of the folio or part of the material's code; without it,
+                the newest folios come first. With dieId, a coil that ran on another die does not
+                show, as when the order is created.
+            tags:
+                - Orders
+            parameters:
+                - name: search
+                  in: query
+                  description: The start of the folio, or part of the material's code, ignoring case. Trimmed; empty means no search.
+                  schema:
+                      type: string
+                      maxLength: 50
+                  example: "917"
+                - name: dieId
+                  in: query
+                  description: The die picked in the form
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                200:
+                    description: Up to 10 coils, in folio order with a search, the newest first without one
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/CoilOption"
+                400:
+                    description: Invalid search or dieId
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/orders/coil/{folio}:
         get:
             summary: Whether a coil can go in a new order, and with what

@@ -60,6 +60,22 @@ export const coilForOrderValidator = [
         .toInt()
 ]
 
+export const coilOptionsValidator = [
+    query("search")
+        .optional()
+        .isString()
+        .withMessage("Search must be a string")
+        .bail()
+        .trim()
+        .isLength({ max: 50 })
+        .withMessage("Search must be up to 50 characters"),
+    query("dieId")
+        .optional()
+        .isInt({ min: 1, max: MAX_INT })
+        .withMessage("Die must be a valid id")
+        .toInt()
+]
+
 export const deactivateOrderValidator = [
     body("reason")
         .exists()

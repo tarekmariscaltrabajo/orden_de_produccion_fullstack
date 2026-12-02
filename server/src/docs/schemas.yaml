@@ -961,6 +961,34 @@ components:
                           description: The number on the paper. Unique
                           example: 9973
                 - $ref: "#/components/schemas/OrderPlanInput"
+        CoilOption:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                folio:
+                    type: integer
+                    example: 9172
+                status:
+                    type: string
+                    enum:
+                        - available
+                        - partial
+                    example: available
+                startWeightKg:
+                    type: number
+                    description: The weight a new order would start with
+                    example: 2455
+                material:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
         CoilForOrder:
             type: object
             properties:
