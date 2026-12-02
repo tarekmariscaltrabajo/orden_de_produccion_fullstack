@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getDieById, getDies } from "../services/DieService"
 import { getPresses } from "../services/PressService"
+import { idFrom } from "../utils/address"
 
 export async function diesLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
@@ -19,7 +20,7 @@ export async function diesLoader({ request }: LoaderFunctionArgs) {
 
 export async function editDieLoader({ params }: LoaderFunctionArgs) {
     const [die, presses] = await Promise.all([
-        getDieById(Number(params.id)),
+        getDieById(idFrom(params.id)),
         getPresses({ includeInactive: false })
     ])
     return { die, presses }

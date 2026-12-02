@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import type { PressFormErrors } from "../components/PressForm"
 import { createPress, updatePress } from "../services/PressService"
 import { PressFormSchema } from "../types/press"
+import { idFrom } from "../utils/address"
 
 function duplicateNumberErrors(error: unknown): { errors: PressFormErrors } {
     if (isAxiosError(error) && error.response?.status === 409) {
@@ -43,7 +44,7 @@ export async function editPressAction({ request, params }: ActionFunctionArgs) {
     }
 
     try {
-        await updatePress(Number(params.id), result.output)
+        await updatePress(idFrom(params.id), result.output)
     } catch (error) {
         return duplicateNumberErrors(error)
     }

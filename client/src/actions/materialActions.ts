@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import type { MaterialFormErrors } from "../components/MaterialForm"
 import { createMaterial, updateMaterial } from "../services/MaterialService"
 import { MaterialFormSchema } from "../types"
+import { idFrom } from "../utils/address"
 
 async function readMaterialForm(request: Request) {
     const formData = Object.fromEntries(await request.formData())
@@ -38,7 +39,7 @@ export async function editMaterialAction({ request, params }: ActionFunctionArgs
     }
 
     try {
-        await updateMaterial(Number(params.id), result.output)
+        await updateMaterial(idFrom(params.id), result.output)
     } catch (error) {
         return duplicateCodeErrors(error)
     }

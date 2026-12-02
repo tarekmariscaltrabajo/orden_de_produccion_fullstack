@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import type { PartNumberFormErrors } from "../components/PartNumberForm"
 import { createPartNumber, updatePartNumber } from "../services/PartNumberService"
 import { PartNumberFormSchema } from "../types/partNumber"
+import { idFrom } from "../utils/address"
 
 async function readPartNumberForm(request: Request) {
     const formData = Object.fromEntries(await request.formData())
@@ -53,7 +54,7 @@ export async function editPartNumberAction({ request, params }: ActionFunctionAr
     }
 
     try {
-        await updatePartNumber(Number(params.id), result.output)
+        await updatePartNumber(idFrom(params.id), result.output)
     } catch (error) {
         return serverErrors(error)
     }

@@ -3,6 +3,7 @@ import { redirect, type ActionFunctionArgs } from "react-router"
 import { flatten, safeParse } from "valibot"
 import { createCoil, deactivateCoil, reactivateCoil, updateCoil } from "../services/CoilService"
 import { DeactivateFormSchema, EditCoilFormSchema, NewCoilFormSchema } from "../types/coil"
+import { idFrom } from "../utils/address"
 
 export type CoilFormErrors = Partial<
     Record<
@@ -66,7 +67,7 @@ export async function editCoilAction({ request, params }: ActionFunctionArgs) {
     }
 
     try {
-        await updateCoil(Number(params.id), result.output)
+        await updateCoil(idFrom(params.id), result.output)
     } catch (error) {
         return serverErrors(error)
     }
@@ -84,7 +85,7 @@ const statusMessages: Record<string, string> = {
 // Deactivates or reactivates the coil, as the button that sent the form says
 export async function coilStatusAction({ request, params }: ActionFunctionArgs) {
     const form = await readForm(request)
-    const id = Number(params.id)
+    const id = idFrom(params.id)
 
     try {
         if (form.intent === "reactivate") {

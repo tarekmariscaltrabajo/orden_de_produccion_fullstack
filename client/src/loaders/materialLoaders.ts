@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getMaterialById, getMaterials } from "../services/MaterialService"
+import { idFrom } from "../utils/address"
 
 export async function materialsLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
@@ -13,5 +14,5 @@ export async function materialsLoader({ request }: LoaderFunctionArgs) {
 }
 
 export async function editMaterialLoader({ params }: LoaderFunctionArgs) {
-    return getMaterialById(Number(params.id))
+    return getMaterialById(idFrom(params.id))
 }
