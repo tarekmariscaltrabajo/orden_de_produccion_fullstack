@@ -29,10 +29,15 @@ export const getPartNumbers: RequestHandler = async (req, res) => {
     if (includeInactive !== "true") {
         where.isActive = true
     }
+    // A search matches the code, the name or the name of the die
     if (search) {
         const pattern = likeContains(search)
         Object.assign(where, {
-            [Op.or]: [{ code: { [Op.iLike]: pattern } }, { name: { [Op.iLike]: pattern } }]
+            [Op.or]: [
+                { code: { [Op.iLike]: pattern } },
+                { name: { [Op.iLike]: pattern } },
+                { "$die.name$": { [Op.iLike]: pattern } }
+            ]
         })
     }
 

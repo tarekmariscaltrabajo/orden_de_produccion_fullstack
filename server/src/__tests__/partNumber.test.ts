@@ -264,6 +264,17 @@ describe("GET /api/part-numbers?search=", () => {
         expect(codes(underscore)).toEqual(["P_50%"])
     })
 
+    it("finds part numbers by part of the die name", async () => {
+        await Die.create({ name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 })
+        await createPart({ code: "ESB3004I-AA", name: "Soporte", dieId: 1, position: "left" })
+        await createPart({ code: "ESB3004D-AA", name: "Soporte", dieId: 1, position: "right" })
+
+        const res = await search("search=alb-3004&limit=1")
+
+        expect(codes(res)).toEqual(["ESB3004D-AA"])
+        expect(res.body.meta.total).toBe(2)
+    })
+
     it("returns 400 for a search longer than 50 characters", async () => {
         const res = await search(`search=${"a".repeat(51)}`)
 
