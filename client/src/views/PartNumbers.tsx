@@ -13,9 +13,10 @@ import PartNumberForm from "../components/PartNumberForm"
 import Pagination from "../components/Pagination"
 import StatusBadge from "../components/StatusBadge"
 import type { partNumbersLoader } from "../loaders/partNumberLoaders"
+import { positionLabels } from "../types/partNumber"
 
 export default function PartNumbers() {
-    const { partNumbers, includeInactive, search } = useLoaderData<typeof partNumbersLoader>()
+    const { partNumbers, dies, includeInactive, search } = useLoaderData<typeof partNumbersLoader>()
     const actionData = useActionData<typeof newPartNumberAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -68,7 +69,7 @@ export default function PartNumbers() {
                             <div>
                                 <h2 className="text-lg font-bold">Números de parte</h2>
                                 <p className="text-sm text-ink-soft">
-                                    Las piezas terminadas que salen de la planta
+                                    Las piezas terminadas: cada una sale de un solo troquel
                                 </p>
                             </div>
                             <label className="flex items-center gap-2 text-sm">
@@ -101,7 +102,7 @@ export default function PartNumbers() {
                                     type="search"
                                     defaultValue={search}
                                     maxLength={50}
-                                    placeholder="Buscar por código o nombre"
+                                    placeholder="Buscar por código, nombre o troquel"
                                     autoComplete="off"
                                     onChange={(event) =>
                                         submitWhileTyping(event.currentTarget.form!)
@@ -132,19 +133,22 @@ export default function PartNumbers() {
                         ) : (
                             <div className="relative overflow-x-auto rounded-lg border border-line">
                                 {/* Fixed shares of the width keep the columns still, whatever the rows show */}
-                                <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
+                                <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
                                     <thead>
                                         <tr className="bg-page text-left text-xs text-ink-soft">
-                                            <th className="w-[30%] border-b border-line px-3 py-2.5 font-semibold">
+                                            <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
                                                 Código
                                             </th>
                                             <th className="border-b border-line px-3 py-2.5 font-semibold">
                                                 Nombre
                                             </th>
-                                            <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
+                                            <th className="w-[30%] border-b border-line px-3 py-2.5 font-semibold">
+                                                Troquel
+                                            </th>
+                                            <th className="w-[12%] border-b border-line px-3 py-2.5 font-semibold">
                                                 Estado
                                             </th>
-                                            <th className="w-[12%] border-b border-line px-3 py-2.5">
+                                            <th className="w-[8%] border-b border-line px-3 py-2.5">
                                                 <span className="sr-only">Acciones</span>
                                             </th>
                                         </tr>
@@ -171,6 +175,26 @@ export default function PartNumbers() {
                                                 >
                                                     {partNumber.name}
                                                 </td>
+                                                {/* The die, and below it where the piece comes out */}
+                                                {partNumber.die && partNumber.position ? (
+                                                    <td
+                                                        title={partNumber.die.name}
+                                                        className="px-3 py-1.5"
+                                                    >
+                                                        <span className="block truncate font-mono text-[13px]">
+                                                            {partNumber.die.name}
+                                                        </span>
+                                                        <span className="block truncate text-xs text-ink-soft">
+                                                            {positionLabels[partNumber.position]} ·{" "}
+                                                            {partNumber.die.piecesPerStroke} por
+                                                            golpe
+                                                        </span>
+                                                    </td>
+                                                ) : (
+                                                    <td className="truncate px-3 py-2.5 text-[13px] text-ink-soft">
+                                                        Sin troquel
+                                                    </td>
+                                                )}
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge isActive={partNumber.isActive} />
                                                 </td>
@@ -215,7 +239,12 @@ export default function PartNumbers() {
                             <span className="font-mono font-semibold">{created.code}</span>
                         </p>
                     )}
-                    <PartNumberForm key={formKey} errors={errors} submitLabel="Guardar" />
+                    <PartNumberForm
+                        key={formKey}
+                        dies={dies}
+                        errors={errors}
+                        submitLabel="Guardar"
+                    />
                     <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
                         <CubeIcon
                             className="size-4.5 shrink-0"

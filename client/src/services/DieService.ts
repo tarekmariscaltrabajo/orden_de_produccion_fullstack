@@ -1,22 +1,38 @@
 import { parse } from "valibot"
-import { DieResponseSchema, DiesResponseSchema, type DieInput } from "../types/die"
+import { DieResponseSchema, DiesResponseSchema, type Die, type DieInput } from "../types/die"
 import { api } from "./api"
 
 type GetDiesOptions = {
     page: number
     includeInactive: boolean
     search?: string
+    limit?: number
 }
 
-export async function getDies({ page, includeInactive, search }: GetDiesOptions) {
+export async function getDies({ page, includeInactive, search, limit }: GetDiesOptions) {
     const { data } = await api.get("/api/dies", {
         params: {
             page,
+            limit,
             includeInactive: includeInactive ? "true" : undefined,
             search: search || undefined
         }
     })
     return parse(DiesResponseSchema, data)
+}
+
+// Every active die, page by page, for the part number form
+export async function getAllActiveDies() {
+    const dies: Die[] = []
+    let page = 1
+    let totalPages = 1
+    do {
+        const result = await getDies({ page, includeInactive: false, limit: 100 })
+        dies.push(...result.data)
+        totalPages = result.meta.totalPages
+        page++
+    } while (page <= totalPages)
+    return dies
 }
 
 export async function getDieById(id: number) {

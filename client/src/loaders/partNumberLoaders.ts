@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router"
+import { getAllActiveDies, getDieById } from "../services/DieService"
 import { getPartNumberById, getPartNumbers } from "../services/PartNumberService"
 
 export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
@@ -8,10 +9,21 @@ export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
     // The API rejects more than 50 characters: cut a longer search from the address instead
     const search = (url.searchParams.get("buscar") ?? "").trim().slice(0, 50)
 
-    const partNumbers = await getPartNumbers({ page, includeInactive, search })
-    return { partNumbers, includeInactive, search }
+    const [partNumbers, dies] = await Promise.all([
+        getPartNumbers({ page, includeInactive, search }),
+        getAllActiveDies()
+    ])
+    return { partNumbers, dies, includeInactive, search }
 }
 
 export async function editPartNumberLoader({ params }: LoaderFunctionArgs) {
-    return getPartNumberById(Number(params.id))
+    const [partNumber, dies] = await Promise.all([
+        getPartNumberById(Number(params.id)),
+        getAllActiveDies()
+    ])
+    // A part number keeps its die even after that die is deactivated
+    if (partNumber.dieId !== null && !dies.some((die) => die.id === partNumber.dieId)) {
+        dies.unshift(await getDieById(partNumber.dieId))
+    }
+    return { partNumber, dies }
 }

@@ -4,7 +4,7 @@ import PartNumberForm from "../components/PartNumberForm"
 import type { editPartNumberLoader } from "../loaders/partNumberLoaders"
 
 export default function EditPartNumber() {
-    const partNumber = useLoaderData<typeof editPartNumberLoader>()
+    const { partNumber, dies } = useLoaderData<typeof editPartNumberLoader>()
     const actionData = useActionData<typeof editPartNumberAction>()
 
     return (
@@ -24,6 +24,7 @@ export default function EditPartNumber() {
             <div className="rounded-xl border border-line bg-white p-5">
                 <PartNumberForm
                     partNumber={partNumber}
+                    dies={dies}
                     errors={actionData?.errors}
                     submitLabel="Guardar cambios"
                     cancelTo="/catalogos/numeros-de-parte"
