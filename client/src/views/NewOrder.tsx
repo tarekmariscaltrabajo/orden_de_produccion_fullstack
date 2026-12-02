@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { CheckCircleIcon } from "@heroicons/react/24/outline"
-import { useActionData, useLoaderData } from "react-router"
+import { Link, useActionData, useLoaderData } from "react-router"
 import type { newOrderAction } from "../actions/orderActions"
 import NewOrderForm from "../components/NewOrderForm"
 import type { newOrderLoader } from "../loaders/orderLoaders"
@@ -22,7 +22,12 @@ export default function NewOrder() {
     return (
         <section className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
-                <p className="text-sm text-ink-soft">Órdenes › Nueva orden</p>
+                <p className="text-sm text-ink-soft">
+                    <Link to="/ordenes" className="underline">
+                        Órdenes
+                    </Link>{" "}
+                    › Nueva orden
+                </p>
                 <h1 className="text-3xl font-bold">Nueva orden</h1>
             </div>
             {created && (

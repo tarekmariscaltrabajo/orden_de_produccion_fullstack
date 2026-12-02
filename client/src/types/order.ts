@@ -18,10 +18,18 @@ import {
     unknown,
     type InferOutput
 } from "valibot"
+import { PaginationSchema } from "."
 import { CoilSchema, COIL_STATUSES, readNumber } from "./coil"
 import { DIE_KINDS, PART_POSITIONS } from "./die"
 
 export const ORDER_STATUSES = ["open", "closed", "inactive"] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+
+export const orderStatusLabels: Record<OrderStatus, string> = {
+    open: "Abierta",
+    closed: "Cerrada",
+    inactive: "Dada de baja"
+}
 
 export const SHIFTS = [1, 2] as const
 export type Shift = (typeof SHIFTS)[number]
@@ -92,6 +100,36 @@ export const OrderSchema = object({
 export type Order = InferOutput<typeof OrderSchema>
 
 export const OrderResponseSchema = object({ data: OrderSchema })
+
+// An order as the list shows it: its coil, die, press and the goal of each part number
+export const OrderListItemSchema = object({
+    id: number(),
+    number: number(),
+    status: picklist(ORDER_STATUSES),
+    inactiveReason: nullable(string()),
+    orderDate: string(),
+    lot: string(),
+    shift: number(),
+    subfolio: string(),
+    coil: object({ folio: number(), material: object({ code: string() }) }),
+    die: object({ name: string() }),
+    press: object({ number: number() }),
+    parts: array(
+        object({
+            id: number(),
+            position: picklist(PART_POSITIONS),
+            goalPieces: number(),
+            partNumber: object({ code: string() })
+        })
+    )
+})
+
+export type OrderListItem = InferOutput<typeof OrderListItemSchema>
+
+export const OrdersResponseSchema = object({
+    data: array(OrderListItemSchema),
+    meta: PaginationSchema
+})
 
 // Why a coil cannot go in a new order, with the open order or the die it ran on
 export const CoilProblemSchema = object({

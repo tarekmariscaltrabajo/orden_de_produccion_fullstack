@@ -31,11 +31,13 @@ import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
 import LoadingPreview from "./views/LoadingPreview"
 import NewOrder from "./views/NewOrder"
+import Orders from "./views/Orders"
 import {
     coilForOrderLoader,
     coilOptionsLoader,
     newOrderLoader,
-    orderPreviewLoader
+    orderPreviewLoader,
+    ordersLoader
 } from "./loaders/orderLoaders"
 import { newOrderAction } from "./actions/orderActions"
 
@@ -95,8 +97,13 @@ export const router = createBrowserRouter([
                     list: { to: "/aceros/rollos", label: "Rollos" }
                 } satisfies ScreenHandle
             },
-            // Until the list of orders exists, the module opens on a new order
-            { path: "ordenes", loader: () => redirect("/ordenes/nueva") },
+            {
+                path: "ordenes",
+                element: <Orders />,
+                loader: ordersLoader,
+                errorElement: <RouteError />,
+                handle: { screen: "Órdenes" } satisfies ScreenHandle
+            },
             {
                 path: "ordenes/nueva",
                 element: <NewOrder />,

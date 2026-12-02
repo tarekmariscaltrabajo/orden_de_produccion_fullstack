@@ -355,7 +355,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                 />
                 <div className="flex justify-end gap-2.5">
                     <Link
-                        to="/"
+                        to="/ordenes"
                         className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
