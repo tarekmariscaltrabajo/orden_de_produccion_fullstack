@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import type { DieFormErrors } from "../components/DieForm"
 import { createDie, updateDie } from "../services/DieService"
 import { DieFormSchema } from "../types/die"
+import { idFrom } from "../utils/address"
 
 // The API answers in English. The form already checks every field the same way, so only
 // what depends on other data reaches here: a name in use, or a kind that can no longer change
@@ -57,7 +58,7 @@ export async function editDieAction({ request, params }: ActionFunctionArgs) {
     }
 
     try {
-        await updateDie(Number(params.id), result.output)
+        await updateDie(idFrom(params.id), result.output)
     } catch (error) {
         return serverErrors(error)
     }

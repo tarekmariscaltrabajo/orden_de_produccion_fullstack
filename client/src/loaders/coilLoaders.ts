@@ -2,6 +2,7 @@ import type { LoaderFunctionArgs } from "react-router"
 import { getCoilById, getCoils } from "../services/CoilService"
 import { getAllMaterials } from "../services/MaterialService"
 import { COIL_STATUSES, type CoilStatus } from "../types/coil"
+import { idFrom } from "../utils/address"
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
 
@@ -32,7 +33,8 @@ function readFilters(url: URL) {
 }
 
 export async function coilsLoader({ request }: LoaderFunctionArgs) {
-    const filters = readFilters(new URL(request.url))
+    const url = new URL(request.url)
+    const filters = readFilters(url)
     // Inactive materials too: old coils still use them
     const [coils, materials] = await Promise.all([
         getCoils(filters),
@@ -46,12 +48,12 @@ export async function newCoilLoader() {
 }
 
 export async function coilLoader({ params }: LoaderFunctionArgs) {
-    return getCoilById(Number(params.id))
+    return getCoilById(idFrom(params.id))
 }
 
 export async function editCoilLoader({ params }: LoaderFunctionArgs) {
     const [coil, materials] = await Promise.all([
-        getCoilById(Number(params.id)),
+        getCoilById(idFrom(params.id)),
         getAllMaterials({ includeInactive: false })
     ])
     // A coil keeps its material even after that material is deactivated

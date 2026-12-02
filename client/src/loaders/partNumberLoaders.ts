@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getAllActiveDies, getDieById } from "../services/DieService"
 import { getPartNumberById, getPartNumbers } from "../services/PartNumberService"
+import { idFrom } from "../utils/address"
 
 export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
@@ -18,7 +19,7 @@ export async function partNumbersLoader({ request }: LoaderFunctionArgs) {
 
 export async function editPartNumberLoader({ params }: LoaderFunctionArgs) {
     const [partNumber, dies] = await Promise.all([
-        getPartNumberById(Number(params.id)),
+        getPartNumberById(idFrom(params.id)),
         getAllActiveDies()
     ])
     // A part number keeps its die even after that die is deactivated

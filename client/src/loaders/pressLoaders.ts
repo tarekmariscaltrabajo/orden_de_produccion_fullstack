@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getPressById, getPresses } from "../services/PressService"
+import { idFrom } from "../utils/address"
 
 export async function pressesLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
@@ -10,5 +11,5 @@ export async function pressesLoader({ request }: LoaderFunctionArgs) {
 }
 
 export async function editPressLoader({ params }: LoaderFunctionArgs) {
-    return getPressById(Number(params.id))
+    return getPressById(idFrom(params.id))
 }
