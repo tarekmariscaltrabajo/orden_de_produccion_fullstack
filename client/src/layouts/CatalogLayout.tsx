@@ -1,16 +1,15 @@
 import { Outlet, useLocation, useNavigation } from "react-router"
 import CatalogTabs from "../components/CatalogTabs"
-import { isCatalogTab } from "../utils/catalogTabs"
+import { catalogTabOf } from "../utils/catalogTabs"
 
 // The title and the tabs stay put while the user moves between catalogs:
-// only the catalog below them dims while the next one loads
+// only the catalog below them dims while the next one loads. Inside one catalog,
+// like opening a press, that catalog dims what changes itself
 export default function CatalogLayout() {
     const navigation = useNavigation()
     const location = useLocation()
-    const isChangingTab =
-        navigation.state === "loading" &&
-        navigation.location.pathname !== location.pathname &&
-        isCatalogTab(navigation.location.pathname)
+    const nextTab = navigation.state === "loading" && catalogTabOf(navigation.location.pathname)
+    const isChangingTab = Boolean(nextTab) && nextTab !== catalogTabOf(location.pathname)
 
     return (
         <section className="flex flex-col gap-5">
