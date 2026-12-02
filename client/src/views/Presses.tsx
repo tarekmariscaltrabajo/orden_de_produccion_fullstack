@@ -10,7 +10,7 @@ import {
     useSubmit
 } from "react-router"
 import type { pressesLoader } from "../loaders/pressLoaders"
-import type { Press } from "../types/press"
+import type { PressListItem } from "../types/press"
 
 export type PressPanelContext = {
     // Where the panels go back to: the cards, with the same filter
@@ -21,12 +21,21 @@ export type PressPanelContext = {
 const cardClass =
     "flex min-h-28 flex-col gap-1.5 rounded-xl border px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 
-function PressCard({ press, isSelected, to }: { press: Press; isSelected: boolean; to: string }) {
+// How many active dies run on a press, in words
+function dieCountText(count: number) {
+    if (count === 0) return "Sin troqueles todavía"
+    return `${count} ${count === 1 ? "troquel" : "troqueles"}`
+}
+
+type PressCardProps = { press: PressListItem; isSelected: boolean; to: string }
+
+function PressCard({ press, isSelected, to }: PressCardProps) {
+    const dies = dieCountText(press.dieCount)
     return (
         <Link
             to={to}
             aria-current={isSelected ? "true" : undefined}
-            aria-label={`Prensa ${press.number}${press.isActive ? "" : ", inactiva"}`}
+            aria-label={`Prensa ${press.number}, ${dies.toLowerCase()}${press.isActive ? "" : ", inactiva"}`}
             className={`${cardClass} ${
                 isSelected
                     ? "border-accent bg-accent-soft ring-1 ring-accent"
@@ -40,6 +49,11 @@ function PressCard({ press, isSelected, to }: { press: Press; isSelected: boolea
             </span>
             <span className={`text-4xl leading-none font-bold ${isSelected ? "text-accent" : ""}`}>
                 {press.number}
+            </span>
+            <span
+                className={`text-[13px] ${press.dieCount === 0 ? "text-warning-text" : "text-ink"}`}
+            >
+                {dies}
             </span>
             {press.notes && (
                 <span title={press.notes} className="truncate text-xs text-ink-soft">
