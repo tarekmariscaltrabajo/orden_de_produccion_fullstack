@@ -18,6 +18,10 @@ import PartNumbers from "./views/PartNumbers"
 import EditPartNumber from "./views/EditPartNumber"
 import { editPartNumberLoader, partNumbersLoader } from "./loaders/partNumberLoaders"
 import { editPartNumberAction, newPartNumberAction } from "./actions/partNumberActions"
+import Dies from "./views/Dies"
+import EditDie from "./views/EditDie"
+import { diesLoader, editDieLoader } from "./loaders/dieLoaders"
+import { editDieAction, newDieAction } from "./actions/dieActions"
 
 export const router = createBrowserRouter([
     {
@@ -91,6 +95,22 @@ export const router = createBrowserRouter([
                 action: editPartNumberAction,
                 errorElement: <RouteError />,
                 handle: { screen: "Editar número de parte" } satisfies ScreenHandle
+            },
+            {
+                path: "catalogos/troqueles",
+                element: <Dies />,
+                loader: diesLoader,
+                action: newDieAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Catálogos" } satisfies ScreenHandle
+            },
+            {
+                path: "catalogos/troqueles/:id/editar",
+                element: <EditDie />,
+                loader: editDieLoader,
+                action: editDieAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Editar troquel" } satisfies ScreenHandle
             },
             { path: "*", element: <NotFound /> }
         ]
