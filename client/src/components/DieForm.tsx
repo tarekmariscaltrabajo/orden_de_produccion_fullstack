@@ -126,32 +126,45 @@ export default function DieForm({
                         *
                     </span>
                 </legend>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2">
-                    {DIE_KINDS.map((option) => (
-                        <label
-                            key={option}
-                            className={`flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-center text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
-                                errors?.kind ? "border-error" : "border-line-strong"
-                            } ${kindLocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
-                        >
-                            <input
-                                type="radio"
-                                name="kind"
-                                value={option}
-                                checked={kind === option}
-                                disabled={kindLocked}
-                                onChange={() => {
-                                    setKind(option)
-                                    setTypeChosen(true)
-                                }}
-                                className="size-4 accent-accent"
-                            />
-                            {kindLabels[option]}
-                        </label>
-                    ))}
+                {/* The two options share one line; a narrow form wraps the text, not the options */}
+                <div className="flex flex-col gap-1.5">
+                    <div className="grid grid-cols-2 gap-2">
+                        {DIE_KINDS.map((option) => (
+                            <label
+                                key={option}
+                                className={`flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-center text-sm leading-tight font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                    errors?.kind ? "border-error" : "border-line-strong"
+                                } ${kindLocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="kind"
+                                    value={option}
+                                    checked={kind === option}
+                                    disabled={kindLocked}
+                                    onChange={() => {
+                                        setKind(option)
+                                        setTypeChosen(true)
+                                    }}
+                                    className="size-4 shrink-0 accent-accent"
+                                />
+                                {kindLabels[option]}
+                            </label>
+                        ))}
+                    </div>
+                    {/* A disabled radio is not sent: the locked kind goes in a hidden field */}
+                    {kindLocked && <input type="hidden" name="kind" value={kind} />}
+                    <FieldError
+                        id="kind-error"
+                        messages={errors?.kind}
+                        help={
+                            kindLocked
+                                ? "El tipo ya no se puede cambiar: el troquel tiene números de parte."
+                                : "Se elige solo con el final del nombre (LR, C1, C2, C4…); se puede corregir."
+                        }
+                        helpId="kind-help"
+                    />
                 </div>
-                {/* A disabled radio is not sent: the locked kind goes in a hidden field */}
-                {kindLocked && <input type="hidden" name="kind" value={kind} />}
 
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="piecesPerStroke" className="text-sm font-semibold">
@@ -204,17 +217,6 @@ export default function DieForm({
                         <span className="text-sm">{stroke}</span>
                     </div>
                 )}
-
-                <FieldError
-                    id="kind-error"
-                    messages={errors?.kind}
-                    help={
-                        kindLocked
-                            ? "El tipo ya no se puede cambiar: el troquel tiene números de parte."
-                            : "Se elige solo con el final del nombre (LR, C1, C2, C4…); se puede corregir."
-                    }
-                    helpId="kind-help"
-                />
             </fieldset>
 
             <div className="flex flex-col gap-1 rounded-lg border border-dashed border-line-strong px-3 py-2.5">
