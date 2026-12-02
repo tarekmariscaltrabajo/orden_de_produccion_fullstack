@@ -254,12 +254,15 @@ export default function DieForm({
                         Todavía no hay prensas activas. Se dan de alta en Catálogos › Prensas.
                     </p>
                 ) : (
-                    <div className="grid grid-cols-5 gap-1.5">
+                    // Only the number, in squares 8 a row, up to 26rem wide so a wide form
+                    // does not blow them up. The box itself is hidden and the whole button
+                    // turns blue when checked, like the type options
+                    <div className="grid max-w-104 grid-cols-8 gap-1.5">
                         {options.map((press) => (
                             <label
                                 key={press.id}
                                 title={press.isActive ? undefined : "Prensa inactiva"}
-                                className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-1 text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                className={`flex aspect-square min-w-0 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                                     errors?.pressIds ? "border-error" : "border-line-strong"
                                 } ${press.isActive ? "" : "text-ink-soft line-through"}`}
                             >
@@ -270,7 +273,7 @@ export default function DieForm({
                                     defaultChecked={runsOn.has(press.id)}
                                     aria-label={`Prensa ${press.number}${press.isActive ? "" : ", inactiva"}`}
                                     onChange={() => clearError("pressIds")}
-                                    className="size-4 shrink-0 accent-accent"
+                                    className="sr-only"
                                 />
                                 {press.number}
                             </label>
@@ -280,7 +283,7 @@ export default function DieForm({
                 <FieldError
                     id="presses-error"
                     messages={errors?.pressIds}
-                    help="Opcional. Una o varias; solo aparecen las prensas activas."
+                    help="Opcional. Toca un número para elegirlo o quitarlo; solo aparecen las prensas activas."
                     helpId="presses-help"
                 />
             </fieldset>
