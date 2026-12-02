@@ -20,6 +20,9 @@ function dieCountText(count: number) {
 // min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
 function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) {
     const faded = press.isActive ? "" : "opacity-60"
+    // Below the line go two rows, the dies and the notes or the inactive tag, so most cards
+    // line up. Only an inactive press with notes needs a third row, and its line goes up
+    const threeRows = !press.isActive && Boolean(press.notes)
     return (
         <article
             aria-label={`Prensa ${press.number}`}
@@ -44,7 +47,9 @@ function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) 
                 {press.number}
             </span>
             <div
-                className={`mt-auto flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 ${faded}`}
+                className={`mt-auto flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 ${
+                    threeRows ? "h-21" : "h-14"
+                } ${faded}`}
             >
                 <span
                     className={`text-[13px] ${press.dieCount === 0 ? "text-warning-text" : "text-ink"}`}
