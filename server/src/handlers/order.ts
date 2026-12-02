@@ -12,11 +12,15 @@ import { likeContains, likeStartsWith } from "./search"
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
 
 export const getOrders: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, status, search } = matchedData(req)
+    const { page = 1, limit = 20, status, search, pressId, dateFrom, dateTo } = matchedData(req)
     const offset = (page - 1) * limit
 
     const conditions: WhereOptions<ProductionOrder>[] = []
     if (status) conditions.push({ status })
+    if (pressId) conditions.push({ pressId })
+    // The plant days the orders were created on, both included
+    if (dateFrom) conditions.push({ orderDate: { [Op.gte]: dateFrom } })
+    if (dateTo) conditions.push({ orderDate: { [Op.lte]: dateTo } })
     // A search matches the order number, the lot or the coil's folio
     if (search) {
         const pattern = { [Op.iLike]: likeContains(search) }

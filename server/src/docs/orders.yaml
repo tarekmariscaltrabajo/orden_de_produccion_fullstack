@@ -18,6 +18,25 @@ paths:
                       type: string
                       maxLength: 50
                   example: "9973"
+                - name: pressId
+                  in: query
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: dateFrom
+                  in: query
+                  description: First plant day (America/Mexico_City) the orders were created on. Included.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-12-01"
+                - name: dateTo
+                  in: query
+                  description: Last plant day the orders were created on. Included. Cannot be before dateFrom.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-12-31"
             responses:
                 200:
                     description: A page of orders, each with its coil, die, press and part numbers
@@ -33,7 +52,7 @@ paths:
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
-                    description: Invalid page, limit, status or search
+                    description: Invalid page, limit, status, search, pressId or dates
                     content:
                         application/json:
                             schema:

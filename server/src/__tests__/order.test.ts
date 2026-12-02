@@ -588,6 +588,38 @@ describe("GET /api/orders", () => {
         expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9973])
     })
 
+    const numbers = async (query: string) => {
+        const res = await request(server).get(`/api/orders?${query}`)
+        return res.body.data.map((order: { number: number }) => order.number)
+    }
+
+    it("filters by press", async () => {
+        expect(await numbers("pressId=1")).toEqual([9980])
+        expect(await numbers("pressId=2")).toEqual([9973])
+        expect(await numbers("pressId=3")).toEqual([])
+    })
+
+    it("filters by the plant day the order was created on, both days included", async () => {
+        await ProductionOrder.update({ orderDate: "2026-11-28" }, { where: { id: 2 } })
+
+        expect(await numbers("dateFrom=2026-12-01")).toEqual([9973])
+        expect(await numbers("dateTo=2026-11-30")).toEqual([9980])
+        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-11-28")).toEqual([9980])
+        expect(await numbers("dateFrom=2026-11-28&dateTo=2026-12-02")).toEqual([9980, 9973])
+    })
+
+    it.each([
+        ["pressId=abc", "Press must be a valid id", "pressId"],
+        ["dateFrom=2026-02-30", "dateFrom must be a date as YYYY-MM-DD", "dateFrom"],
+        ["dateTo=02/12/2026", "dateTo must be a date as YYYY-MM-DD", "dateTo"],
+        ["dateFrom=2026-12-02&dateTo=2026-12-01", "dateTo cannot be before dateFrom", "dateTo"]
+    ])("returns 400 for %s", async (query, msg, path) => {
+        const res = await request(server).get(`/api/orders?${query}`)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path }])
+    })
+
     it.each([
         ["9980", [9980]],
         ["3360429055", [9980]],
