@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya está la API para crearlas; faltan sus pantallas, la captura por hora y el cierre.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API y la pantalla para crearlas; faltan la lista, el detalle, la captura por hora y el cierre.
 
 ## Qué hace
 
@@ -121,28 +121,32 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 ### Pantallas
 
-| Ruta                                     | Pantalla                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------- |
-| `/`                                      | Inicio                                                                     |
-| `/catalogos`                             | Lleva a `/catalogos/materiales`                                            |
-| `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo                                    |
-| `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo                             |
-| `/catalogos/numeros-de-parte`            | Lista de números de parte y alta de uno nuevo                              |
-| `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo                      |
-| `/catalogos/troqueles`                   | Lista de troqueles y alta de uno nuevo                                     |
-| `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo                              |
-| `/catalogos/prensas`                     | Prensas en cartas                                                          |
-| `/catalogos/prensas/nueva`               | Las mismas cartas, con el modal de nueva prensa                            |
-| `/catalogos/prensas/:id/editar`          | Las mismas cartas, con el modal para editar una prensa y ver sus troqueles |
-| `/aceros`                                | Lleva a `/aceros/rollos`                                                   |
-| `/aceros/rollos`                         | Lista de rollos con sus filtros                                            |
-| `/aceros/rollos/nuevo`                   | Registrar un rollo                                                         |
-| `/aceros/rollos/:id`                     | Detalle del rollo, darlo de baja o reactivarlo                             |
-| `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                                          |
+| Ruta                                     | Pantalla                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/`                                      | Inicio                                                                                                                |
+| `/catalogos`                             | Lleva a `/catalogos/materiales`                                                                                       |
+| `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo                                                                               |
+| `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo                                                                        |
+| `/catalogos/numeros-de-parte`            | Lista de números de parte y alta de uno nuevo                                                                         |
+| `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo                                                                 |
+| `/catalogos/troqueles`                   | Lista de troqueles y alta de uno nuevo                                                                                |
+| `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo                                                                         |
+| `/catalogos/prensas`                     | Prensas en cartas                                                                                                     |
+| `/catalogos/prensas/nueva`               | Las mismas cartas, con el modal de nueva prensa                                                                       |
+| `/catalogos/prensas/:id/editar`          | Las mismas cartas, con el modal para editar una prensa y ver sus troqueles                                            |
+| `/aceros`                                | Lleva a `/aceros/rollos`                                                                                              |
+| `/aceros/rollos`                         | Lista de rollos con sus filtros                                                                                       |
+| `/aceros/rollos/nuevo`                   | Registrar un rollo                                                                                                    |
+| `/aceros/rollos/:id`                     | Detalle del rollo, darlo de baja o reactivarlo                                                                        |
+| `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                                                                                     |
+| `/ordenes`                               | Lleva a `/ordenes/nueva`, mientras no exista la lista de órdenes                                                      |
+| `/ordenes/nueva`                         | Crear una orden: troquel, prensa, turno y folio del rollo, con el lote, los golpes y las piezas meta antes de guardar |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
+
+En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir el folio. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden, el formulario se vacía y arriba quedan su número, lote y subfolio.
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -284,7 +288,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Pantallas para crear una orden**, con el sketch del canvas: folio del rollo con su tarjeta, y el lote, los golpes y las piezas meta antes de guardar.
+- [ ] **Lista y detalle de órdenes**, y dar de baja una orden desde la pantalla.
 - [ ] **Captura por hora y cierre de la orden:** piezas y scrap, puntas y colas, termina acero y sobrante. Al cerrar, el rollo pasa a `partial` o `consumed`, y la siguiente orden arranca con el sobrante.
 - [ ] **Sugerir folios mientras se teclea** en la orden: solo rollos `available` y `partial` que empiecen así.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
@@ -295,6 +299,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Pantalla para crear una orden:** el folio del rollo con su tarjeta, que dice si se puede usar y por qué no, y el lote, los golpes y las piezas meta que calcula el servidor antes de guardar.
 - [x] **API para crear órdenes**, con vista previa, revisión del rollo, baja, pruebas y Swagger.
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
