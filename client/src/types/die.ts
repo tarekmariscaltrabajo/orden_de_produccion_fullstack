@@ -3,8 +3,6 @@ import {
     boolean,
     check,
     maxLength,
-    maxValue,
-    minValue,
     nonEmpty,
     nullable,
     number,
@@ -27,6 +25,11 @@ export const DIE_KINDS = ["LR", "C"] as const
 export type DieKind = (typeof DIE_KINDS)[number]
 
 export const PART_POSITIONS = ["left", "right", "center"] as const
+
+// The pieces per stroke a C die can make, for now: C1, C2 and C4. The same as the server
+export const PIECES_PER_STROKE = [1, 2, 4]
+
+export const isValidPieces = (pieces: number) => PIECES_PER_STROKE.includes(pieces)
 
 export const DiePartNumberSchema = object({
     id: number(),
@@ -70,14 +73,15 @@ export function dieTypeDescription(kind: DieKind, piecesPerStroke: number) {
     return `${piecesPerStroke} al centro`
 }
 
-// The type the name ends with, like TRP-TI-P42-104-C2. Undefined when it ends with neither
+// The type the name ends with, like TRP-TI-P42-104-C2. Undefined when it ends with
+// neither, or with a C the app does not take yet, like C16
 export function typeFromName(name: string): { kind: DieKind; piecesPerStroke: number } | undefined {
     const upper = name.trim().toUpperCase()
     if (/-LR$/.test(upper)) {
         return { kind: "LR", piecesPerStroke: 1 }
     }
     const center = /-C(\d{1,2})$/.exec(upper)
-    if (center && Number(center[1]) >= 1) {
+    if (center && isValidPieces(Number(center[1]))) {
         return { kind: "C", piecesPerStroke: Number(center[1]) }
     }
     return undefined
@@ -104,8 +108,7 @@ export const DieFieldsSchema = object({
         nonEmpty("Escribe las piezas por golpe."),
         regex(/^\d+$/, "Las piezas por golpe deben ser un número entero."),
         transform(Number),
-        minValue(1, "Las piezas por golpe deben ser al menos 1."),
-        maxValue(99, "Las piezas por golpe pueden ser hasta 99.")
+        check(isValidPieces, "Las piezas por golpe pueden ser 1, 2 o 4.")
     ),
     speedGpm: pipe(
         optional(string(), ""),
