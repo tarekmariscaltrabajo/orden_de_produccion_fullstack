@@ -209,12 +209,17 @@ export default function DieForm({
                     )}
                 </div>
 
-                {kind && stroke && (
+                {/* Shown as soon as there is a type. A C die without a valid number of pieces
+                    yet says what is missing, and fills in as the number is typed */}
+                {kind && (
                     <div className="flex items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2.5">
                         <span className="rounded border border-stock-line bg-white px-1.5 py-1 text-[11px] font-bold text-accent">
-                            {dieType(kind, kind === "LR" ? 1 : Number(pieces))}
+                            {stroke ? dieType(kind, kind === "LR" ? 1 : Number(pieces)) : "C"}
                         </span>
-                        <span className="text-sm">{stroke}</span>
+                        <span className={`text-sm ${stroke ? "" : "text-ink-soft"}`}>
+                            {stroke ??
+                                "Escribe las piezas por golpe: todas iguales, un solo número de parte."}
+                        </span>
                     </div>
                 )}
             </fieldset>
