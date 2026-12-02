@@ -11,7 +11,7 @@ const modules: Module[] = [
     { label: "Inicio", to: "/", end: true },
     { label: "Aceros", to: "/aceros" },
     { label: "Catálogos", to: "/catalogos" },
-    { label: "Órdenes" },
+    { label: "Órdenes", to: "/ordenes" },
     { label: "Trazabilidad" },
     { label: "Administración" }
 ]

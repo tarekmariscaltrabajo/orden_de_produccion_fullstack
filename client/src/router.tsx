@@ -30,12 +30,19 @@ import EditPressDialogError from "./views/EditPressDialogError"
 import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
 import LoadingPreview from "./views/LoadingPreview"
+import NewOrder from "./views/NewOrder"
+import { coilForOrderLoader, newOrderLoader, orderPreviewLoader } from "./loaders/orderLoaders"
+import { newOrderAction } from "./actions/orderActions"
 
 export const router = createBrowserRouter([
     // Only while developing, left out of the build: /dev/cargando shows the loading screen held
     // still, and /dev/cargando?lento with the slow notice. It sits apart from the layout because
     // the loading screen brings its own menu
     ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
+    // Data for the new order form while it is filled in: the coil a folio names, and the order
+    // as the server would save it. No screen of their own
+    { path: "ordenes/nueva/rollo", loader: coilForOrderLoader },
+    { path: "ordenes/nueva/calculo", loader: orderPreviewLoader },
     {
         path: "/",
         element: <Layout />,
@@ -80,6 +87,16 @@ export const router = createBrowserRouter([
                     screen: "Editar rollo",
                     list: { to: "/aceros/rollos", label: "Rollos" }
                 } satisfies ScreenHandle
+            },
+            // Until the list of orders exists, the module opens on a new order
+            { path: "ordenes", loader: () => redirect("/ordenes/nueva") },
+            {
+                path: "ordenes/nueva",
+                element: <NewOrder />,
+                loader: newOrderLoader,
+                action: newOrderAction,
+                errorElement: <RouteError />,
+                handle: { screen: "Nueva orden" } satisfies ScreenHandle
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
             // The catalog lists share their title and tabs, which stay put between them
