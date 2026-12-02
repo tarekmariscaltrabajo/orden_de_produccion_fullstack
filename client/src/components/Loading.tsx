@@ -23,14 +23,16 @@ function SkeletonRow({ first, second }: { first: string; second: string }) {
 
 // The first screen while its data arrives, the only time the app shows it. The real menu is
 // there from the start, so nothing jumps when the screen comes in; the right side is a
-// skeleton shaped like any screen, since the one coming is not known yet
-export default function Loading() {
-    const [isSlow, setIsSlow] = useState(false)
+// skeleton shaped like any screen, since the one coming is not known yet. startSlow shows the
+// slow notice from the start, for the preview page only
+export default function Loading({ startSlow = false }: { startSlow?: boolean }) {
+    const [isSlow, setIsSlow] = useState(startSlow)
 
     useEffect(() => {
+        if (isSlow) return
         const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS)
         return () => clearTimeout(timer)
-    }, [])
+    }, [isSlow])
 
     return (
         <div className="flex min-h-screen flex-col lg:flex-row">

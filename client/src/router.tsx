@@ -28,8 +28,13 @@ import NewPressDialog from "./views/NewPressDialog"
 import EditPressDialog from "./views/EditPressDialog"
 import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
+import LoadingPreview from "./views/LoadingPreview"
 
 export const router = createBrowserRouter([
+    // Only while developing, left out of the build: /dev/cargando shows the loading screen held
+    // still, and /dev/cargando?lento with the slow notice. It sits apart from the layout because
+    // the loading screen brings its own menu
+    ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
     {
         path: "/",
         element: <Layout />,
