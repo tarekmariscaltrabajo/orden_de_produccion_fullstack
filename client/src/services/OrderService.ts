@@ -1,6 +1,7 @@
 import { parse } from "valibot"
 import {
     CoilForOrderResponseSchema,
+    CoilOptionsResponseSchema,
     OrderPlanResponseSchema,
     OrderResponseSchema,
     type NewOrderInput,
@@ -12,6 +13,15 @@ import { api } from "./api"
 export async function getCoilForOrder(folio: number, dieId?: number) {
     const { data } = await api.get(`/api/orders/coil/${folio}`, { params: { dieId } })
     return parse(CoilForOrderResponseSchema, data).data
+}
+
+// Up to 10 coils a new order can take, for the folio field while it is typed: by the start of
+// the folio or part of the material's code. With a die, none that ran on another die
+export async function getCoilOptions(search: string, dieId?: number) {
+    const { data } = await api.get("/api/orders/coils", {
+        params: { search: search || undefined, dieId }
+    })
+    return parse(CoilOptionsResponseSchema, data).data
 }
 
 // The order as the server would save it: lot, strokes and goals. Nothing is saved
