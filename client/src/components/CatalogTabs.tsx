@@ -9,7 +9,7 @@ type Tab = {
 const tabs: Tab[] = [
     { label: "Materiales", to: "/catalogos/materiales" },
     { label: "Números de parte", to: "/catalogos/numeros-de-parte" },
-    { label: "Troqueles" },
+    { label: "Troqueles", to: "/catalogos/troqueles" },
     { label: "Prensas" },
     { label: "Turnos" }
 ]

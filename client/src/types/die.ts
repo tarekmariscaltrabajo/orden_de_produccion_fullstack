@@ -1,0 +1,145 @@
+import {
+    array,
+    boolean,
+    check,
+    maxLength,
+    maxValue,
+    minValue,
+    nonEmpty,
+    nullable,
+    number,
+    object,
+    optional,
+    picklist,
+    pipe,
+    regex,
+    string,
+    toUpperCase,
+    transform,
+    trim,
+    type InferOutput
+} from "valibot"
+import { PaginationSchema } from "."
+
+// LR makes a left and a right piece per stroke: two part numbers.
+// C makes its pieces alike, at the center: one part number
+export const DIE_KINDS = ["LR", "C"] as const
+export type DieKind = (typeof DIE_KINDS)[number]
+
+export const PART_POSITIONS = ["left", "right", "center"] as const
+
+export const DiePartNumberSchema = object({
+    id: number(),
+    code: string(),
+    name: string(),
+    position: picklist(PART_POSITIONS),
+    isActive: boolean()
+})
+
+export const DieSchema = object({
+    id: number(),
+    name: string(),
+    kind: picklist(DIE_KINDS),
+    piecesPerStroke: number(),
+    speedGpm: nullable(number()),
+    notes: nullable(string()),
+    isActive: boolean(),
+    partNumbers: array(DiePartNumberSchema)
+})
+
+export type Die = InferOutput<typeof DieSchema>
+
+export const DiesResponseSchema = object({
+    data: array(DieSchema),
+    meta: PaginationSchema
+})
+
+export const DieResponseSchema = object({
+    data: DieSchema
+})
+
+// How the plant writes the type: LR, or C and the pieces per stroke (C2, C4...)
+export function dieType(kind: DieKind, piecesPerStroke: number) {
+    return kind === "LR" ? "LR" : `C${piecesPerStroke}`
+}
+
+export function dieTypeDescription(kind: DieKind, piecesPerStroke: number) {
+    if (kind === "LR") {
+        return "IZQ + DER"
+    }
+    return `${piecesPerStroke} al centro`
+}
+
+// The type the name ends with, like TRP-TI-P42-104-C2. Undefined when it ends with neither
+export function typeFromName(name: string): { kind: DieKind; piecesPerStroke: number } | undefined {
+    const upper = name.trim().toUpperCase()
+    if (/-LR$/.test(upper)) {
+        return { kind: "LR", piecesPerStroke: 1 }
+    }
+    const center = /-C(\d{1,2})$/.exec(upper)
+    if (center && Number(center[1]) >= 1) {
+        return { kind: "C", piecesPerStroke: Number(center[1]) }
+    }
+    return undefined
+}
+
+// The fields of the die form, each with its own rules. The same limits as the server
+export const DieFieldsSchema = object({
+    name: pipe(
+        string(),
+        trim(),
+        toUpperCase(),
+        nonEmpty("Escribe el nombre."),
+        maxLength(80, "El nombre puede tener hasta 80 caracteres.")
+    ),
+    kind: pipe(
+        optional(string(), ""),
+        nonEmpty("Elige el tipo."),
+        check((value) => (DIE_KINDS as readonly string[]).includes(value), "Elige el tipo."),
+        transform((value) => value as DieKind)
+    ),
+    piecesPerStroke: pipe(
+        string(),
+        trim(),
+        nonEmpty("Escribe las piezas por golpe."),
+        regex(/^\d+$/, "Las piezas por golpe deben ser un número entero."),
+        transform(Number),
+        minValue(1, "Las piezas por golpe deben ser al menos 1."),
+        maxValue(99, "Las piezas por golpe pueden ser hasta 99.")
+    ),
+    speedGpm: pipe(
+        optional(string(), ""),
+        trim(),
+        check(
+            (value) => value === "" || /^\d+$/.test(value),
+            "La velocidad debe ser un número entero."
+        ),
+        transform((value) => (value === "" ? null : Number(value))),
+        check(
+            (value) => value === null || (value >= 1 && value <= 2000),
+            "La velocidad debe ser de 1 a 2000 golpes por minuto."
+        )
+    ),
+    notes: pipe(
+        optional(string(), ""),
+        trim(),
+        maxLength(255, "Las notas pueden tener hasta 255 caracteres.")
+    ),
+    isActive: optional(string())
+})
+
+// What the die form sends. An unchecked checkbox is not sent at all
+export const DieFormSchema = pipe(
+    DieFieldsSchema,
+    transform(({ name, kind, piecesPerStroke, speedGpm, notes, isActive }) => ({
+        name,
+        kind,
+        // An LR always makes 1 piece of each side
+        piecesPerStroke: kind === "LR" ? 1 : piecesPerStroke,
+        speedGpm,
+        notes: notes || null,
+        isActive: isActive === "on"
+    }))
+)
+
+export type DieInput = InferOutput<typeof DieFormSchema>

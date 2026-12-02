@@ -1,0 +1,301 @@
+import { useState } from "react"
+import { Form, Link, useNavigation } from "react-router"
+import { useFieldErrors } from "../hooks/useFieldErrors"
+import {
+    DIE_KINDS,
+    DieFieldsSchema,
+    dieType,
+    typeFromName,
+    type Die,
+    type DieKind
+} from "../types/die"
+import FieldError from "./FieldError"
+import { invalidField } from "./fieldStyles"
+
+export type DieFormErrors = {
+    name?: string[]
+    kind?: string[]
+    piecesPerStroke?: string[]
+    speedGpm?: string[]
+    notes?: string[]
+}
+
+type DieFormProps = {
+    die?: Die
+    errors?: DieFormErrors
+    submitLabel: string
+    cancelTo?: string
+}
+
+const fieldClass = `rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
+
+const kindLabels: Record<DieKind, string> = {
+    LR: "LR · izquierda y derecha",
+    C: "C · al centro"
+}
+
+// What one stroke makes, in words. Undefined while the pieces per stroke are not a valid number
+function strokeText(kind: DieKind, pieces: number) {
+    if (kind === "LR") {
+        return "Cada golpe saca 1 IZQ y 1 DER: dos números de parte."
+    }
+    if (!Number.isInteger(pieces) || pieces < 1 || pieces > 99) {
+        return undefined
+    }
+    return pieces === 1
+        ? "Cada golpe saca 1 pieza: un solo número de parte."
+        : `Cada golpe saca ${pieces} piezas iguales: un solo número de parte.`
+}
+
+export default function DieForm({
+    die,
+    errors: actionErrors,
+    submitLabel,
+    cancelTo
+}: DieFormProps) {
+    const navigation = useNavigation()
+    const isSubmitting = navigation.state === "submitting"
+    const { errors, onChange, onBlur, clearError } = useFieldErrors(
+        DieFieldsSchema.entries,
+        actionErrors
+    )
+
+    // The positions of its part numbers depend on the kind, so it stays as it is
+    const kindLocked = (die?.partNumbers.length ?? 0) > 0
+
+    const [kind, setKind] = useState<DieKind | "">(die?.kind ?? "")
+    const [pieces, setPieces] = useState(die ? String(die.piecesPerStroke) : "")
+    // A new die takes its type from the end of the name, until the user picks one by hand.
+    // An existing die keeps its own
+    const [typeChosen, setTypeChosen] = useState(Boolean(die))
+
+    function followName(name: string) {
+        if (typeChosen) {
+            return
+        }
+        const fromName = typeFromName(name)
+        if (fromName) {
+            setKind(fromName.kind)
+            setPieces(String(fromName.piecesPerStroke))
+            clearError("kind")
+            clearError("piecesPerStroke")
+        }
+    }
+
+    const stroke = kind ? strokeText(kind, kind === "LR" ? 1 : Number(pieces)) : undefined
+
+    return (
+        <Form
+            method="post"
+            noValidate
+            onChange={onChange}
+            onBlur={onBlur}
+            className="flex flex-col gap-4"
+        >
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="name" className="text-sm font-semibold">
+                    Nombre{" "}
+                    <span aria-hidden="true" className="text-required">
+                        *
+                    </span>
+                </label>
+                <input
+                    id="name"
+                    name="name"
+                    defaultValue={die?.name}
+                    placeholder="Ej. TRP-TI-P42-104-C2"
+                    autoComplete="off"
+                    aria-required="true"
+                    aria-invalid={Boolean(errors?.name)}
+                    aria-describedby="name-help name-error"
+                    onChange={(event) => followName(event.currentTarget.value)}
+                    className={`h-11 font-mono ${fieldClass}`}
+                />
+                <FieldError
+                    id="name-error"
+                    messages={errors?.name}
+                    help="El que ya usa la planta. Único, se guarda en mayúsculas."
+                    helpId="name-help"
+                />
+            </div>
+
+            <fieldset className="flex flex-col gap-3" aria-describedby="kind-help kind-error">
+                <legend className="mb-1.5 text-sm font-semibold">
+                    Tipo{" "}
+                    <span aria-hidden="true" className="text-required">
+                        *
+                    </span>
+                </legend>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2">
+                    {DIE_KINDS.map((option) => (
+                        <label
+                            key={option}
+                            className={`flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-center text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                errors?.kind ? "border-error" : "border-line-strong"
+                            } ${kindLocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                        >
+                            <input
+                                type="radio"
+                                name="kind"
+                                value={option}
+                                checked={kind === option}
+                                disabled={kindLocked}
+                                onChange={() => {
+                                    setKind(option)
+                                    setTypeChosen(true)
+                                }}
+                                className="size-4 accent-accent"
+                            />
+                            {kindLabels[option]}
+                        </label>
+                    ))}
+                </div>
+                {/* A disabled radio is not sent: the locked kind goes in a hidden field */}
+                {kindLocked && <input type="hidden" name="kind" value={kind} />}
+
+                <div className="flex flex-col gap-1.5">
+                    <label htmlFor="piecesPerStroke" className="text-sm font-semibold">
+                        Piezas por golpe{" "}
+                        <span aria-hidden="true" className="text-required">
+                            *
+                        </span>
+                    </label>
+                    {kind === "LR" ? (
+                        <>
+                            <input
+                                id="piecesPerStroke"
+                                value="1"
+                                disabled
+                                aria-describedby="pieces-help"
+                                className={`h-11 bg-page text-ink-soft ${fieldClass}`}
+                            />
+                            <input type="hidden" name="piecesPerStroke" value="1" />
+                            <p id="pieces-help" className="text-xs text-ink-soft">
+                                Un LR saca 1 de cada lado.
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <input
+                                id="piecesPerStroke"
+                                name="piecesPerStroke"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                value={pieces}
+                                onChange={(event) => {
+                                    setPieces(event.currentTarget.value)
+                                    setTypeChosen(true)
+                                }}
+                                aria-required="true"
+                                aria-invalid={Boolean(errors?.piecesPerStroke)}
+                                aria-describedby="pieces-error"
+                                className={`h-11 ${fieldClass}`}
+                            />
+                            <FieldError id="pieces-error" messages={errors?.piecesPerStroke} />
+                        </>
+                    )}
+                </div>
+
+                {kind && stroke && (
+                    <div className="flex items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2.5">
+                        <span className="rounded border border-stock-line bg-white px-1.5 py-1 text-[11px] font-bold text-accent">
+                            {dieType(kind, kind === "LR" ? 1 : Number(pieces))}
+                        </span>
+                        <span className="text-sm">{stroke}</span>
+                    </div>
+                )}
+
+                <FieldError
+                    id="kind-error"
+                    messages={errors?.kind}
+                    help={
+                        kindLocked
+                            ? "El tipo ya no se puede cambiar: el troquel tiene números de parte."
+                            : "Se elige solo con el final del nombre (LR, C1, C2, C4…); se puede corregir."
+                    }
+                    helpId="kind-help"
+                />
+            </fieldset>
+
+            <div className="flex flex-col gap-1 rounded-lg border border-dashed border-line-strong px-3 py-2.5">
+                <span className="text-sm font-semibold text-ink-soft">
+                    Prensas donde puede correr · después
+                </span>
+                <span className="text-xs text-ink-soft">
+                    Se agregan cuando exista el catálogo de prensas.
+                </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="speedGpm" className="text-sm font-semibold">
+                    Velocidad (golpes por minuto)
+                </label>
+                <input
+                    id="speedGpm"
+                    name="speedGpm"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    defaultValue={die?.speedGpm ?? ""}
+                    aria-invalid={Boolean(errors?.speedGpm)}
+                    aria-describedby="speed-help speed-error"
+                    className={`h-11 ${fieldClass}`}
+                />
+                <FieldError
+                    id="speed-error"
+                    messages={errors?.speedGpm}
+                    help="Opcional. Hoy casi no se registra en la orden."
+                    helpId="speed-help"
+                />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="notes" className="text-sm font-semibold">
+                    Notas
+                </label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    rows={2}
+                    defaultValue={die?.notes ?? ""}
+                    aria-invalid={Boolean(errors?.notes)}
+                    aria-describedby="notes-help notes-error"
+                    className={`resize-y py-2.5 ${fieldClass}`}
+                />
+                <FieldError
+                    id="notes-error"
+                    messages={errors?.notes}
+                    help="Opcional"
+                    helpId="notes-help"
+                />
+            </div>
+
+            <label className="flex items-center gap-2.5 text-sm">
+                <input
+                    type="checkbox"
+                    name="isActive"
+                    defaultChecked={die?.isActive ?? true}
+                    className="size-4.5 accent-accent"
+                />
+                Activo
+            </label>
+
+            <div className="flex justify-end gap-2.5">
+                {cancelTo && (
+                    <Link
+                        to={cancelTo}
+                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    >
+                        Cancelar
+                    </Link>
+                )}
+                <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    {isSubmitting ? "Guardando..." : submitLabel}
+                </button>
+            </div>
+        </Form>
+    )
+}
