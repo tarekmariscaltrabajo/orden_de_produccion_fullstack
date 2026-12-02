@@ -105,23 +105,24 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 ### Pantallas
 
-| Ruta                                     | Pantalla                                              |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `/`                                      | Inicio                                                |
-| `/catalogos`                             | Lleva a `/catalogos/materiales`                       |
-| `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo               |
-| `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo        |
-| `/catalogos/numeros-de-parte`            | Lista de números de parte y alta de uno nuevo         |
-| `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo |
-| `/catalogos/troqueles`                   | Lista de troqueles y alta de uno nuevo                |
-| `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo         |
-| `/catalogos/prensas`                     | Prensas en cartas, con el alta en el panel de al lado |
-| `/catalogos/prensas/:id/editar`          | La misma pantalla, con la prensa abierta en el panel  |
-| `/aceros`                                | Lleva a `/aceros/rollos`                              |
-| `/aceros/rollos`                         | Lista de rollos con sus filtros                       |
-| `/aceros/rollos/nuevo`                   | Registrar un rollo                                    |
-| `/aceros/rollos/:id`                     | Detalle del rollo, darlo de baja o reactivarlo        |
-| `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                     |
+| Ruta                                     | Pantalla                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `/`                                      | Inicio                                                                     |
+| `/catalogos`                             | Lleva a `/catalogos/materiales`                                            |
+| `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo                                    |
+| `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo                             |
+| `/catalogos/numeros-de-parte`            | Lista de números de parte y alta de uno nuevo                              |
+| `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo                      |
+| `/catalogos/troqueles`                   | Lista de troqueles y alta de uno nuevo                                     |
+| `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo                              |
+| `/catalogos/prensas`                     | Prensas en cartas                                                          |
+| `/catalogos/prensas/nueva`               | Las mismas cartas, con el modal de nueva prensa                            |
+| `/catalogos/prensas/:id/editar`          | Las mismas cartas, con el modal para editar una prensa y ver sus troqueles |
+| `/aceros`                                | Lleva a `/aceros/rollos`                                                   |
+| `/aceros/rollos`                         | Lista de rollos con sus filtros                                            |
+| `/aceros/rollos/nuevo`                   | Registrar un rollo                                                         |
+| `/aceros/rollos/:id`                     | Detalle del rollo, darlo de baja o reactivarlo                             |
+| `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                                          |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
@@ -278,7 +279,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [x] **API de rollos de acero**, con pruebas y Swagger.
 - [x] **Pantallas de las prensas de cada troquel:** casillas en el formulario del troquel, una columna Prensas en la lista de troqueles, y en cada carta de prensa cuántos troqueles corren ahí y cuáles.
 - [x] **Ligar troqueles y prensas en la API:** `pressIds` al crear o editar un troquel, y `dieCount` y los troqueles de cada prensa.
-- [x] **Catálogo de prensas:** API con pruebas y Swagger, y la pantalla en cartas con el panel de alta y edición.
+- [x] **Catálogo de prensas:** API con pruebas y Swagger, y la pantalla en cartas, con el alta y la edición en un modal.
 - [x] **Elegir el troquel y la posición en el formulario de números de parte:** solo aparecen los troqueles con un lugar libre; un C sale al centro y en un LR se elige IZQ o DER. La lista muestra el troquel de cada uno y busca también por su nombre.
 - [x] **Pantallas del catálogo de troqueles:** lista, alta y edición. La búsqueda también encuentra un troquel por el código de sus números de parte, y el tipo se elige solo con el final del nombre.
 - [x] **Ligar cada número de parte a su troquel** y a su posición, en la API.
