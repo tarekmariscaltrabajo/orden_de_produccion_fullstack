@@ -1,0 +1,140 @@
+paths:
+    /api/presses:
+        get:
+            summary: List every press in number order
+            description: Only active presses, unless includeInactive is true. No pages and no search, since the number only goes from 1 to 99.
+            tags:
+                - Presses
+            parameters:
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
+            responses:
+                200:
+                    description: The presses
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Press"
+                400:
+                    description: Invalid includeInactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Create a press
+            tags:
+                - Presses
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PressInput"
+            responses:
+                201:
+                    description: The created press
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Press"
+                400:
+                    description: Invalid data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The number already exists
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/presses/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a press by id
+            description: Also returns inactive presses.
+            tags:
+                - Presses
+            responses:
+                200:
+                    description: The press
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Press"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Press not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Replace the number, notes and status of a press
+            description: Presses are never deleted. To retire one, send isActive false.
+            tags:
+                - Presses
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/PressUpdate"
+            responses:
+                200:
+                    description: The updated press
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Press"
+                400:
+                    description: Invalid id or data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Press not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The number belongs to another press
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"

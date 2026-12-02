@@ -560,6 +560,71 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        Press:
+            type: object
+            description: A press. The plant names it by number, and the lot of an order carries it with 2 digits
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                number:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    example: 4
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    example: null
+                isActive:
+                    type: boolean
+                    example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        PressInput:
+            type: object
+            required:
+                - number
+            properties:
+                number:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    description: Unique
+                    example: 4
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    default: true
+        PressUpdate:
+            type: object
+            required:
+                - number
+                - isActive
+            properties:
+                number:
+                    type: integer
+                    minimum: 1
+                    maximum: 99
+                    description: Unique
+                    example: 4
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    example: true
         Error:
             type: object
             properties:
