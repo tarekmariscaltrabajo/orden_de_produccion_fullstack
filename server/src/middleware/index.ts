@@ -5,6 +5,7 @@ import Material from "../models/Material.model"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
+import Press from "../models/Press.model"
 import { dieInclude, partNumbersInclude } from "../models/includes"
 
 export const handleInputErrors: RequestHandler = (req, res, next) => {
@@ -27,6 +28,7 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     steel_coils_folio_key: { msg: "Folio already exists", path: "folio" },
     part_numbers_code_key: { msg: "Code already exists", path: "code" },
     dies_name_key: { msg: "Name already exists", path: "name" },
+    presses_number_key: { msg: "Number already exists", path: "number" },
     part_numbers_dieId_position_key: {
         msg: "The die already has a part number in that position",
         path: "position"
@@ -84,5 +86,14 @@ export const validateDieExists: RequestHandler<{ id: string }> = async (req, res
         return res.status(404).json({ errors: [{ msg: "Die not found" }] })
     }
     req.die = die
+    next()
+}
+
+export const validatePressExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const press = await Press.findByPk(req.params.id)
+    if (!press) {
+        return res.status(404).json({ errors: [{ msg: "Press not found" }] })
+    }
+    req.press = press
     next()
 }
