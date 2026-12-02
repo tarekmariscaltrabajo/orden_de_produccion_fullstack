@@ -1,5 +1,6 @@
 import { createBrowserRouter, redirect } from "react-router"
 import Layout from "./layouts/Layout"
+import CatalogLayout from "./layouts/CatalogLayout"
 import Home from "./views/Home"
 import NotFound from "./views/NotFound"
 import Materials from "./views/Materials"
@@ -64,13 +65,35 @@ export const router = createBrowserRouter([
                 handle: { screen: "Editar rollo" } satisfies ScreenHandle
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
+            // The catalog lists share their title and tabs, which stay put between them
             {
-                path: "catalogos/materiales",
-                element: <Materials />,
-                loader: materialsLoader,
-                action: newMaterialAction,
-                errorElement: <RouteError />,
-                handle: { screen: "Catálogos" } satisfies ScreenHandle
+                element: <CatalogLayout />,
+                children: [
+                    {
+                        path: "catalogos/materiales",
+                        element: <Materials />,
+                        loader: materialsLoader,
+                        action: newMaterialAction,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Catálogos" } satisfies ScreenHandle
+                    },
+                    {
+                        path: "catalogos/numeros-de-parte",
+                        element: <PartNumbers />,
+                        loader: partNumbersLoader,
+                        action: newPartNumberAction,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Catálogos" } satisfies ScreenHandle
+                    },
+                    {
+                        path: "catalogos/troqueles",
+                        element: <Dies />,
+                        loader: diesLoader,
+                        action: newDieAction,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Catálogos" } satisfies ScreenHandle
+                    }
+                ]
             },
             {
                 path: "catalogos/materiales/:id/editar",
@@ -81,28 +104,12 @@ export const router = createBrowserRouter([
                 handle: { screen: "Editar material" } satisfies ScreenHandle
             },
             {
-                path: "catalogos/numeros-de-parte",
-                element: <PartNumbers />,
-                loader: partNumbersLoader,
-                action: newPartNumberAction,
-                errorElement: <RouteError />,
-                handle: { screen: "Catálogos" } satisfies ScreenHandle
-            },
-            {
                 path: "catalogos/numeros-de-parte/:id/editar",
                 element: <EditPartNumber />,
                 loader: editPartNumberLoader,
                 action: editPartNumberAction,
                 errorElement: <RouteError />,
                 handle: { screen: "Editar número de parte" } satisfies ScreenHandle
-            },
-            {
-                path: "catalogos/troqueles",
-                element: <Dies />,
-                loader: diesLoader,
-                action: newDieAction,
-                errorElement: <RouteError />,
-                handle: { screen: "Catálogos" } satisfies ScreenHandle
             },
             {
                 path: "catalogos/troqueles/:id/editar",

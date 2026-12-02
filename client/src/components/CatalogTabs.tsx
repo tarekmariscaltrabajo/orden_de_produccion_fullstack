@@ -1,18 +1,5 @@
 import { NavLink } from "react-router"
-
-type Tab = {
-    label: string
-    to?: string
-}
-
-// The catalogs without a route are not built yet
-const tabs: Tab[] = [
-    { label: "Materiales", to: "/catalogos/materiales" },
-    { label: "Números de parte", to: "/catalogos/numeros-de-parte" },
-    { label: "Troqueles", to: "/catalogos/troqueles" },
-    { label: "Prensas" },
-    { label: "Turnos" }
-]
+import { catalogTabs as tabs } from "../utils/catalogTabs"
 
 export default function CatalogTabs() {
     return (
