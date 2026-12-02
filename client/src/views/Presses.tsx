@@ -1,26 +1,13 @@
-import { PlusIcon } from "@heroicons/react/24/outline"
-import {
-    Form,
-    Link,
-    Outlet,
-    useLoaderData,
-    useLocation,
-    useMatch,
-    useNavigation,
-    useSubmit
-} from "react-router"
+import { PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
+import { Form, Link, Outlet, useLoaderData, useSubmit } from "react-router"
 import type { pressesLoader } from "../loaders/pressLoaders"
 import type { PressListItem } from "../types/press"
 
-export type PressPanelContext = {
-    // Where the panels go back to: the cards, with the same filter
+export type PressDialogContext = {
+    // Where the modals go back to: the cards, with the same filter
     backTo: string
     suggestedNumber: number
 }
-
-// min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
-const cardClass =
-    "flex min-h-28 min-w-0 flex-col gap-1.5 rounded-xl border px-4 py-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 
 // How many active dies run on a press, in words
 function dieCountText(count: number) {
@@ -28,85 +15,74 @@ function dieCountText(count: number) {
     return `${count} ${count === 1 ? "troquel" : "troqueles"}`
 }
 
-type PressCardProps = { press: PressListItem; isSelected: boolean; to: string }
-
-function PressCard({ press, isSelected, to }: PressCardProps) {
-    const dies = dieCountText(press.dieCount)
+// The card only shows the press: its pencil opens it to edit.
+// min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
+function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) {
     return (
-        <Link
-            to={to}
-            aria-current={isSelected ? "true" : undefined}
-            aria-label={`Prensa ${press.number}, ${dies.toLowerCase()}${press.isActive ? "" : ", inactiva"}`}
-            className={`${cardClass} ${
-                isSelected
-                    ? "border-accent bg-accent-soft ring-1 ring-accent"
-                    : "border-line bg-white hover:border-line-strong"
-            } ${press.isActive ? "" : "opacity-60"}`}
+        <article
+            aria-label={`Prensa ${press.number}`}
+            className="relative flex min-h-38 min-w-0 flex-col gap-2 rounded-xl border border-line bg-white px-4.5 py-4"
         >
-            <span
-                className={`text-xs font-semibold ${isSelected ? "text-accent" : "text-ink-soft"}`}
+            <div
+                className={`flex min-w-0 flex-1 flex-col gap-2 ${press.isActive ? "" : "opacity-60"}`}
             >
-                Prensa
-            </span>
-            <span className={`text-4xl leading-none font-bold ${isSelected ? "text-accent" : ""}`}>
-                {press.number}
-            </span>
-            <span
-                className={`text-[13px] ${press.dieCount === 0 ? "text-warning-text" : "text-ink"}`}
+                <span className="text-xs font-semibold text-ink-soft">Prensa</span>
+                <span className="text-[40px] leading-none font-bold">{press.number}</span>
+                <span
+                    className={`text-[13px] ${press.dieCount === 0 ? "text-warning-text" : "text-ink"}`}
+                >
+                    {dieCountText(press.dieCount)}
+                </span>
+                {press.notes && (
+                    <span title={press.notes} className="mt-auto truncate text-xs text-ink-soft">
+                        {press.notes}
+                    </span>
+                )}
+                {!press.isActive && (
+                    <span className="mt-auto self-start rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning-text">
+                        Inactiva
+                    </span>
+                )}
+            </div>
+            <Link
+                to={editTo}
+                aria-label={`Editar prensa ${press.number}`}
+                title="Editar"
+                className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
             >
-                {dies}
-            </span>
-            {press.notes && (
-                <span title={press.notes} className="truncate text-xs text-ink-soft">
-                    {press.notes}
-                </span>
-            )}
-            {!press.isActive && (
-                <span className="mt-auto self-start rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning-text">
-                    Inactiva
-                </span>
-            )}
-        </Link>
+                <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
+            </Link>
+        </article>
     )
 }
 
-// The presses are few, so they go in cards. A card opens its press in the panel on the
-// right; with none open, the panel holds the form for a new press
+// The presses are few, so they go in cards across the whole width. A new press and the
+// editing of one open in a modal over the cards
 export default function Presses() {
     const { presses, includeInactive } = useLoaderData<typeof pressesLoader>()
-    const location = useLocation()
-    const navigation = useNavigation()
     const submit = useSubmit()
-    const editing = useMatch("/catalogos/prensas/:id/editar")
-    const selectedId = editing ? Number(editing.params.id) : undefined
 
     const search = includeInactive ? "?inactivos=1" : ""
     const backTo = `/catalogos/prensas${search}`
     const lastNumber = Math.max(0, ...presses.map((press) => press.number))
-    const context: PressPanelContext = {
+    const context: PressDialogContext = {
         backTo,
         suggestedNumber: Math.min(lastNumber + 1, 99)
     }
-
-    // Opening another press dims only the panel, which is what changes
-    const isOpeningPanel =
-        navigation.state === "loading" &&
-        navigation.location.pathname.startsWith("/catalogos/prensas") &&
-        navigation.location.pathname !== location.pathname
 
     const activeCount = presses.filter((press) => press.isActive).length
     const countText = `${activeCount} ${activeCount === 1 ? "prensa activa" : "prensas activas"}`
 
     return (
-        <div className="flex flex-wrap items-start gap-5">
-            <section className="flex min-w-0 flex-[999_1_420px] flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-lg font-bold">Prensas</h2>
-                        <p role="status" className="text-sm text-ink-soft">
-                            {countText} · dónde puede correr cada troquel
-                        </p>
-                    </div>
+        <section className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 className="text-lg font-bold">Prensas</h2>
+                    <p role="status" className="text-sm text-ink-soft">
+                        {countText} · dónde puede correr cada troquel
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-4">
                     <Form method="get">
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -122,49 +98,38 @@ export default function Presses() {
                             Mostrar inactivas
                         </label>
                     </Form>
+                    <Link
+                        to={`/catalogos/prensas/nueva${search}`}
+                        className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
+                    >
+                        <PlusIcon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
+                        Nueva prensa
+                    </Link>
                 </div>
+            </div>
 
-                {presses.length === 0 && (
-                    <p className="rounded-lg border border-line bg-white p-5 text-sm text-ink-soft">
-                        Todavía no hay prensas registradas.
-                    </p>
-                )}
-
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
+            {presses.length === 0 ? (
+                <p className="rounded-lg border border-line bg-white p-5 text-sm text-ink-soft">
+                    Todavía no hay prensas registradas.
+                </p>
+            ) : (
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
                     {presses.map((press) => (
                         <li key={press.id} className="grid min-w-0">
                             <PressCard
                                 press={press}
-                                isSelected={press.id === selectedId}
-                                to={`/catalogos/prensas/${press.id}/editar${search}`}
+                                editTo={`/catalogos/prensas/${press.id}/editar${search}`}
                             />
                         </li>
                     ))}
-                    <li className="grid min-w-0">
-                        <Link
-                            to={backTo}
-                            aria-current={selectedId === undefined ? "true" : undefined}
-                            className={`${cardClass} items-center justify-center border-dashed text-sm font-semibold text-accent ${
-                                selectedId === undefined
-                                    ? "border-accent bg-accent-soft"
-                                    : "border-line-strong hover:bg-white"
-                            }`}
-                        >
-                            <PlusIcon className="size-5.5" strokeWidth={2} aria-hidden="true" />
-                            Nueva prensa
-                        </Link>
-                    </li>
                 </ul>
-            </section>
+            )}
 
-            <aside
-                aria-busy={isOpeningPanel}
-                className={`flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-xl border border-line bg-white p-5 transition-opacity ${
-                    isOpeningPanel ? "opacity-50" : ""
-                }`}
-            >
-                <Outlet context={context} />
-            </aside>
-        </div>
+            <p className="rounded-lg border border-line bg-white px-3 py-2.5 text-xs text-ink-soft">
+                Una prensa sin troqueles no se podrá elegir al crear una orden.
+            </p>
+
+            <Outlet context={context} />
+        </section>
     )
 }

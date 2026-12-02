@@ -3,8 +3,8 @@ import CatalogTabs from "../components/CatalogTabs"
 import { catalogTabOf } from "../utils/catalogTabs"
 
 // The title and the tabs stay put while the user moves between catalogs:
-// only the catalog below them dims while the next one loads. Inside one catalog,
-// like opening a press, that catalog dims what changes itself
+// only the catalog below them dims while the next one loads. Opening a modal of the
+// same catalog, like a press, does not dim it
 export default function CatalogLayout() {
     const navigation = useNavigation()
     const location = useLocation()

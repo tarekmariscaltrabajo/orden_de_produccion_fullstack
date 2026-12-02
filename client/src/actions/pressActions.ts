@@ -12,6 +12,11 @@ function duplicateNumberErrors(error: unknown): { errors: PressFormErrors } {
     throw error
 }
 
+// Saved, the modal closes: back to the cards, keeping whether the inactive presses show
+function backToCards(request: Request) {
+    return redirect(`/catalogos/prensas${new URL(request.url).search}`)
+}
+
 async function readPressForm(request: Request) {
     const formData = Object.fromEntries(await request.formData())
     return safeParse(PressFormSchema, formData)
@@ -24,14 +29,13 @@ export async function newPressAction({ request }: ActionFunctionArgs) {
     }
 
     try {
-        const created = await createPress(result.output)
-        return { created }
+        await createPress(result.output)
     } catch (error) {
         return duplicateNumberErrors(error)
     }
+    return backToCards(request)
 }
 
-// Back to the cards once saved, keeping whether the inactive presses show
 export async function editPressAction({ request, params }: ActionFunctionArgs) {
     const result = await readPressForm(request)
     if (!result.success) {
@@ -43,5 +47,5 @@ export async function editPressAction({ request, params }: ActionFunctionArgs) {
     } catch (error) {
         return duplicateNumberErrors(error)
     }
-    return redirect(`/catalogos/prensas${new URL(request.url).search}`)
+    return backToCards(request)
 }
