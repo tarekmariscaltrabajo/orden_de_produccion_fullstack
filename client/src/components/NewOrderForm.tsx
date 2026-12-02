@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useFetcher, useNavigation } from "react-router"
 import type { OrderFormErrors } from "../actions/orderActions"
 import { useFieldErrors } from "../hooks/useFieldErrors"
@@ -10,6 +9,7 @@ import { NewOrderFormSchema, SHIFTS, type Shift } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { plantToday, SHIFT_1_END, SHIFT_1_START, suggestedShift } from "../utils/shift"
 import CoilCard from "./CoilCard"
+import CoilFolioField from "./CoilFolioField"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 import OrderPlanPanel from "./OrderPlanPanel"
@@ -61,6 +61,8 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
     const [dieId, setDieId] = useState("")
     const [pressId, setPressId] = useState("")
     const [folio, setFolio] = useState("")
+    // While the list of coils is open the user is still choosing: the card waits
+    const [isChoosing, setIsChoosing] = useState(false)
 
     const die = dies.find((option) => String(option.id) === dieId)
     const presses = activePresses(die)
@@ -130,7 +132,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                 onBlur={onBlur}
                 className="flex min-w-0 flex-[999_1_520px] flex-col gap-5"
             >
-                <fieldset className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                <fieldset className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
                     <legend className="contents">
                         <span className="flex flex-col">
                             <span className="text-lg font-bold">Orden</span>
@@ -205,7 +207,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                     </div>
                 </fieldset>
 
-                <fieldset className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                <fieldset className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
                     <legend className="contents">
                         <span className="flex flex-col">
                             <span className="text-lg font-bold">Troquel y prensa</span>
@@ -308,7 +310,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                     </div>
                 </fieldset>
 
-                <fieldset className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                <fieldset className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
                     <legend className="contents">
                         <span className="flex flex-col">
                             <span className="text-lg font-bold">Rollo</span>
@@ -322,34 +324,26 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                             Folio del rollo
                             <Required />
                         </label>
-                        <div className="relative max-w-65">
-                            <MagnifyingGlassIcon
-                                className="pointer-events-none absolute top-3 left-3 size-5 text-ink-soft"
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
-                            <input
-                                id="coilFolio"
-                                name="coilFolio"
-                                inputMode="numeric"
-                                autoComplete="off"
-                                value={folio}
-                                onChange={(event) => setFolio(event.target.value)}
-                                aria-required="true"
-                                aria-invalid={Boolean(coilError)}
-                                aria-describedby="coilFolio-help coilFolio-error coil-card"
-                                className={`${inputClass} pl-10 font-mono text-[15px] font-semibold`}
-                            />
-                        </div>
+                        <CoilFolioField
+                            value={folio}
+                            onChange={(value) => {
+                                setFolio(value)
+                                clearError("coilFolio")
+                            }}
+                            dieId={dieId}
+                            invalid={Boolean(coilError)}
+                            describedBy="coilFolio-help coilFolio-error coil-card"
+                            onListToggle={setIsChoosing}
+                        />
                         <FieldError
                             id="coilFolio-error"
                             messages={errors.coilFolio}
-                            help="El de la etiqueta del rollo que se va a montar."
+                            help="El de la etiqueta del rollo que se va a montar, o parte de su material para buscarlo."
                             helpId="coilFolio-help"
                         />
                     </div>
                     <div id="coil-card" aria-live="polite">
-                        {coilResult && <CoilCard result={coilResult} />}
+                        {coilResult && !isChoosing && <CoilCard result={coilResult} />}
                     </div>
                 </fieldset>
             </Form>

@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios"
 import type { LoaderFunctionArgs } from "react-router"
 import { getAllActiveDies } from "../services/DieService"
-import { getCoilForOrder, previewOrder } from "../services/OrderService"
+import { getCoilForOrder, getCoilOptions, previewOrder } from "../services/OrderService"
 import type { Die } from "../types/die"
 import { CoilProblemSchema, type Shift } from "../types/order"
 import { is } from "valibot"
@@ -25,6 +25,18 @@ export async function newOrderLoader() {
 
 const wholeNumber = (value: string | null) =>
     value && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647 ? Number(value) : undefined
+
+// The coils the folio field suggests for what is typed. Never throws: it answers a fetcher,
+// and an error would replace the whole form. A failed search just suggests nothing
+export async function coilOptionsLoader({ request }: LoaderFunctionArgs) {
+    const params = new URL(request.url).searchParams
+    const search = (params.get("search") ?? "").trim().slice(0, 50)
+    try {
+        return { search, options: await getCoilOptions(search, wholeNumber(params.get("dieId"))) }
+    } catch {
+        return { search, options: [] }
+    }
+}
 
 // What the folio typed in the form gives: the coil and whether it can be used. Never throws:
 // it answers a fetcher, and an error would replace the whole form

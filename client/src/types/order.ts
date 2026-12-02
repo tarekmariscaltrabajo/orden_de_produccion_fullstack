@@ -115,6 +115,19 @@ export type CoilForOrder = InferOutput<typeof CoilForOrderSchema>
 
 export const CoilForOrderResponseSchema = object({ data: CoilForOrderSchema })
 
+// A coil the folio field suggests: one a new order can take
+export const CoilOptionSchema = object({
+    id: number(),
+    folio: number(),
+    status: picklist(COIL_STATUSES),
+    startWeightKg: number(),
+    material: object({ id: number(), code: string() })
+})
+
+export type CoilOption = InferOutput<typeof CoilOptionSchema>
+
+export const CoilOptionsResponseSchema = object({ data: array(CoilOptionSchema) })
+
 const id = (message: string) =>
     pipe(string(), nonEmpty(message), transform(Number), integer(message), minValue(1, message))
 

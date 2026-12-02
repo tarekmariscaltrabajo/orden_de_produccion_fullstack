@@ -31,7 +31,12 @@ import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
 import LoadingPreview from "./views/LoadingPreview"
 import NewOrder from "./views/NewOrder"
-import { coilForOrderLoader, newOrderLoader, orderPreviewLoader } from "./loaders/orderLoaders"
+import {
+    coilForOrderLoader,
+    coilOptionsLoader,
+    newOrderLoader,
+    orderPreviewLoader
+} from "./loaders/orderLoaders"
 import { newOrderAction } from "./actions/orderActions"
 
 export const router = createBrowserRouter([
@@ -39,8 +44,10 @@ export const router = createBrowserRouter([
     // still, and /dev/cargando?lento with the slow notice. It sits apart from the layout because
     // the loading screen brings its own menu
     ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
-    // Data for the new order form while it is filled in: the coil a folio names, and the order
+    // Data for the new order form while it is filled in: the coils to suggest, the coil a folio
+    // names, and the order
     // as the server would save it. No screen of their own
+    { path: "ordenes/nueva/rollos", loader: coilOptionsLoader },
     { path: "ordenes/nueva/rollo", loader: coilForOrderLoader },
     { path: "ordenes/nueva/calculo", loader: orderPreviewLoader },
     {
