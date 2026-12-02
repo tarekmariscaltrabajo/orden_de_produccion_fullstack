@@ -2,6 +2,7 @@ paths:
     /api/orders:
         get:
             summary: List production orders from the newest number
+            description: Inactive orders, created by mistake, only show with status=inactive.
             tags:
                 - Orders
             parameters:
@@ -9,6 +10,7 @@ paths:
                 - $ref: "#/components/parameters/Limit"
                 - name: status
                   in: query
+                  description: Without it, every order except the inactive ones
                   schema:
                       $ref: "#/components/schemas/OrderStatus"
                 - name: search

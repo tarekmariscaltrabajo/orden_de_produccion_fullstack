@@ -16,7 +16,8 @@ export const getOrders: RequestHandler = async (req, res) => {
     const offset = (page - 1) * limit
 
     const conditions: WhereOptions<ProductionOrder>[] = []
-    if (status) conditions.push({ status })
+    // An inactive order was created by mistake: it only shows when asked for
+    conditions.push({ status: status ?? { [Op.ne]: "inactive" } })
     if (pressId) conditions.push({ pressId })
     // The plant days the orders were created on, both included
     if (dateFrom) conditions.push({ orderDate: { [Op.gte]: dateFrom } })
