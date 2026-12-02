@@ -7,7 +7,7 @@ import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import { orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder } from "./orderPlan"
-import { likeContains } from "./search"
+import { likeContains, likeStartsWith } from "./search"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
 
@@ -72,6 +72,58 @@ export const getCoilForOrder: RequestHandler<{ folio: string }> = async (req, re
             startWeightKg: usage.startWeightKg,
             strokes: usage.strokes
         }
+    })
+}
+
+// How many coils the folio field suggests at once
+const COIL_OPTIONS_LIMIT = 10
+
+// The coils the folio field suggests while it is typed: only those that can go in a new
+// order, available or partial. The search matches the start of the folio, or part of the
+// material's code. With a die, a coil that ran on another die does not show. Without a
+// search, the newest folios first
+export const getCoilOptions: RequestHandler = async (req, res) => {
+    const { search, dieId } = matchedData(req)
+
+    const conditions: WhereOptions<SteelCoil>[] = [{ status: ["available", "partial"] }]
+    // The same rule as coilForOrder: out only if an order that counts used another die.
+    // dieId is a whole number, checked by its validator
+    if (dieId) {
+        conditions.push(
+            Sequelize.literal(
+                `NOT EXISTS (SELECT 1 FROM "production_orders" AS "order" WHERE "order"."coilId" = "SteelCoil"."id" AND "order"."status" <> 'inactive' AND "order"."dieId" <> ${Number(dieId)})`
+            )
+        )
+    }
+    if (search) {
+        conditions.push({
+            [Op.or]: [
+                Sequelize.where(Sequelize.cast(Sequelize.col("SteelCoil.folio"), "TEXT"), {
+                    [Op.like]: likeStartsWith(search)
+                }),
+                Sequelize.where(Sequelize.col("material.code"), {
+                    [Op.iLike]: likeContains(search)
+                })
+            ]
+        })
+    }
+
+    const coils = await SteelCoil.findAll({
+        attributes: ["id", "folio", "status", "weightKg"],
+        where: { [Op.and]: conditions },
+        include: [{ ...materialInclude, attributes: ["id", "code"] }],
+        order: [["folio", search ? "ASC" : "DESC"]],
+        limit: COIL_OPTIONS_LIMIT
+    })
+    // The weight a new order would start with, as coilForOrder gives it
+    res.json({
+        data: coils.map((coil) => ({
+            id: coil.id,
+            folio: coil.folio,
+            status: coil.status,
+            startWeightKg: coil.weightKg,
+            material: { id: coil.material!.id, code: coil.material!.code }
+        }))
     })
 }
 

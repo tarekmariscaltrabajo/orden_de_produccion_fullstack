@@ -464,6 +464,103 @@ describe("GET /api/orders/coil/:folio", () => {
     })
 })
 
+describe("GET /api/orders/coils", () => {
+    const options = async (query = "") => {
+        const res = await request(server).get(`/api/orders/coils${query}`)
+        return res.body.data.map((coil: { folio: number }) => coil.folio)
+    }
+
+    it("suggests the coils an order can take, the newest folio first", async () => {
+        const res = await request(server).get("/api/orders/coils")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toEqual([
+            {
+                id: 2,
+                folio: 9055,
+                status: "available",
+                startWeightKg: 1000,
+                material: { id: 1, code: "AC-CMAL3004LR" }
+            },
+            {
+                id: 1,
+                folio: 9054,
+                status: "available",
+                startWeightKg: 1000,
+                material: { id: 1, code: "AC-CMAL3004LR" }
+            }
+        ])
+    })
+
+    it("matches the start of the folio, in folio order", async () => {
+        expect(await options("?search=905")).toEqual([9054, 9055])
+        expect(await options("?search=9055")).toEqual([9055])
+        expect(await options("?search=05")).toEqual([])
+    })
+
+    it("matches part of the material's code, ignoring case", async () => {
+        expect(await options("?search=cmal30")).toEqual([9054, 9055])
+    })
+
+    it("takes % and _ as themselves", async () => {
+        expect(await options("?search=%25")).toEqual([])
+        expect(await options("?search=_")).toEqual([])
+    })
+
+    it("leaves out coils in process, consumed or inactive", async () => {
+        await createOrder()
+        expect(await options()).toEqual([9055])
+
+        await SteelCoil.update({ status: "consumed" }, { where: { folio: 9055 } })
+        expect(await options()).toEqual([])
+    })
+
+    it("with a die, leaves out a coil that ran on another die", async () => {
+        await createOrder()
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
+        await SteelCoil.update({ status: "partial" }, { where: { folio: 9054 } })
+
+        expect(await options()).toEqual([9055, 9054])
+        expect(await options("?dieId=1")).toEqual([9055, 9054])
+        expect(await options("?dieId=2")).toEqual([9055])
+    })
+
+    it("does not count an inactive order as running on its die", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Error" })
+
+        expect(await options("?dieId=2")).toEqual([9055, 9054])
+    })
+
+    it("suggests 10 coils at most", async () => {
+        for (let folio = 9100; folio < 9112; folio++) {
+            await SteelCoil.create({
+                folio,
+                materialId: 1,
+                invoice: "F-1",
+                coilNumber: "R-1",
+                weightKg: 1000,
+                widthMm: 475,
+                thicknessMm: 1.75,
+                feedMm: 260,
+                grossWeightKg: grossWeight(475, 1.75, 260)
+            })
+        }
+
+        expect(await options()).toHaveLength(10)
+        expect(await options("?search=91")).toEqual([
+            9100, 9101, 9102, 9103, 9104, 9105, 9106, 9107, 9108, 9109
+        ])
+    })
+
+    it("returns 400 for a die that is not an id", async () => {
+        const res = await request(server).get("/api/orders/coils?dieId=abc")
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg: "Die must be a valid id", path: "dieId" }])
+    })
+})
+
 describe("GET /api/orders", () => {
     beforeEach(async () => {
         await createOrder()

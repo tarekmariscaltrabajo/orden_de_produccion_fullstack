@@ -3,6 +3,7 @@ import {
     createOrder,
     deactivateOrder,
     getCoilForOrder,
+    getCoilOptions,
     getOrderById,
     getOrders,
     previewOrder
@@ -12,6 +13,7 @@ import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import {
     coilForOrderValidator,
+    coilOptionsValidator,
     createOrderValidator,
     deactivateOrderValidator,
     listOrdersValidator,
@@ -21,6 +23,8 @@ import {
 const router = Router()
 
 router.get("/", paginationValidation, listOrdersValidator, handleInputErrors, getOrders)
+
+router.get("/coils", coilOptionsValidator, handleInputErrors, getCoilOptions)
 
 router.get("/coil/:folio", coilForOrderValidator, handleInputErrors, getCoilForOrder)
 
