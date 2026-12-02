@@ -64,7 +64,10 @@ export const router = createBrowserRouter([
                 loader: coilLoader,
                 action: coilStatusAction,
                 errorElement: <RouteError />,
-                handle: { screen: "el rollo" } satisfies ScreenHandle
+                handle: {
+                    screen: "el rollo",
+                    list: { to: "/aceros/rollos", label: "Rollos" }
+                } satisfies ScreenHandle
             },
             {
                 path: "aceros/rollos/:id/editar",
@@ -72,7 +75,10 @@ export const router = createBrowserRouter([
                 loader: editCoilLoader,
                 action: editCoilAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Editar rollo" } satisfies ScreenHandle
+                handle: {
+                    screen: "Editar rollo",
+                    list: { to: "/aceros/rollos", label: "Rollos" }
+                } satisfies ScreenHandle
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
             // The catalog lists share their title and tabs, which stay put between them
@@ -118,7 +124,10 @@ export const router = createBrowserRouter([
                                 loader: editPressLoader,
                                 action: editPressAction,
                                 errorElement: <RouteError />,
-                                handle: { screen: "la prensa" } satisfies ScreenHandle
+                                handle: {
+                                    screen: "la prensa",
+                                    list: { to: "/catalogos/prensas", label: "Prensas" }
+                                } satisfies ScreenHandle
                             }
                         ]
                     }
@@ -130,7 +139,10 @@ export const router = createBrowserRouter([
                 loader: editMaterialLoader,
                 action: editMaterialAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Editar material" } satisfies ScreenHandle
+                handle: {
+                    screen: "Editar material",
+                    list: { to: "/catalogos/materiales", label: "Materiales" }
+                } satisfies ScreenHandle
             },
             {
                 path: "catalogos/numeros-de-parte/:id/editar",
@@ -138,7 +150,10 @@ export const router = createBrowserRouter([
                 loader: editPartNumberLoader,
                 action: editPartNumberAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Editar número de parte" } satisfies ScreenHandle
+                handle: {
+                    screen: "Editar número de parte",
+                    list: { to: "/catalogos/numeros-de-parte", label: "Números de parte" }
+                } satisfies ScreenHandle
             },
             {
                 path: "catalogos/troqueles/:id/editar",
@@ -146,7 +161,10 @@ export const router = createBrowserRouter([
                 loader: editDieLoader,
                 action: editDieAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Editar troquel" } satisfies ScreenHandle
+                handle: {
+                    screen: "Editar troquel",
+                    list: { to: "/catalogos/troqueles", label: "Troqueles" }
+                } satisfies ScreenHandle
             },
             { path: "*", element: <NotFound /> }
         ]
