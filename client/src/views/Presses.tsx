@@ -15,43 +15,53 @@ function dieCountText(count: number) {
     return `${count} ${count === 1 ? "troquel" : "troqueles"}`
 }
 
+// The number leads, big, the way it is painted on the press, so a card is found from afar.
 // The card only shows the press: its pencil opens it to edit.
 // min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
 function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) {
+    const faded = press.isActive ? "" : "opacity-60"
     return (
         <article
             aria-label={`Prensa ${press.number}`}
-            className="relative flex min-h-38 min-w-0 flex-col gap-2 rounded-xl border border-line bg-white px-4.5 py-4"
+            className="flex h-75 min-w-0 flex-col rounded-xl border border-line bg-white px-4 pt-2 pb-3.5"
         >
-            <div
-                className={`flex min-w-0 flex-1 flex-col gap-2 ${press.isActive ? "" : "opacity-60"}`}
+            <div className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-bold tracking-widest text-ink-soft ${faded}`}>
+                    PRENSA
+                </span>
+                <Link
+                    to={editTo}
+                    aria-label={`Editar prensa ${press.number}`}
+                    title="Editar"
+                    className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                >
+                    <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
+                </Link>
+            </div>
+            <span
+                className={`text-[104px] leading-[0.95] font-bold tracking-tighter text-ink ${faded}`}
             >
-                <span className="text-xs font-semibold text-ink-soft">Prensa</span>
-                <span className="text-[40px] leading-none font-bold">{press.number}</span>
+                {press.number}
+            </span>
+            <div
+                className={`mt-auto flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 ${faded}`}
+            >
                 <span
                     className={`text-[13px] ${press.dieCount === 0 ? "text-warning-text" : "text-ink"}`}
                 >
                     {dieCountText(press.dieCount)}
                 </span>
                 {press.notes && (
-                    <span title={press.notes} className="mt-auto truncate text-xs text-ink-soft">
+                    <span title={press.notes} className="truncate text-xs text-ink-soft">
                         {press.notes}
                     </span>
                 )}
                 {!press.isActive && (
-                    <span className="mt-auto self-start rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning-text">
+                    <span className="self-start rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning-text">
                         Inactiva
                     </span>
                 )}
             </div>
-            <Link
-                to={editTo}
-                aria-label={`Editar prensa ${press.number}`}
-                title="Editar"
-                className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
-            >
-                <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
-            </Link>
         </article>
     )
 }
