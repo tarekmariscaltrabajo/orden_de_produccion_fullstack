@@ -53,6 +53,7 @@ export default function PressForm({
                     defaultValue={press?.number}
                     placeholder={suggestedNumber ? `Ej. ${suggestedNumber}` : undefined}
                     autoComplete="off"
+                    data-autofocus
                     aria-required="true"
                     aria-invalid={Boolean(errors?.number)}
                     aria-describedby="number-help number-error"

@@ -24,8 +24,8 @@ import EditDie from "./views/EditDie"
 import { diesLoader, editDieLoader } from "./loaders/dieLoaders"
 import { editDieAction, newDieAction } from "./actions/dieActions"
 import Presses from "./views/Presses"
-import NewPressPanel from "./views/NewPressPanel"
-import EditPressPanel from "./views/EditPressPanel"
+import NewPressDialog from "./views/NewPressDialog"
+import EditPressDialog from "./views/EditPressDialog"
 import { editPressLoader, pressesLoader } from "./loaders/pressLoaders"
 import { editPressAction, newPressAction } from "./actions/pressActions"
 
@@ -98,7 +98,7 @@ export const router = createBrowserRouter([
                         errorElement: <RouteError />,
                         handle: { screen: "Catálogos" } satisfies ScreenHandle
                     },
-                    // The presses open in a panel beside their cards, on the same screen
+                    // A new press and the editing of one open in a modal over the cards
                     {
                         path: "catalogos/prensas",
                         element: <Presses />,
@@ -106,10 +106,10 @@ export const router = createBrowserRouter([
                         errorElement: <RouteError />,
                         handle: { screen: "Catálogos" } satisfies ScreenHandle,
                         children: [
-                            { index: true, element: <NewPressPanel />, action: newPressAction },
+                            { path: "nueva", element: <NewPressDialog />, action: newPressAction },
                             {
                                 path: ":id/editar",
-                                element: <EditPressPanel />,
+                                element: <EditPressDialog />,
                                 loader: editPressLoader,
                                 action: editPressAction,
                                 errorElement: <RouteError />,
