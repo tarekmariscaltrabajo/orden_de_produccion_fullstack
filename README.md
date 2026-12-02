@@ -259,13 +259,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
-- [ ] **Elegir el troquel y la posición en el formulario de números de parte.**
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Prensas donde puede correr cada troquel**, con el catálogo de prensas.
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Elegir el troquel y la posición en el formulario de números de parte:** solo aparecen los troqueles con un lugar libre; un C sale al centro y en un LR se elige IZQ o DER. La lista muestra el troquel de cada uno y busca también por su nombre.
 - [x] **Pantallas del catálogo de troqueles:** lista, alta y edición. La búsqueda también encuentra un troquel por el código de sus números de parte, y el tipo se elige solo con el final del nombre.
 - [x] **Ligar cada número de parte a su troquel** y a su posición, en la API.
 - [x] **API del catálogo de troqueles**, con pruebas y Swagger.
