@@ -5,6 +5,7 @@ import {
     DIE_KINDS,
     DieFieldsSchema,
     dieType,
+    isValidPieces,
     typeFromName,
     type Die,
     type DieKind
@@ -34,12 +35,12 @@ const kindLabels: Record<DieKind, string> = {
     C: "C · al centro"
 }
 
-// What one stroke makes, in words. Undefined while the pieces per stroke are not a valid number
+// What one stroke makes, in words. Undefined while the pieces per stroke are not 1, 2 or 4
 function strokeText(kind: DieKind, pieces: number) {
     if (kind === "LR") {
         return "Cada golpe saca 1 IZQ y 1 DER: dos números de parte."
     }
-    if (!Number.isInteger(pieces) || pieces < 1 || pieces > 99) {
+    if (!isValidPieces(pieces)) {
         return undefined
     }
     return pieces === 1
@@ -160,7 +161,7 @@ export default function DieForm({
                         help={
                             kindLocked
                                 ? "El tipo ya no se puede cambiar: el troquel tiene números de parte."
-                                : "Se elige solo con el final del nombre (LR, C1, C2, C4…); se puede corregir."
+                                : "Se elige solo con el final del nombre (LR, C1, C2 o C4); se puede corregir."
                         }
                         helpId="kind-help"
                     />
@@ -218,7 +219,7 @@ export default function DieForm({
                         </span>
                         <span className={`text-sm ${stroke ? "" : "text-ink-soft"}`}>
                             {stroke ??
-                                "Escribe las piezas por golpe: todas iguales, un solo número de parte."}
+                                "Escribe las piezas por golpe (1, 2 o 4): todas iguales, un solo número de parte."}
                         </span>
                     </div>
                 )}
