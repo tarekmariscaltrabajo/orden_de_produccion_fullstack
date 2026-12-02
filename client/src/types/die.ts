@@ -39,6 +39,15 @@ export const DiePartNumberSchema = object({
     isActive: boolean()
 })
 
+// A press the die can run on
+export const DiePressSchema = object({
+    id: number(),
+    number: number(),
+    isActive: boolean()
+})
+
+export type DiePress = InferOutput<typeof DiePressSchema>
+
 export const DieSchema = object({
     id: number(),
     name: string(),
@@ -47,7 +56,8 @@ export const DieSchema = object({
     speedGpm: nullable(number()),
     notes: nullable(string()),
     isActive: boolean(),
-    partNumbers: array(DiePartNumberSchema)
+    partNumbers: array(DiePartNumberSchema),
+    presses: array(DiePressSchema)
 })
 
 export type Die = InferOutput<typeof DieSchema>
@@ -131,17 +141,22 @@ export const DieFieldsSchema = object({
     isActive: optional(string())
 })
 
-// What the die form sends. An unchecked checkbox is not sent at all
+// What the die form sends. An unchecked checkbox is not sent at all. The presses come as
+// a list, one id for each checked box, and an empty list takes them all away
 export const DieFormSchema = pipe(
-    DieFieldsSchema,
-    transform(({ name, kind, piecesPerStroke, speedGpm, notes, isActive }) => ({
+    object({
+        ...DieFieldsSchema.entries,
+        pressIds: optional(array(pipe(string(), regex(/^\d+$/), transform(Number))), [])
+    }),
+    transform(({ name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds }) => ({
         name,
         kind,
         // An LR always makes 1 piece of each side
         piecesPerStroke: kind === "LR" ? 1 : piecesPerStroke,
         speedGpm,
         notes: notes || null,
-        isActive: isActive === "on"
+        isActive: isActive === "on",
+        pressIds
     }))
 )
 

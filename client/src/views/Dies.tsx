@@ -15,7 +15,7 @@ import type { diesLoader } from "../loaders/dieLoaders"
 import { dieType, dieTypeDescription } from "../types/die"
 
 export default function Dies() {
-    const { dies, includeInactive, search } = useLoaderData<typeof diesLoader>()
+    const { dies, presses, includeInactive, search } = useLoaderData<typeof diesLoader>()
     const actionData = useActionData<typeof newDieAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -127,16 +127,19 @@ export default function Dies() {
                             <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[32%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[31%] border-b border-line px-3 py-2.5 font-semibold">
                                             Nombre
                                         </th>
-                                        <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[9%] border-b border-line px-3 py-2.5 font-semibold">
                                             Tipo
                                         </th>
                                         <th className="border-b border-line px-3 py-2.5 font-semibold">
                                             Números de parte
                                         </th>
-                                        <th className="w-[13%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[15%] border-b border-line px-3 py-2.5 font-semibold">
+                                            Prensas
+                                        </th>
+                                        <th className="w-[12%] border-b border-line px-3 py-2.5 font-semibold">
                                             Estado
                                         </th>
                                         <th className="w-[8%] border-b border-line px-3 py-2.5">
@@ -162,11 +165,20 @@ export default function Dies() {
                                                 >
                                                     {die.name}
                                                 </td>
-                                                <td className="truncate px-3 py-2.5">
+                                                {/* Only the type, as the plant writes it: what it means
+                                                    shows on hover, to leave room for the presses */}
+                                                <td
+                                                    title={dieTypeDescription(
+                                                        die.kind,
+                                                        die.piecesPerStroke
+                                                    )}
+                                                    className="truncate px-3 py-2.5"
+                                                >
                                                     <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                                                         {dieType(die.kind, die.piecesPerStroke)}
-                                                    </span>{" "}
-                                                    <span className="text-[13px] text-ink-soft">
+                                                    </span>
+                                                    <span className="sr-only">
+                                                        {", "}
                                                         {dieTypeDescription(
                                                             die.kind,
                                                             die.piecesPerStroke
@@ -202,7 +214,37 @@ export default function Dies() {
                                                     </td>
                                                 ) : (
                                                     <td className="truncate px-3 py-2.5 text-[13px] text-warning-text">
-                                                        Sin número de parte todavía
+                                                        Sin número de parte
+                                                    </td>
+                                                )}
+                                                {die.presses.length > 0 ? (
+                                                    <td
+                                                        title={die.presses
+                                                            .map((press) => press.number)
+                                                            .join(", ")}
+                                                        className="truncate px-3 py-2"
+                                                    >
+                                                        {die.presses.map((press) => (
+                                                            <span
+                                                                key={press.id}
+                                                                title={
+                                                                    press.isActive
+                                                                        ? undefined
+                                                                        : "Prensa inactiva"
+                                                                }
+                                                                className={`mr-1 inline-block min-w-6 rounded-md px-1.5 py-0.5 text-center text-xs font-semibold ${
+                                                                    press.isActive
+                                                                        ? "bg-accent-soft text-accent"
+                                                                        : "bg-neutral-bg text-ink-soft line-through"
+                                                                }`}
+                                                            >
+                                                                {press.number}
+                                                            </span>
+                                                        ))}
+                                                    </td>
+                                                ) : (
+                                                    <td className="truncate px-3 py-2.5 text-[13px] text-warning-text">
+                                                        Sin prensas
                                                     </td>
                                                 )}
                                                 <td className="px-3 py-2.5">
@@ -238,7 +280,8 @@ export default function Dies() {
                 </div>
 
                 <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    Un troquel sin número de parte no se podrá elegir al crear una orden.
+                    Un troquel sin número de parte o sin prensas no se podrá elegir al crear una
+                    orden.
                 </p>
             </div>
 
@@ -254,7 +297,7 @@ export default function Dies() {
                         <span className="truncate font-mono font-semibold">{created.name}</span>
                     </p>
                 )}
-                <DieForm key={formKey} errors={errors} submitLabel="Guardar" />
+                <DieForm key={formKey} presses={presses} errors={errors} submitLabel="Guardar" />
                 <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
                     <InformationCircleIcon
                         className="size-4.5 shrink-0"
