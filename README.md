@@ -270,13 +270,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
-- [ ] **Pantallas de las prensas de cada troquel:** elegirlas en el formulario del troquel, una columna Prensas en la lista de troqueles, y en cada carta de prensa cuántos troqueles corren ahí y cuáles.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Pantallas de las prensas de cada troquel:** casillas en el formulario del troquel, una columna Prensas en la lista de troqueles, y en cada carta de prensa cuántos troqueles corren ahí y cuáles.
 - [x] **Ligar troqueles y prensas en la API:** `pressIds` al crear o editar un troquel, y `dieCount` y los troqueles de cada prensa.
 - [x] **Catálogo de prensas:** API con pruebas y Swagger, y la pantalla en cartas con el panel de alta y edición.
 - [x] **Elegir el troquel y la posición en el formulario de números de parte:** solo aparecen los troqueles con un lugar libre; un C sale al centro y en un LR se elige IZQ o DER. La lista muestra el troquel de cada uno y busca también por su nombre.
