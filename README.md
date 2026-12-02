@@ -78,14 +78,20 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `GET`   | `/api/dies/:id`             | Un troquel con sus números de parte, aunque esté inactivo                                                                                                                                   | `200` |
 | `POST`  | `/api/dies`                 | Crea un troquel con `name`, `kind` y `piecesPerStroke`, y opcionalmente `speedGpm`, `notes` e `isActive`                                                                                    | `201` |
 | `PUT`   | `/api/dies/:id`             | Cambia todos sus datos; `isActive` es obligatorio. El tipo no cambia si el troquel tiene números de parte                                                                                   | `200` |
+| `GET`   | `/api/presses`              | Todas las prensas activas por número, sin páginas, con `includeInactive`                                                                                                                    | `200` |
+| `GET`   | `/api/presses/:id`          | Una prensa, aunque esté inactiva                                                                                                                                                            | `200` |
+| `POST`  | `/api/presses`              | Crea una prensa con `number`, y opcionalmente `notes` e `isActive`                                                                                                                          | `201` |
+| `PUT`   | `/api/presses/:id`          | Cambia `number`, `notes` e `isActive`; `isActive` es obligatorio                                                                                                                            | `200` |
 
-Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
+Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
 Un número de parte es la pieza terminada (PT). No guarda cantidad: la existencia de PT se calculará con las órdenes (inventario inicial + piezas buenas de las órdenes cerradas − salidas), igual que la materia prima sale de los rollos.
 
 El nombre de un troquel termina con su tipo: `LR` saca una pieza izquierda y una derecha por golpe (dos números de parte), y `C` más un número saca esas piezas iguales al centro (un solo número de parte; `C2` saca 2). Por ahora solo se aceptan `C1`, `C2` y `C4`. La API guarda el tipo en `kind` (`LR` o `C`) y las piezas por golpe en `piecesPerStroke`: 1, 2 o 4, y en un `LR` siempre 1. `speedGpm` son los golpes por minuto, opcional.
 
 Cada número de parte sale de un solo troquel: lo dice su `dieId`, junto con `position` (`left`, `right` o `center`). Un `LR` acepta una pieza `left` y una `right`, y un `C` una sola `center`; la base no deja repetir un troquel con la misma posición (`409`). El troquel tiene que existir y estar activo, salvo que no cambie. Al editar, si no se mandan `dieId` ni `position` se queda el troquel que tenía; con los dos en `null` se le quita. Por ahora es opcional, porque los números de parte de antes no tienen troquel.
+
+Las prensas se nombran por número: hoy de la 1 a la 9. `number` es único y va del 1 al 99, porque el lote de una orden lo lleva con 2 dígitos (la prensa 4 es `04`). Por eso su lista no tiene páginas ni búsqueda: nunca pasa de 99. Por ahora solo guarda `number`, `notes` e `isActive`.
 
 Los estados de un rollo son `available`, `in_process`, `partial`, `consumed` e `inactive`. Por ahora la API solo cambia entre `available` e `inactive`: los demás los pondrán las órdenes, en la misma transacción que crea o cierra cada orden.
 
@@ -107,6 +113,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/catalogos/numeros-de-parte/:id/editar` | Editar un número de parte, y activarlo o desactivarlo |
 | `/catalogos/troqueles`                   | Lista de troqueles y alta de uno nuevo                |
 | `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo         |
+| `/catalogos/prensas`                     | Prensas en cartas, con el alta en el panel de al lado |
+| `/catalogos/prensas/:id/editar`          | La misma pantalla, con la prensa abierta en el panel  |
 | `/aceros`                                | Lleva a `/aceros/rollos`                              |
 | `/aceros/rollos`                         | Lista de rollos con sus filtros                       |
 | `/aceros/rollos/nuevo`                   | Registrar un rollo                                    |
@@ -140,10 +148,10 @@ server/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
     ├── handlers/          # Un handler por ruta
-    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte y del troquel, 404 y errores
-    ├── models/            # Material, SteelCoil, PartNumber y Die, y los include que se cruzan
-    ├── routes/            # Routers de materiales, rollos, números de parte y troqueles
-    ├── types/             # req.material, req.coil, req.partNumber y req.die para Express
+    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel y de la prensa, 404 y errores
+    ├── models/            # Material, SteelCoil, PartNumber, Die y Press, y los include que se cruzan
+    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles y prensas
+    ├── types/             # req.material, req.coil, req.partNumber, req.die y req.press para Express
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
@@ -260,11 +268,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
-- [ ] **Prensas donde puede correr cada troquel**, con el catálogo de prensas.
+- [ ] **Prensas donde puede correr cada troquel:** elegirlas en el formulario del troquel y mostrar en cada carta de prensa sus troqueles.
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
+- [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **API del catálogo de materiales**, con pruebas y Swagger.
 - [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Catálogo de prensas:** API con pruebas y Swagger, y la pantalla en cartas con el panel de alta y edición.
 - [x] **Elegir el troquel y la posición en el formulario de números de parte:** solo aparecen los troqueles con un lugar libre; un C sale al centro y en un LR se elige IZQ o DER. La lista muestra el troquel de cada uno y busca también por su nombre.
 - [x] **Pantallas del catálogo de troqueles:** lista, alta y edición. La búsqueda también encuentra un troquel por el código de sus números de parte, y el tipo se elige solo con el final del nombre.
 - [x] **Ligar cada número de parte a su troquel** y a su posición, en la API.
