@@ -253,6 +253,147 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/{id}/hours:
+        post:
+            summary: Capture a clock hour of an open order
+            description: >-
+                One line of the paper's hourly log. Each part number of the order goes once, with
+                its good pieces and scrap pieces; 0 is fine, for a stop. Any hour of the day takes
+                either shift. An order does not repeat an hour.
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/OrderHourInput"
+            responses:
+                201:
+                    description: The captured hour
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/OrderHour"
+                400:
+                    description: Invalid data, or parts that are not the order's part numbers, each once
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The order is not open, or it already has that hour
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/{id}/hours/{hourId}:
+        put:
+            summary: Correct an hour of an open order
+            description: Its hour, shift and numbers, all at once, with the same rules as capturing it.
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: hourId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/OrderHourInput"
+            responses:
+                200:
+                    description: The corrected hour
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/OrderHour"
+                400:
+                    description: Invalid data, or parts that are not the order's part numbers, each once
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found, or the hour is not that order's
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The order is not open, or it already has that hour
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        delete:
+            summary: Take out an hour of an open order
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: hourId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                204:
+                    description: The hour was taken out
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found, or the hour is not that order's
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The order is not open
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/orders/{id}/deactivate:
         patch:
             summary: Take out an open order created by mistake, with a reason

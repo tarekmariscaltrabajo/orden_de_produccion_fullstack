@@ -8,7 +8,9 @@ import {
     getOrders,
     previewOrder
 } from "../handlers/order"
-import { handleInputErrors, validateOrderExists } from "../middleware"
+import { createOrderHour, deleteOrderHour, updateOrderHour } from "../handlers/orderHour"
+import { handleInputErrors, validateOrderExists, validateOrderHourExists } from "../middleware"
+import { hourIdValidator, orderHourValidator } from "../validators/orderHour"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import {
@@ -41,6 +43,37 @@ router.patch(
     handleInputErrors,
     validateOrderExists,
     deactivateOrder
+)
+
+// The hours of an order: captured, corrected or taken out while the order is open
+router.post(
+    "/:id/hours",
+    idValidator,
+    orderHourValidator,
+    handleInputErrors,
+    validateOrderExists,
+    createOrderHour
+)
+
+router.put(
+    "/:id/hours/:hourId",
+    idValidator,
+    hourIdValidator,
+    orderHourValidator,
+    handleInputErrors,
+    validateOrderExists,
+    validateOrderHourExists,
+    updateOrderHour
+)
+
+router.delete(
+    "/:id/hours/:hourId",
+    idValidator,
+    hourIdValidator,
+    handleInputErrors,
+    validateOrderExists,
+    validateOrderHourExists,
+    deleteOrderHour
 )
 
 export default router
