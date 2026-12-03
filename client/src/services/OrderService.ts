@@ -9,6 +9,7 @@ import {
     type OrderStatus,
     type NewOrderInput,
     type OrderHourInput,
+    type CloseOrderInput,
     type OrderPlanInput
 } from "../types/order"
 import { api } from "./api"
@@ -45,6 +46,11 @@ export async function getOrderById(id: number) {
 // Only an open order can be taken out: its coil goes back to how it was
 export async function deactivateOrder(id: number, reason: string) {
     await api.patch(`/api/orders/${id}/deactivate`, { reason })
+}
+
+// Closes an open order with at least one hour. It cannot be reopened
+export async function closeOrder(id: number, closing: CloseOrderInput) {
+    await api.patch(`/api/orders/${id}/close`, closing)
 }
 
 // The hours of an open order: captured, corrected or taken out

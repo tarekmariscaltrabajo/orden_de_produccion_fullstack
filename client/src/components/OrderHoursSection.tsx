@@ -1,5 +1,5 @@
 import { PencilIcon } from "@heroicons/react/24/outline"
-import type { OrderDetail, OrderHour } from "../types/order"
+import { partTotals, type OrderDetail, type OrderHour } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { formatNumber } from "../utils/format"
 import { hourLabel } from "../utils/shift"
@@ -11,18 +11,6 @@ type OrderHoursSectionProps = {
 }
 
 type Part = OrderDetail["parts"][number]
-
-// What a part number has given so far, hour after hour
-function totalsOf(hours: OrderHour[], part: Part) {
-    let pieces = 0
-    let scrap = 0
-    for (const hour of hours) {
-        const given = hour.parts.find((hourPart) => hourPart.orderPartId === part.id)
-        pieces += given?.pieces ?? 0
-        scrap += given?.scrapPieces ?? 0
-    }
-    return { pieces, scrap }
-}
 
 function SideBadge({ part }: { part: Part }) {
     return (
@@ -92,7 +80,7 @@ const groupStart = "border-l border-line"
 // The paper's hourly log: one line per clock hour, pieces and scrap per side, and the totals
 export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionProps) {
     const { hours, parts } = order
-    const totals = parts.map((part) => totalsOf(hours, part))
+    const totals = parts.map((part) => partTotals(hours, part.id))
     const count = hours.length
     const captured = `${count} ${count === 1 ? "hora capturada" : "horas capturadas"}`
     const summary =
