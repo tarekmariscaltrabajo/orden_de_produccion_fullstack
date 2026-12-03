@@ -8,6 +8,7 @@ import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import { orderDetailIncludes, orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
+import { lockedStatus } from "./orderLock"
 import { likeContains, likeStartsWith } from "./search"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
@@ -245,16 +246,14 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
     }
 
     const conflict = await db.transaction(async (transaction) => {
-        // Again under a lock, so two closings, or a closing and a deactivation, cannot both pass
-        const locked = await ProductionOrder.findByPk(order.id, {
-            transaction,
-            lock: transaction.LOCK.UPDATE
-        })
-        if (locked!.status !== "open") return "Only an open order can be closed"
+        // Again under the order's lock: a deactivation or an hour may have come meanwhile
+        if ((await lockedStatus(order.id, transaction)) !== "open") {
+            return "Only an open order can be closed"
+        }
         const hours = await ProductionOrderHour.count({ where: { orderId: order.id }, transaction })
         if (hours === 0) return "An order needs at least one hour to close"
 
-        await locked!.update(
+        await order.update(
             {
                 status: "closed",
                 tipsAndTailsKg: tips,
@@ -281,17 +280,19 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
 // An open order created by mistake. Its coil goes back to how it was before the order:
 // partial if an earlier order used it, available if not. A closed order stays: its pieces
 // were made
+const deactivateConflicts: Partial<Record<ProductionOrder["status"], string>> = {
+    inactive: "Order is already inactive",
+    closed: "A closed order cannot be deactivated"
+}
+
 export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) => {
     const order = req.order!
-    if (order.status === "inactive") {
-        return res.status(409).json({ errors: [{ msg: "Order is already inactive" }] })
-    }
-    if (order.status === "closed") {
-        return res.status(409).json({ errors: [{ msg: "A closed order cannot be deactivated" }] })
-    }
     const { reason } = matchedData(req)
 
-    await db.transaction(async (transaction) => {
+    // Checked under the order's lock: a closing may come at the same time
+    const conflict = await db.transaction(async (transaction) => {
+        const status = await lockedStatus(order.id, transaction)
+        if (deactivateConflicts[status]) return deactivateConflicts[status]
         await order.update({ status: "inactive", inactiveReason: reason }, { transaction })
         const earlier = await ProductionOrder.count({
             where: { coilId: order.coilId, status: "closed" },
@@ -301,7 +302,11 @@ export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) 
             { status: earlier > 0 ? "partial" : "available" },
             { where: { id: order.coilId }, transaction }
         )
+        return null
     })
+    if (conflict) {
+        return res.status(409).json({ errors: [{ msg: conflict }] })
+    }
     await order.reload({ include: orderIncludes })
     res.json({ data: order })
 }

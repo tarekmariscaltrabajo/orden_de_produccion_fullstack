@@ -1092,6 +1092,66 @@ describe("PATCH /api/orders/:id/close", () => {
         expect(res.body.errors).toEqual([{ msg, path }])
     })
 
+    it("closes once when several closings come at the same time", async () => {
+        await captureHour()
+        const results = await Promise.all(
+            [true, false, true, false, true].map((steelFinished) =>
+                close(steelFinished ? { steelFinished } : leftSteel)
+            )
+        )
+
+        expect(results.map((res) => res.status).sort()).toEqual([200, 409, 409, 409, 409])
+        const winner = results.find((res) => res.status === 200)!.body.data
+        expect(await coilStatus(9054)).toBe(winner.steelFinished ? "consumed" : "partial")
+    })
+
+    it("never leaves an order both closed and inactive", async () => {
+        await captureHour()
+        const [closing, deactivation] = await Promise.all([
+            close(leftSteel),
+            request(server).patch("/api/orders/1/deactivate").send({ reason: "A la vez" })
+        ])
+        const order = (await request(server).get("/api/orders/1")).body.data
+
+        expect([closing.status, deactivation.status].sort()).toEqual([200, 409])
+        if (order.status === "closed") {
+            expect(await coilStatus(9054)).toBe("partial")
+        } else {
+            expect(order).toMatchObject({
+                status: "inactive",
+                steelFinished: null,
+                leftoverKg: null
+            })
+            expect(await coilStatus(9054)).toBe("available")
+        }
+    })
+
+    it.each([
+        ["captured", () => captureHour(1, 8)],
+        ["deleted", () => request(server).delete("/api/orders/1/hours/1")],
+        [
+            "corrected",
+            () =>
+                request(server)
+                    .put("/api/orders/1/hours/1")
+                    .send({
+                        hour: 9,
+                        shift: 1,
+                        parts: [
+                            { orderPartId: 1, pieces: 1, scrapPieces: 0 },
+                            { orderPartId: 2, pieces: 1, scrapPieces: 0 }
+                        ]
+                    })
+        ]
+    ])("refuses an hour %s after the closing took the order", async (_, write) => {
+        await captureHour()
+        await close(leftSteel)
+        const res = await write()
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Hours change only while the order is open" }])
+    })
+
     it("returns 404 when the order does not exist", async () => {
         const res = await close(leftSteel, 99)
 

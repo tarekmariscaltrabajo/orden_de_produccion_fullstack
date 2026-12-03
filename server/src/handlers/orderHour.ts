@@ -4,6 +4,7 @@ import db from "../config/db"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
+import { lockedStatus } from "./orderLock"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
 
@@ -27,7 +28,10 @@ function partsError(order: ProductionOrder, parts: HourPart[]) {
     return same ? null : { msg: "Parts must be the order's part numbers, each once", path: "parts" }
 }
 
-// The checks every write does, in the order the user should hear them
+const closedConflict = { status: 409, error: { msg: "Hours change only while the order is open" } }
+
+// The checks every write does, in the order the user should hear them. They answer quickly;
+// each write checks the status again under the order's lock
 function writeError(order: ProductionOrder, parts?: HourPart[]) {
     const closed = closedError(order)
     if (closed) return { status: 409, error: closed }
@@ -50,6 +54,7 @@ export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) 
     }
 
     const created = await db.transaction(async (transaction) => {
+        if ((await lockedStatus(order.id, transaction)) !== "open") return null
         const orderHour = await ProductionOrderHour.create(
             { orderId: order.id, hour, shift },
             { transaction }
@@ -60,6 +65,9 @@ export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) 
         )
         return orderHour
     })
+    if (!created) {
+        return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
+    }
     await created.reload({ include: [hourParts] })
     res.status(201).json({ data: created })
 }
@@ -78,14 +86,19 @@ export const updateOrderHour: RequestHandler<{ id: string; hourId: string }> = a
         return res.status(problem.status).json({ errors: [problem.error] })
     }
 
-    await db.transaction(async (transaction) => {
+    const updated = await db.transaction(async (transaction) => {
+        if ((await lockedStatus(order.id, transaction)) !== "open") return false
         await orderHour.update({ hour, shift }, { transaction })
         await ProductionOrderHourPart.destroy({ where: { hourId: orderHour.id }, transaction })
         await ProductionOrderHourPart.bulkCreate(
             parts.map((part) => ({ ...part, hourId: orderHour.id })),
             { transaction }
         )
+        return true
     })
+    if (!updated) {
+        return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
+    }
     await orderHour.reload({ include: [hourParts] })
     res.json({ data: orderHour })
 }
@@ -96,6 +109,13 @@ export const deleteOrderHour: RequestHandler<{ id: string; hourId: string }> = a
     if (problem) {
         return res.status(problem.status).json({ errors: [problem.error] })
     }
-    await req.orderHour!.destroy()
+    const deleted = await db.transaction(async (transaction) => {
+        if ((await lockedStatus(req.order!.id, transaction)) !== "open") return false
+        await req.orderHour!.destroy({ transaction })
+        return true
+    })
+    if (!deleted) {
+        return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
+    }
     res.status(204).end()
 }
