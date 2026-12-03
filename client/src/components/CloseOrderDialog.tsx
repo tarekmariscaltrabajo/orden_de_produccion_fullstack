@@ -177,6 +177,8 @@ function CloseForm({ order, onClose }: Omit<CloseOrderDialogProps, "open">) {
     // The expected leftover follows the tips and tails as they are typed, while they read right
     const tipsKg = weightOf(tips)
     const expected = expectedLeftoverKg(order, Number.isNaN(tipsKg) ? null : tipsKg)
+    // What the hours alone leave: below 0, they used more steel than the order had
+    const afterHours = expectedLeftoverKg(order, null)
     const tolerance = order.startWeightKg * LEFTOVER_TOLERANCE
     const leftoverKg = weightOf(leftover)
     const difference = Number.isNaN(leftoverKg) ? null : Math.abs(leftoverKg - expected)
@@ -329,10 +331,16 @@ function CloseForm({ order, onClose }: Omit<CloseOrderDialogProps, "open">) {
                 </div>
             )}
 
-            {expected < 0 ? (
+            {afterHours < 0 ? (
                 <Warning>
-                    Las horas capturadas usan <strong>{kg(-expected)}</strong> más de acero del que
-                    tenía la orden ({kg(order.startWeightKg)}). Revisa las horas antes de cerrar.
+                    Las horas capturadas usan <strong>{kg(-afterHours)}</strong> más de acero del
+                    que tenía la orden ({kg(order.startWeightKg)}). Revisa las horas antes de
+                    cerrar.
+                </Warning>
+            ) : expected < 0 ? (
+                <Warning>
+                    Las puntas y colas (<strong>{kg(tipsKg)}</strong>) pesan más que lo que le debía
+                    quedar al rollo después de las horas ({kg(afterHours)}). Revisa el peso.
                 </Warning>
             ) : finished === "no" && difference !== null && difference > tolerance ? (
                 <Warning>
