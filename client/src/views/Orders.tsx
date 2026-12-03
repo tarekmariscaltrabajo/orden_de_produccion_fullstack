@@ -210,25 +210,25 @@ export default function Orders() {
                         <table className="w-full min-w-225 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[8%] border-b border-line py-3 pr-2 pl-4 font-semibold">
+                                    <th className="w-[11%] border-b border-line py-3 pr-2 pl-4 font-semibold">
                                         Orden
                                     </th>
-                                    <th className="w-[10%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
                                         Fecha
                                     </th>
-                                    <th className="w-[13%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[12%] border-b border-line px-2 py-3 font-semibold">
                                         Lote
                                     </th>
-                                    <th className="w-[14%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[13%] border-b border-line px-2 py-3 font-semibold">
                                         Rollo
                                     </th>
-                                    <th className="w-[22%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[20%] border-b border-line px-2 py-3 font-semibold">
                                         Troquel
                                     </th>
-                                    <th className="w-[10%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
                                         Prensa · turno
                                     </th>
-                                    <th className="w-[11%] border-b border-line px-2 py-3 text-right font-semibold">
+                                    <th className="w-[14%] border-b border-line px-2 py-3 text-right font-semibold">
                                         Piezas meta
                                     </th>
                                     <th className="w-[12%] border-b border-line px-2 py-3 pl-4 font-semibold">
@@ -248,6 +248,7 @@ export default function Orders() {
                                             <Link
                                                 to={`/ordenes/${order.id}`}
                                                 aria-label={`Ver orden ${order.number}`}
+                                                title={String(order.number)}
                                                 className={
                                                     order.status === "inactive"
                                                         ? "text-ink-soft hover:underline"
