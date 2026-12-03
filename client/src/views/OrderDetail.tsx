@@ -1,7 +1,9 @@
 import { useCallback, useState, type ReactNode } from "react"
-import { ArchiveBoxXMarkIcon, PlusIcon } from "@heroicons/react/24/outline"
+import { ArchiveBoxXMarkIcon, CheckIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData } from "react-router"
+import CloseOrderDialog from "../components/CloseOrderDialog"
 import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
+import OrderClosingSection from "../components/OrderClosingSection"
 import OrderHourDialog from "../components/OrderHourDialog"
 import OrderHoursSection from "../components/OrderHoursSection"
 import OrderStatusBadge from "../components/OrderStatusBadge"
@@ -64,8 +66,12 @@ export default function OrderDetail() {
     // The hour dialog: closed, capturing a new hour, or correcting one
     const [hourDialog, setHourDialog] = useState<{ hour?: OrderHour } | null>(null)
     const closeHourDialog = useCallback(() => setHourDialog(null), [])
+    const [isCloseOpen, setIsCloseOpen] = useState(false)
+    const closeCloseDialog = useCallback(() => setIsCloseOpen(false), [])
     const isOpen = order.status === "open"
     const allHoursTaken = order.hours.length >= 24
+    // An order closes with at least one hour
+    const canClose = order.hours.length > 0
     const [createdDay, createdTime] = formatDateTime(order.createdAt).split(", ")
     const [inactiveDay, inactiveTime] = formatDateTime(order.updatedAt).split(", ")
     const { die, coil, lot } = order
@@ -91,29 +97,54 @@ export default function OrderDetail() {
                     </p>
                 </div>
                 {isOpen && (
-                    <div className="flex flex-wrap justify-end gap-2.5">
-                        <button
-                            type="button"
-                            onClick={() => setHourDialog({})}
-                            disabled={allHoursTaken}
-                            title={allHoursTaken ? "La orden ya tiene las 24 horas" : undefined}
-                            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            <PlusIcon className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
-                            Capturar hora
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setIsDeactivateOpen(true)}
-                            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
-                        >
-                            <ArchiveBoxXMarkIcon
-                                className="size-4.5"
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
-                            Dar de baja
-                        </button>
+                    <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setHourDialog({})}
+                                disabled={allHoursTaken}
+                                title={allHoursTaken ? "La orden ya tiene las 24 horas" : undefined}
+                                className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <PlusIcon
+                                    className="size-4.5"
+                                    strokeWidth={2.4}
+                                    aria-hidden="true"
+                                />
+                                Capturar hora
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsCloseOpen(true)}
+                                disabled={!canClose}
+                                aria-describedby={canClose ? undefined : "close-order-hint"}
+                                className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <CheckIcon
+                                    className="size-4.5"
+                                    strokeWidth={2.4}
+                                    aria-hidden="true"
+                                />
+                                Cerrar orden
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setIsDeactivateOpen(true)}
+                                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
+                            >
+                                <ArchiveBoxXMarkIcon
+                                    className="size-4.5"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                />
+                                Dar de baja
+                            </button>
+                        </div>
+                        {!canClose && (
+                            <p id="close-order-hint" className="text-xs text-ink-soft">
+                                Captura al menos una hora para cerrar la orden.
+                            </p>
+                        )}
                     </div>
                 )}
             </div>
@@ -262,11 +293,14 @@ export default function OrderDetail() {
                 </div>
             </Card>
 
+            {order.status === "closed" && <OrderClosingSection order={order} />}
+
             <OrderHoursSection
                 order={order}
                 onEdit={isOpen ? (hour) => setHourDialog({ hour }) : undefined}
             />
 
+            <CloseOrderDialog order={order} open={isCloseOpen} onClose={closeCloseDialog} />
             {/* Always there: if the order stops being open while an hour is being captured, the
                 dialog stays to say why it was not saved */}
             <OrderHourDialog
