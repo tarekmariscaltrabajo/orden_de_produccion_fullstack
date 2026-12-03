@@ -13,6 +13,7 @@ import Press from "./Press.model"
 import ProductionOrderPart from "./ProductionOrderPart.model"
 import ProductionOrderHour from "./ProductionOrderHour.model"
 import { decimal } from "./decimal"
+import { steelKg, strokesUsed } from "../handlers/orderMath"
 
 // Open while it produces, closed when its steel is weighed at the end. An order created by
 // mistake is not deleted: it becomes inactive, with a reason
@@ -116,6 +117,49 @@ class ProductionOrder extends Model {
         type: DataType.STRING(255)
     })
     declare inactiveReason: string | null
+
+    // Declared here, and not left to Sequelize, so they keep the place they have in the table:
+    // a migration adds each new column after them
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare createdAt: Date
+
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare updatedAt: Date
+
+    // The closing. Tips and tails are cut at the start and end of the coil; the paper often
+    // leaves them blank, so they may be missing
+    @Column({ ...decimal(10, 2, "tipsAndTailsKg"), allowNull: true })
+    declare tipsAndTailsKg: number | null
+
+    // Whether the coil's steel ran out with this order: then it is consumed. If not, its
+    // leftover is weighed, and the coil's next order starts with it
+    @Column({ type: DataType.BOOLEAN })
+    declare steelFinished: boolean | null
+
+    @Column({ ...decimal(10, 2, "leftoverKg"), allowNull: true })
+    declare leftoverKg: number | null
+
+    @Column({ type: DataType.DATE })
+    declare closedAt: Date | null
+
+    // The strokes its hours used and the steel they took. Only with its part numbers and hours,
+    // as the detail brings them. Not stored
+    @Column({
+        type: DataType.VIRTUAL,
+        get(this: ProductionOrder) {
+            return this.parts && this.hours ? strokesUsed(this.parts, this.hours) : undefined
+        }
+    })
+    declare strokesUsed: number | undefined
+
+    @Column({
+        type: DataType.VIRTUAL,
+        get(this: ProductionOrder) {
+            const used = this.strokesUsed
+            return used === undefined ? undefined : steelKg(used, this.grossWeightKg)
+        }
+    })
+    declare steelUsedKg: number | undefined
 
     // The coil's folio and the subfolio, as the plant writes it: 9172.0. Only with the coil
     @Column({
