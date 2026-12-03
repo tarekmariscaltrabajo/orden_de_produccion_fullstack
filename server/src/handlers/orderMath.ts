@@ -35,6 +35,30 @@ export function strokes(weightKg: number, grossWeightKg: number) {
     return gross > 0n ? Number(weight / gross) : 0
 }
 
+type CountedPart = { id?: number; piecesPerStroke: number }
+type CountedHour = { parts?: { orderPartId: number; pieces: number; scrapPieces: number }[] }
+
+// Strokes an order's hours used: for each part number, its pieces and scrap over its pieces
+// per stroke, rounded up; the part number that needed the most. An LR die gives a left and a
+// right piece per stroke, so its two sides are near each other
+export function strokesUsed(parts: CountedPart[], hours: CountedHour[]) {
+    let most = 0
+    for (const part of parts) {
+        let made = 0
+        for (const hour of hours) {
+            const given = hour.parts?.find((hourPart) => hourPart.orderPartId === part.id)
+            made += (given?.pieces ?? 0) + (given?.scrapPieces ?? 0)
+        }
+        most = Math.max(most, Math.ceil(made / part.piecesPerStroke))
+    }
+    return most
+}
+
+// The steel those strokes took: strokes × gross weight, in kg with 2 decimals
+export function steelKg(strokeCount: number, grossWeightKg: number) {
+    return Math.round(strokeCount * grossWeightKg * 100) / 100
+}
+
 // Pieces a part number should give: strokes × pieces per stroke × (100% − scrap), rounded
 // down. The scrap has 2 decimals, so it goes in hundredths of a percent
 export function goalPieces(strokeCount: number, piecesPerStroke: number, scrapPercent: number) {

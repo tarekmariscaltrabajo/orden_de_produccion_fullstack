@@ -1,4 +1,12 @@
-import { goalPieces, julianDay, lot, plantDay, strokes } from "../handlers/orderMath"
+import {
+    goalPieces,
+    julianDay,
+    lot,
+    plantDay,
+    steelKg,
+    strokes,
+    strokesUsed
+} from "../handlers/orderMath"
 
 describe("order math", () => {
     it.each([
@@ -36,5 +44,40 @@ describe("order math", () => {
         expect(goalPieces(589, 2, 2)).toBe(1154)
         expect(goalPieces(100, 1, 0)).toBe(100)
         expect(goalPieces(100, 1, 2.5)).toBe(97)
+    })
+
+    it("counts the strokes used by the part number that needed the most", () => {
+        const parts = [
+            { id: 1, piecesPerStroke: 1 },
+            { id: 2, piecesPerStroke: 1 }
+        ]
+        const hours = [
+            {
+                parts: [
+                    { orderPartId: 1, pieces: 460, scrapPieces: 6 },
+                    { orderPartId: 2, pieces: 458, scrapPieces: 8 }
+                ]
+            },
+            {
+                parts: [
+                    { orderPartId: 1, pieces: 0, scrapPieces: 0 },
+                    { orderPartId: 2, pieces: 3, scrapPieces: 0 }
+                ]
+            }
+        ]
+        expect(strokesUsed(parts, hours)).toBe(469)
+        expect(strokesUsed(parts, [])).toBe(0)
+    })
+
+    it("rounds the strokes used up when a stroke gives several pieces", () => {
+        // C2: 7 pieces take 4 strokes
+        const hours = [{ parts: [{ orderPartId: 1, pieces: 6, scrapPieces: 1 }] }]
+        expect(strokesUsed([{ id: 1, piecesPerStroke: 2 }], hours)).toBe(4)
+    })
+
+    it("weighs the steel used to the hundredth", () => {
+        // 3117 × 0.70639459 kg = 2201.8319…
+        expect(steelKg(3117, 0.70639459)).toBe(2201.83)
+        expect(steelKg(0, 0.70639459)).toBe(0)
     })
 })
