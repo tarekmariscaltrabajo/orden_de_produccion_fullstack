@@ -7,10 +7,11 @@ import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
+import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import {
     dieInclude,
     diesInclude,
-    orderIncludes,
+    orderDetailIncludes,
     partNumbersInclude,
     pressesInclude
 } from "../models/includes"
@@ -40,7 +41,11 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
         msg: "The die already has a part number in that position",
         path: "position"
     },
-    production_orders_number_key: { msg: "Number already exists", path: "number" }
+    production_orders_number_key: { msg: "Number already exists", path: "number" },
+    production_order_hours_orderId_hour_key: {
+        msg: "The order already has that hour",
+        path: "hour"
+    }
 }
 
 export const handleErrors: ErrorRequestHandler = (err, req, res, next) => {
@@ -113,10 +118,26 @@ export const validatePressExists: RequestHandler<{ id: string }> = async (req, r
 }
 
 export const validateOrderExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const order = await ProductionOrder.findByPk(req.params.id, { include: orderIncludes })
+    const order = await ProductionOrder.findByPk(req.params.id, { include: orderDetailIncludes })
     if (!order) {
         return res.status(404).json({ errors: [{ msg: "Order not found" }] })
     }
     req.order = order
+    next()
+}
+
+// An hour of the order in the address, and only of that order
+export const validateOrderHourExists: RequestHandler<{ id: string; hourId: string }> = async (
+    req,
+    res,
+    next
+) => {
+    const orderHour = await ProductionOrderHour.findOne({
+        where: { id: req.params.hourId, orderId: req.params.id }
+    })
+    if (!orderHour) {
+        return res.status(404).json({ errors: [{ msg: "Hour not found" }] })
+    }
+    req.orderHour = orderHour
     next()
 }

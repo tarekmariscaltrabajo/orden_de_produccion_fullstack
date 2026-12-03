@@ -3,6 +3,9 @@ import PartNumber from "./PartNumber.model"
 import Press from "./Press.model"
 import SteelCoil, { materialInclude } from "./SteelCoil.model"
 import ProductionOrderPart from "./ProductionOrderPart.model"
+import ProductionOrderHour from "./ProductionOrderHour.model"
+import ProductionOrderHourPart from "./ProductionOrderHourPart.model"
+import { literal } from "sequelize"
 
 // Apart from the models: Die and PartNumber import each other, so an include built
 // inside one of them would find the other one still undefined
@@ -53,3 +56,26 @@ export const orderIncludes = [
         order: [["position", "ASC"]] as [string, string][]
     }
 ]
+
+// The hours of an order in the plant's day, which starts at 7:00: 07:00 first, 06:00 last, so
+// an order that runs into the night keeps its hours in the order they were worked
+export const hoursInclude = {
+    model: ProductionOrderHour,
+    attributes: ["id", "hour", "shift", "createdAt", "updatedAt"],
+    include: [
+        {
+            model: ProductionOrderHourPart,
+            attributes: ["id", "orderPartId", "pieces", "scrapPieces"],
+            separate: true,
+            order: [["orderPartId", "ASC"]] as [string, string][]
+        }
+    ],
+    separate: true,
+    order: [[literal('("ProductionOrderHour"."hour" + 17) % 24'), "ASC"]] as [
+        ReturnType<typeof literal>,
+        string
+    ][]
+}
+
+// The detail of an order brings its hours too; the list does not
+export const orderDetailIncludes = [...orderIncludes, hoursInclude]

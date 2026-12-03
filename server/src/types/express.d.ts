@@ -4,6 +4,7 @@ import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
+import ProductionOrderHour from "../models/ProductionOrderHour.model"
 
 declare global {
     namespace Express {
@@ -14,6 +15,7 @@ declare global {
             die?: Die
             press?: Press
             order?: ProductionOrder
+            orderHour?: ProductionOrderHour
         }
     }
 }

@@ -914,12 +914,107 @@ components:
                     description: Left, right, then center
                     items:
                         $ref: "#/components/schemas/OrderPart"
+                hours:
+                    type: array
+                    description: Only in the detail of an order. Its hours in the plant's day, from 07:00 to 06:00
+                    items:
+                        $ref: "#/components/schemas/OrderHour"
                 createdAt:
                     type: string
                     format: date-time
                 updatedAt:
                     type: string
                     format: date-time
+        OrderHourPart:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                orderPartId:
+                    type: integer
+                    description: A part number of the order, from its parts
+                    example: 1
+                pieces:
+                    type: integer
+                    description: The ones that came out well. They count toward the goal
+                    example: 480
+                scrapPieces:
+                    type: integer
+                    example: 6
+        OrderHour:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                orderId:
+                    type: integer
+                    example: 1
+                hour:
+                    type: integer
+                    minimum: 0
+                    maximum: 23
+                    description: The hour it starts. 7 is 07:00 – 08:00
+                    example: 7
+                shift:
+                    type: integer
+                    enum:
+                        - 1
+                        - 2
+                    example: 1
+                parts:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/OrderHourPart"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        OrderHourInput:
+            type: object
+            required:
+                - hour
+                - shift
+                - parts
+            properties:
+                hour:
+                    type: integer
+                    minimum: 0
+                    maximum: 23
+                    example: 7
+                shift:
+                    type: integer
+                    enum:
+                        - 1
+                        - 2
+                    example: 1
+                parts:
+                    type: array
+                    description: Every part number of the order, each once
+                    items:
+                        type: object
+                        required:
+                            - orderPartId
+                            - pieces
+                            - scrapPieces
+                        properties:
+                            orderPartId:
+                                type: integer
+                                minimum: 1
+                                example: 1
+                            pieces:
+                                type: integer
+                                minimum: 0
+                                maximum: 1000000
+                                example: 480
+                            scrapPieces:
+                                type: integer
+                                minimum: 0
+                                maximum: 1000000
+                                example: 6
         OrderPlanInput:
             type: object
             required:

@@ -680,3 +680,200 @@ describe("coils in orders", () => {
         expect(res.body.errors).toEqual([{ msg: "A coil in process cannot be deactivated" }])
     })
 })
+
+describe("hours of an order", () => {
+    // Order 1 makes its left part number (order part 1) and its right one (order part 2)
+    beforeEach(async () => {
+        await createOrder()
+    })
+
+    const parts = (left: number[] = [480, 6], right: number[] = [478, 8]) => [
+        { orderPartId: 1, pieces: left[0], scrapPieces: left[1] },
+        { orderPartId: 2, pieces: right[0], scrapPieces: right[1] }
+    ]
+    const capture = (body: object, orderId = 1) =>
+        request(server)
+            .post(`/api/orders/${orderId}/hours`)
+            .send({ hour: 7, shift: 1, parts: parts(), ...body })
+    const correct = (hourId: number, body: object) =>
+        request(server)
+            .put(`/api/orders/1/hours/${hourId}`)
+            .send({ hour: 7, shift: 1, parts: parts(), ...body })
+    const hoursOf = async () => (await request(server).get("/api/orders/1")).body.data.hours
+
+    it("captures an hour with what each part number gave", async () => {
+        const res = await capture({})
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            id: 1,
+            orderId: 1,
+            hour: 7,
+            shift: 1,
+            parts: [
+                { orderPartId: 1, pieces: 480, scrapPieces: 6 },
+                { orderPartId: 2, pieces: 478, scrapPieces: 8 }
+            ]
+        })
+    })
+
+    it("takes an hour with 0 pieces, for a stop", async () => {
+        const res = await capture({ parts: parts([0, 0], [0, 0]) })
+
+        expect(res.status).toBe(201)
+    })
+
+    it("takes any hour with either shift", async () => {
+        const res = await capture({ hour: 3, shift: 1 })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({ hour: 3, shift: 1 })
+    })
+
+    it("brings the hours in the order's detail, in the plant's day from 7:00", async () => {
+        for (const hour of [0, 23, 7, 15, 6]) {
+            await capture({ hour, shift: hour >= 7 && hour < 15 ? 1 : 2 })
+        }
+
+        const hours = await hoursOf()
+        expect(hours.map((row: { hour: number }) => row.hour)).toEqual([7, 15, 23, 0, 6])
+        expect(hours[0].parts).toHaveLength(2)
+    })
+
+    it("does not list the hours with the orders", async () => {
+        await capture({})
+        const res = await request(server).get("/api/orders")
+
+        expect(res.body.data[0].hours).toBeUndefined()
+    })
+
+    it("returns 409 when the order already has that hour", async () => {
+        await capture({})
+        const res = await capture({ shift: 2 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "The order already has that hour", path: "hour" }])
+    })
+
+    it.each([
+        ["leaves a part number out", [{ orderPartId: 1, pieces: 1, scrapPieces: 0 }]],
+        [
+            "repeats one",
+            [
+                { orderPartId: 1, pieces: 1, scrapPieces: 0 },
+                { orderPartId: 1, pieces: 1, scrapPieces: 0 }
+            ]
+        ],
+        [
+            "brings one of another order",
+            [
+                { orderPartId: 1, pieces: 1, scrapPieces: 0 },
+                { orderPartId: 99, pieces: 1, scrapPieces: 0 }
+            ]
+        ]
+    ])("returns 400 when the hour %s", async (_, wrongParts) => {
+        const res = await capture({ parts: wrongParts })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Parts must be the order's part numbers, each once", path: "parts" }
+        ])
+        expect(await hoursOf()).toEqual([])
+    })
+
+    it.each([
+        [{ hour: 24 }, "Hour must be a whole number from 0 to 23", "hour"],
+        [{ hour: "7" }, "Hour must be a whole number from 0 to 23", "hour"],
+        [{ hour: undefined }, "Hour is required", "hour"],
+        [{ shift: 3 }, "Shift must be 1 or 2", "shift"],
+        [{ parts: [] }, "Parts must be a list of the order's part numbers", "parts"],
+        [
+            { parts: parts([-1, 0]) },
+            "Pieces must be a whole number from 0 to 1,000,000",
+            "parts[0].pieces"
+        ],
+        [
+            { parts: parts([1, 1_000_001]) },
+            "Scrap pieces must be a whole number from 0 to 1,000,000",
+            "parts[0].scrapPieces"
+        ],
+        [
+            { parts: parts([1.5, 0]) },
+            "Pieces must be a whole number from 0 to 1,000,000",
+            "parts[0].pieces"
+        ]
+    ])("returns 400 for %j", async (body, msg, path) => {
+        const res = await capture(body)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path }])
+    })
+
+    it("corrects an hour: its hour, shift and numbers", async () => {
+        await capture({})
+        const res = await correct(1, { hour: 8, shift: 2, parts: parts([500, 2], [499, 3]) })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            hour: 8,
+            shift: 2,
+            parts: [
+                { orderPartId: 1, pieces: 500, scrapPieces: 2 },
+                { orderPartId: 2, pieces: 499, scrapPieces: 3 }
+            ]
+        })
+        expect(await hoursOf()).toHaveLength(1)
+    })
+
+    it("returns 409 when a correction takes an hour already captured", async () => {
+        await capture({})
+        await capture({ hour: 8 })
+        const res = await correct(2, { hour: 7 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "The order already has that hour", path: "hour" }])
+    })
+
+    it("takes an hour out", async () => {
+        await capture({})
+        const res = await request(server).delete("/api/orders/1/hours/1")
+
+        expect(res.status).toBe(204)
+        expect(await hoursOf()).toEqual([])
+    })
+
+    it("returns 404 for an hour that is not the order's", async () => {
+        await capture({})
+        await createOrder({ number: 9974, coilFolio: 9055 })
+        const res = await request(server).delete("/api/orders/2/hours/1")
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Hour not found" }])
+    })
+
+    it.each([["closed"], ["inactive"]] as const)(
+        "keeps the hours of a %s order fixed",
+        async (status) => {
+            await capture({})
+            await ProductionOrder.update({ status }, { where: { id: 1 } })
+            const error = [{ msg: "Hours change only while the order is open" }]
+
+            const added = await capture({ hour: 8 })
+            const corrected = await correct(1, { hour: 9 })
+            const deleted = await request(server).delete("/api/orders/1/hours/1")
+
+            expect([added.status, corrected.status, deleted.status]).toEqual([409, 409, 409])
+            expect(added.body.errors).toEqual(error)
+            expect(corrected.body.errors).toEqual(error)
+            expect(deleted.body.errors).toEqual(error)
+            expect(await hoursOf()).toHaveLength(1)
+        }
+    )
+
+    it("returns 404 when the order does not exist", async () => {
+        const res = await capture({}, 99)
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+    })
+})
