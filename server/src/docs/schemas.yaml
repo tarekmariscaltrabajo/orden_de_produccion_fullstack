@@ -919,6 +919,38 @@ components:
                     description: Only in the detail of an order. Its hours in the plant's day, from 07:00 to 06:00
                     items:
                         $ref: "#/components/schemas/OrderHour"
+                strokesUsed:
+                    type: integer
+                    description: >-
+                        Only in the detail. The strokes its hours used: for each part number, its pieces
+                        and scrap over its pieces per stroke, rounded up; the part number that needed the most
+                    example: 3117
+                steelUsedKg:
+                    type: number
+                    description: Only in the detail. Strokes used × gross weight, with 2 decimals
+                    example: 2201.83
+                tipsAndTailsKg:
+                    type: number
+                    nullable: true
+                    description: Weighed at the closing. Null while open, or when they were not recorded
+                    example: 38.5
+                steelFinished:
+                    type: boolean
+                    nullable: true
+                    description: Whether the coil's steel ran out with this order. Null while open
+                    example: false
+                leftoverKg:
+                    type: number
+                    nullable: true
+                    description: >-
+                        Weighed at the closing when the steel did not run out. The coil's next order
+                        starts with it. Null otherwise
+                    example: 212.4
+                closedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                    example: "2026-12-02T22:05:00.000Z"
                 createdAt:
                     type: string
                     format: date-time
