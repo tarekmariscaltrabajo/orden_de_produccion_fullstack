@@ -1,6 +1,12 @@
-import { Outlet, useLocation, useNavigation } from "react-router"
+import { Outlet, ScrollRestoration, useLocation, useNavigation, type Location } from "react-router"
 import { isCatalogTab } from "../utils/catalogTabs"
 import Sidebar from "../components/Sidebar"
+
+// A new screen opens at the top, and Back returns to where the page was. The press modals
+// have their own address but open over the cards: they share the cards' place, so opening,
+// closing or saving one leaves the cards where they were
+const scrollKey = (location: Location) =>
+    location.pathname.startsWith("/catalogos/prensas") ? "/catalogos/prensas" : location.key
 
 export default function Layout() {
     const navigation = useNavigation()
@@ -24,6 +30,7 @@ export default function Layout() {
             >
                 <Outlet />
             </main>
+            <ScrollRestoration getKey={scrollKey} />
         </div>
     )
 }
