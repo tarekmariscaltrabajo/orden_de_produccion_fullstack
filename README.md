@@ -160,7 +160,9 @@ En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los 
 
 En el detalle de una orden abierta, "Capturar hora" abre un modal que propone la hora que acaba de pasar, si la orden no la tiene, y no ofrece las ya capturadas. El turno sigue a la hora hasta que se elige a mano. Las piezas y el scrap aceptan comas de miles (`1,250`); un doble clic en Guardar manda la hora una sola vez. El lápiz de cada renglón abre el mismo modal con sus números y "Borrar esta hora", que pide confirmar. Arriba de la tabla, cada número de parte tiene sus piezas contra la meta, lo que falta y su scrap; pasarse de la meta se permite. Cerrada o dada de baja, la tabla queda sin botones. En pantallas angostas la tabla se desliza de lado y la hora se queda fija.
 
-Las direcciones que solo usan los formularios (`/ordenes/nueva/rollos`, `/rollo`, `/calculo` y `/ordenes/:id/horas`) no tienen pantalla: abiertas a mano llevan a la nueva orden o a la orden.
+"Cerrar orden" se habilita con al menos una hora y abre un modal con lo que se produjo (piezas y scrap por lado, golpes y acero usados), las puntas y colas, opcionales, y si terminó el acero. Si no terminó, se teclea el sobrante pesado y al lado sale el esperado: peso de inicio − acero usado − puntas y colas. Si difieren más de 3% del peso de inicio, o si se dice que terminó y se esperaba acero, avisa en ámbar sin impedir el cierre; también avisa si las horas usan más acero del que tenía la orden. Los pesos aceptan comas de miles y hasta 2 decimales. Una orden cerrada muestra la tarjeta Cierre: cuándo, puntas y colas, termina acero, sobrante contra esperado, acero usado y cómo quedó el rollo.
+
+Las direcciones que solo usan los formularios (`/ordenes/nueva/rollos`, `/rollo`, `/calculo`, `/ordenes/:id/horas` y `/ordenes/:id/cerrar`) no tienen pantalla: abiertas a mano llevan a la nueva orden o a la orden.
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -302,7 +304,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Pantalla del cierre de la orden**, con el sketch del canvas: el sobrante pesado contra el esperado, con aviso si se pasa de 3% del peso de inicio.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
@@ -312,6 +313,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
+- [x] **Pantalla del cierre de la orden:** el botón y el modal en el detalle, con el sobrante pesado contra el esperado y sus avisos, y la tarjeta Cierre de una orden cerrada.
 - [x] **API del cierre de la orden:** puntas y colas, termina acero y sobrante; el rollo pasa a `partial` o `consumed`, y su siguiente orden arranca con el sobrante. Con pruebas y Swagger.
 - [x] **API de la captura por hora**, con pruebas y Swagger.
 - [x] **Detalle de una orden:** se abre desde la lista y al crearla, con el lote por partes, sus datos, el rollo y las piezas meta, y el modal para darla de baja con motivo.
