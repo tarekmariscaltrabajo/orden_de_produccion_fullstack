@@ -5,6 +5,9 @@ import Material from "../models/Material.model"
 import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
 import { likeContains } from "./search"
+import ProductionOrder from "../models/ProductionOrder.model"
+import Press from "../models/Press.model"
+import { startWeightOf } from "./orderPlan"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -12,6 +15,42 @@ async function materialError(materialId: number) {
     if (!material) return "Material does not exist"
     if (!material.isActive) return "Material is inactive"
     return null
+}
+
+// The steel a coil has for its next order. Unknown while an order has it on a press: its
+// leftover is weighed when it closes. Nothing for a consumed coil, and no figure for an
+// inactive one, which cannot go in an order
+function availableKg(
+    coil: SteelCoil,
+    last: ProductionOrder | undefined,
+    open: ProductionOrder | undefined
+) {
+    if (coil.status === "inactive" || open) return null
+    if (coil.status === "consumed") return 0
+    return startWeightOf(coil, last)
+}
+
+// What the orders made of some coils say about each one: how many used it, the open one, if
+// any, with its press, and the steel it has left. A deactivated order was a mistake: it does
+// not count
+async function usageOf(coils: SteelCoil[]) {
+    const orders = await ProductionOrder.findAll({
+        attributes: ["id", "number", "coilId", "coilSequence", "status", "leftoverKg"],
+        where: { coilId: coils.map((coil) => coil.id), status: { [Op.ne]: "inactive" } },
+        include: [{ model: Press, attributes: ["id", "number"] }],
+        order: [["coilSequence", "DESC"]]
+    })
+    return (coil: SteelCoil) => {
+        const own = orders.filter((order) => order.coilId === coil.id)
+        const open = own.find((order) => order.status === "open")
+        return {
+            availableKg: availableKg(coil, own[0], open),
+            orderCount: own.length,
+            openOrder: open
+                ? { id: open.id, number: open.number, pressNumber: open.press!.number }
+                : null
+        }
+    }
 }
 
 // The day the coil was registered, in the plant's time zone
@@ -58,8 +97,9 @@ export const getCoils: RequestHandler = async (req, res) => {
         limit,
         offset
     })
+    const usage = await usageOf(rows)
     res.json({
-        data: rows,
+        data: rows.map((coil) => ({ ...coil.toJSON(), ...usage(coil) })),
         meta: {
             page,
             limit,
