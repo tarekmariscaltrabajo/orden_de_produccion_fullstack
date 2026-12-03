@@ -1,6 +1,7 @@
 import { body, param, query } from "express-validator"
 import { ORDER_STATUSES, SHIFTS } from "../models/ProductionOrder.model"
 import { dayRange } from "./days"
+import { isMeasure, MAX_COIL_KG } from "./coil"
 
 const MAX_INT = 2147483647
 
@@ -91,6 +92,42 @@ export const deactivateOrderValidator = [
         .bail()
         .isLength({ max: 255 })
         .withMessage("Reason must be up to 255 characters")
+]
+
+// A weight of the closing: over 0, up to the heaviest coil, with the 2 decimals of its column
+const isClosingWeight = (value: unknown) => isMeasure(value, 2, MAX_COIL_KG)
+
+// The closing of an order: its tips and tails, if they were weighed, whether its coil's steel
+// ran out and, when it did not, the leftover weighed
+export const closeOrderValidator = [
+    body("tipsAndTailsKg")
+        .optional({ values: "null" })
+        .custom(isClosingWeight)
+        .withMessage(
+            `Tips and tails must be a number over 0 up to ${MAX_COIL_KG}, with up to 2 decimals`
+        ),
+    body("steelFinished")
+        .exists()
+        .withMessage("Steel finished is required")
+        .bail()
+        .custom((value) => typeof value === "boolean")
+        .withMessage("Steel finished must be true or false"),
+    body("leftoverKg").custom((value, { req }) => {
+        const finished = req.body?.steelFinished
+        const given = value !== undefined && value !== null
+        if (finished === true && given) {
+            throw new Error("Leftover goes only when the steel is not finished")
+        }
+        if (finished === false && !given) {
+            throw new Error("Leftover is required when the steel is not finished")
+        }
+        if (finished === false && !isClosingWeight(value)) {
+            throw new Error(
+                `Leftover must be a number over 0 up to ${MAX_COIL_KG}, with up to 2 decimals`
+            )
+        }
+        return true
+    })
 ]
 
 export const listOrdersValidator = [

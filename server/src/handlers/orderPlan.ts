@@ -23,6 +23,16 @@ const POSITIONS_BY_KIND: Record<Die["kind"], PartPosition[]> = {
     C: ["center"]
 }
 
+// The steel a coil's next order starts with: the whole coil on its first order, then the
+// leftover its last order weighed when it closed. An order closed before closings were
+// recorded has no leftover: the whole coil, as before
+export function startWeightOf(
+    coil: SteelCoil,
+    last: Pick<ProductionOrder, "status" | "leftoverKg"> | undefined
+) {
+    return last?.status === "closed" && last.leftoverKg !== null ? last.leftoverKg : coil.weightKg
+}
+
 // What a coil gives the next order made from it, or why it cannot go in one. A coil runs
 // with one die only, since its feed is that die's: once it has orders, only their die
 export async function coilForOrder(
@@ -58,9 +68,7 @@ export async function coilForOrder(
         }
     }
 
-    // The first order starts with the whole coil. The next ones will start with what the
-    // previous order left, once orders can be closed
-    const startWeightKg = coil.weightKg
+    const startWeightKg = startWeightOf(coil, used[0])
     return {
         problem,
         coilSequence,

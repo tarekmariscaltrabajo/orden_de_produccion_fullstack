@@ -1,5 +1,6 @@
 import { Router } from "express"
 import {
+    closeOrder,
     createOrder,
     deactivateOrder,
     getCoilForOrder,
@@ -14,6 +15,7 @@ import { hourIdValidator, orderHourValidator } from "../validators/orderHour"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import {
+    closeOrderValidator,
     coilForOrderValidator,
     coilOptionsValidator,
     createOrderValidator,
@@ -43,6 +45,17 @@ router.patch(
     handleInputErrors,
     validateOrderExists,
     deactivateOrder
+)
+
+// Closes an open order with at least one hour: its tips and tails, whether the steel ran out
+// and, if not, the leftover weighed
+router.patch(
+    "/:id/close",
+    idValidator,
+    closeOrderValidator,
+    handleInputErrors,
+    validateOrderExists,
+    closeOrder
 )
 
 // The hours of an order: captured, corrected or taken out while the order is open
