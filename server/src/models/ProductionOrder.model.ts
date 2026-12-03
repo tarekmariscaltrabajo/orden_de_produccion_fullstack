@@ -11,6 +11,7 @@ import SteelCoil from "./SteelCoil.model"
 import Die from "./Die.model"
 import Press from "./Press.model"
 import ProductionOrderPart from "./ProductionOrderPart.model"
+import ProductionOrderHour from "./ProductionOrderHour.model"
 import { decimal } from "./decimal"
 
 // Open while it produces, closed when its steel is weighed at the end. An order created by
@@ -137,6 +138,10 @@ class ProductionOrder extends Model {
     // The part numbers it makes, with their goal
     @HasMany(() => ProductionOrderPart)
     declare parts?: ProductionOrderPart[]
+
+    // What it gave, hour by hour
+    @HasMany(() => ProductionOrderHour)
+    declare hours?: ProductionOrderHour[]
 }
 
 export default ProductionOrder

@@ -7,6 +7,8 @@ import Press from "../models/Press.model"
 import DiePress from "../models/DiePress.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
+import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
 
 if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is empty or undefined. Add a valid DATABASE_URL to the .env file")
@@ -20,7 +22,9 @@ const db = new Sequelize(process.env.DATABASE_URL, {
         Press,
         DiePress,
         ProductionOrder,
-        ProductionOrderPart
+        ProductionOrderPart,
+        ProductionOrderHour,
+        ProductionOrderHourPart
     ],
     logging: process.env.NODE_ENV === "development" ? console.log : false
 })
