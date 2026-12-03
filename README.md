@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API, la pantalla para crearlas y su lista; faltan el detalle, la captura por hora y el cierre.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API, la pantalla para crearlas, su lista y su detalle; faltan la captura por hora y el cierre.
 
 ## Qué hace
 
@@ -142,12 +142,13 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/aceros/rollos/:id/editar`              | Corregir los datos de la etiqueta                                                                                     |
 | `/ordenes`                               | Lista de órdenes con sus filtros; sin las dadas de baja, salvo en su filtro                                           |
 | `/ordenes/nueva`                         | Crear una orden: troquel, prensa, turno y folio del rollo, con el lote, los golpes y las piezas meta antes de guardar |
+| `/ordenes/:id`                           | Detalle de una orden: lote, datos, rollo y piezas meta; darla de baja con motivo si está abierta                      |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
 
-En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. Al tocar el folio se abre una lista con hasta 10 rollos que puede usar la orden (`/api/orders/coils`), que se filtra mientras se teclea: por el inicio del folio o por parte del material. Se elige con clic, con el dedo, o con las flechas y Enter, y Esc la cierra. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir, y espera a que se cierre la lista. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden, el formulario se vacía y arriba quedan su número, lote y subfolio.
+En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. Al tocar el folio se abre una lista con hasta 10 rollos que puede usar la orden (`/api/orders/coils`), que se filtra mientras se teclea: por el inicio del folio o por parte del material. Se elige con clic, con el dedo, o con las flechas y Enter, y Esc la cierra. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir, y espera a que se cierre la lista. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden se abre su detalle.
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -289,7 +290,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Detalle de una orden**, darla de baja desde ahí, y abrirlo al crear una orden y desde la lista.
 - [ ] **Captura por hora y cierre de la orden:** piezas y scrap, puntas y colas, termina acero y sobrante. Al cerrar, el rollo pasa a `partial` o `consumed`, y la siguiente orden arranca con el sobrante.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
@@ -299,6 +299,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Detalle de una orden:** se abre desde la lista y al crearla, con el lote por partes, sus datos, el rollo y las piezas meta, y el modal para darla de baja con motivo.
 - [x] **Lista de órdenes:** búsqueda por número, lote o folio, filtros de prensa, fecha y estado como en la lista de rollos, y las dadas de baja solo en su filtro.
 - [x] **Sugerir rollos mientras se teclea el folio** en la nueva orden: por el inicio del folio o por el material, con mouse, dedo o teclado.
 - [x] **Pantalla para crear una orden:** el folio del rollo con su tarjeta, que dice si se puede usar y por qué no, y el lote, los golpes y las piezas meta que calcula el servidor antes de guardar.
