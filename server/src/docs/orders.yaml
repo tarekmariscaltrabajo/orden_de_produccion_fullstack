@@ -394,6 +394,79 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/{id}/close:
+        patch:
+            summary: Close an open order with its tips and tails and its leftover
+            description: >-
+                Only an open order with at least one hour can be closed, and it cannot be reopened:
+                its hours stay fixed. If the steel ran out, its coil is consumed and there is no
+                leftover. If not, the leftover is weighed, the coil is partial, and the coil's next
+                order starts with the leftover. Tips and tails, the leftover, and both together must
+                weigh less than the start weight.
+            tags:
+                - Orders
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - steelFinished
+                            properties:
+                                tipsAndTailsKg:
+                                    type: number
+                                    nullable: true
+                                    minimum: 0
+                                    exclusiveMinimum: true
+                                    maximum: 50000
+                                    description: Up to 2 decimals. Optional, since the paper often leaves them blank
+                                    example: 38.5
+                                steelFinished:
+                                    type: boolean
+                                    example: false
+                                leftoverKg:
+                                    type: number
+                                    minimum: 0
+                                    exclusiveMinimum: true
+                                    maximum: 50000
+                                    description: Up to 2 decimals. Required when steelFinished is false, and not allowed when it is true
+                                    example: 212.4
+            responses:
+                200:
+                    description: The closed order, with its hours
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Order"
+                400:
+                    description: Invalid id, or a missing or wrong weight
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The order is not open, or has no hours
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/orders/{id}/deactivate:
         patch:
             summary: Take out an open order created by mistake, with a reason
