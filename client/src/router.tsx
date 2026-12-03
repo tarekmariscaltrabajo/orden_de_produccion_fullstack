@@ -42,6 +42,7 @@ import {
     ordersLoader
 } from "./loaders/orderLoaders"
 import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
+import { orderHourAction } from "./actions/orderHourActions"
 
 export const router = createBrowserRouter([
     // Only while developing, left out of the build: /dev/cargando shows the loading screen held
@@ -54,6 +55,8 @@ export const router = createBrowserRouter([
     { path: "ordenes/nueva/rollos", loader: coilOptionsLoader },
     { path: "ordenes/nueva/rollo", loader: coilForOrderLoader },
     { path: "ordenes/nueva/calculo", loader: orderPreviewLoader },
+    // Captures, corrects or takes out an hour of an order, from the dialog of its detail
+    { path: "ordenes/:id/horas", action: orderHourAction },
     {
         path: "/",
         element: <Layout />,
