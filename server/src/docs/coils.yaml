@@ -39,7 +39,7 @@ paths:
                   example: "2026-11-30"
             responses:
                 200:
-                    description: A page of coils, each with its material
+                    description: A page of coils, each with its material and what its orders say
                     content:
                         application/json:
                             schema:
@@ -48,7 +48,7 @@ paths:
                                     data:
                                         type: array
                                         items:
-                                            $ref: "#/components/schemas/Coil"
+                                            $ref: "#/components/schemas/CoilListItem"
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
