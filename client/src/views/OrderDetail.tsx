@@ -1,10 +1,13 @@
 import { useCallback, useState, type ReactNode } from "react"
-import { ArchiveBoxXMarkIcon } from "@heroicons/react/24/outline"
+import { ArchiveBoxXMarkIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData } from "react-router"
 import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
+import OrderHourDialog from "../components/OrderHourDialog"
+import OrderHoursSection from "../components/OrderHoursSection"
 import OrderStatusBadge from "../components/OrderStatusBadge"
 import type { orderLoader } from "../loaders/orderLoaders"
 import { dieType } from "../types/die"
+import type { OrderHour } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { formatDateTime, formatDay, formatGrossWeight, formatNumber } from "../utils/format"
 
@@ -58,6 +61,11 @@ export default function OrderDetail() {
     const order = useLoaderData<typeof orderLoader>()
     const [isDeactivateOpen, setIsDeactivateOpen] = useState(false)
     const closeDeactivate = useCallback(() => setIsDeactivateOpen(false), [])
+    // The hour dialog: closed, capturing a new hour, or correcting one
+    const [hourDialog, setHourDialog] = useState<{ hour?: OrderHour } | null>(null)
+    const closeHourDialog = useCallback(() => setHourDialog(null), [])
+    const isOpen = order.status === "open"
+    const allHoursTaken = order.hours.length >= 24
     const [createdDay, createdTime] = formatDateTime(order.createdAt).split(", ")
     const [inactiveDay, inactiveTime] = formatDateTime(order.updatedAt).split(", ")
     const { die, coil, lot } = order
@@ -82,15 +90,17 @@ export default function OrderDetail() {
                         Creada el {createdDay} a las {createdTime}
                     </p>
                 </div>
-                {order.status === "open" && (
+                {isOpen && (
                     <div className="flex flex-wrap justify-end gap-2.5">
                         <button
                             type="button"
-                            disabled
-                            title="Siguiente paso"
-                            className="flex h-11 cursor-not-allowed items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 text-sm font-semibold text-ink-soft"
+                            onClick={() => setHourDialog({})}
+                            disabled={allHoursTaken}
+                            title={allHoursTaken ? "La orden ya tiene las 24 horas" : undefined}
+                            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            Capturar producción <span className="text-xs font-medium">Pronto</span>
+                            <PlusIcon className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
+                            Capturar hora
                         </button>
                         <button
                             type="button"
@@ -252,15 +262,20 @@ export default function OrderDetail() {
                 </div>
             </Card>
 
-            <section className="flex flex-col gap-1 rounded-xl border-[1.5px] border-dashed border-line-strong px-5 py-4">
-                <h2 className="text-lg font-bold text-ink-soft">Producción</h2>
-                <p className="text-sm text-ink-soft">
-                    Aquí irán la captura por hora (piezas y scrap por lado) y el cierre: puntas y
-                    colas, termina acero y sobrante. Siguiente paso.
-                </p>
-            </section>
+            <OrderHoursSection
+                order={order}
+                onEdit={isOpen ? (hour) => setHourDialog({ hour }) : undefined}
+            />
 
-            {order.status === "open" && (
+            {isOpen && (
+                <OrderHourDialog
+                    order={order}
+                    hour={hourDialog?.hour}
+                    open={hourDialog !== null}
+                    onClose={closeHourDialog}
+                />
+            )}
+            {isOpen && (
                 <DeactivateOrderDialog
                     orderId={order.id}
                     number={order.number}
