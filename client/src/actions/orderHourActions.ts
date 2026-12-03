@@ -8,20 +8,29 @@ import { idFrom } from "../utils/address"
 // pieces-12 and scrap-12
 export type HourFormErrors = Record<string, string[] | undefined>
 
+// A count as typed, or NaN. Commas are read as thousands, as the plant writes them: 1,250
+export function countOf(value: string) {
+    const text = value.trim()
+    if (/^\d+$/.test(text)) return Number(text)
+    if (/^\d{1,3}(,\d{3})+$/.test(text)) return Number(text.replaceAll(",", ""))
+    return NaN
+}
+
 // A count typed as text: whole, from 0. Empty is not 0: an hour says each number on purpose
 export function countError(value: string, label: "las piezas" | "el scrap") {
-    const text = value.trim()
-    if (text === "") return `Escribe ${label}. Si no hubo, pon 0.`
-    if (!/^\d+$/.test(text)) return "Escribe un número entero, sin decimales."
-    if (Number(text) > MAX_PIECES_PER_HOUR) return "Hasta 1,000,000 por hora."
+    if (value.trim() === "") return `Escribe ${label}. Si no hubo, pon 0.`
+    const count = countOf(value)
+    if (Number.isNaN(count)) return "Escribe solo un número entero, como 450."
+    if (count > MAX_PIECES_PER_HOUR) return "Hasta 1,000,000 por hora."
     return undefined
 }
 
 // Reads the hour form, or says what is wrong with it, field by field
 export function readHourForm(form: FormData): { input?: OrderHourInput; errors?: HourFormErrors } {
     const errors: HourFormErrors = {}
-    const hour = Number(form.get("hour"))
-    if (form.get("hour") === "" || !Number.isInteger(hour) || hour < 0 || hour > 23) {
+    const hourText = String(form.get("hour") ?? "")
+    const hour = Number(hourText)
+    if (!/^\d{1,2}$/.test(hourText) || hour > 23) {
         errors.hour = ["Elige la hora."]
     }
     const shift = Number(form.get("shift"))
@@ -35,7 +44,7 @@ export function readHourForm(form: FormData): { input?: OrderHourInput; errors?:
         const scrapError = countError(scrap, "el scrap")
         if (piecesError) errors[`pieces-${orderPartId}`] = [piecesError]
         if (scrapError) errors[`scrap-${orderPartId}`] = [scrapError]
-        return { orderPartId, pieces: Number(pieces), scrapPieces: Number(scrap) }
+        return { orderPartId, pieces: countOf(pieces), scrapPieces: countOf(scrap) }
     })
 
     if (Object.keys(errors).length > 0) return { errors }
