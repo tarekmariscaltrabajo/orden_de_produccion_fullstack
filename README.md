@@ -156,6 +156,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
+La lista de rollos muestra, además, el acero disponible para su siguiente orden ("En prensa N", con enlace a esa orden, mientras una lo tiene) y cuántas órdenes lo usaron ("2 · 1 abierta"). Desde 1024 px cabe el gross weight más grande, 7065.0000000000; más angosta, la tabla se desliza de lado.
+
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
 
 En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. Al tocar el folio se abre una lista con hasta 10 rollos que puede usar la orden (`/api/orders/coils`), que se filtra mientras se teclea: por el inicio del folio o por parte del material. Se elige con clic, con el dedo, o con las flechas y Enter, y Esc la cierra. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir, y espera a que se cierre la lista. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden se abre su detalle.
@@ -307,7 +309,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 ## Pendientes
 
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
-- [ ] **Pantalla de las columnas Disponible (kg) y Órdenes en la lista de rollos:** “En prensa N” mientras una orden lo tiene, y “2 · 1 abierta”.
 - [ ] **Consumos en el detalle del rollo**, con su propio sketch: sus órdenes con peso de inicio, acero usado, puntas y colas y sobrante.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
@@ -316,6 +317,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
+- [x] **Columnas Disponible (kg) y Órdenes en la lista de rollos:** el acero para la siguiente orden, “En prensa N” con enlace a su orden mientras una lo tiene, y “2 · 1 abierta”.
 - [x] **API de Disponible y Órdenes en la lista de rollos**, con pruebas y Swagger.
 - [x] **Pantalla del cierre de la orden:** el botón y el modal en el detalle, con el sobrante pesado contra el esperado y sus avisos, y la tarjeta Cierre de una orden cerrada.
 - [x] **API del cierre de la orden:** puntas y colas, termina acero y sobrante; el rollo pasa a `partial` o `consumed`, y su siguiente orden arranca con el sobrante. Con pruebas y Swagger.
