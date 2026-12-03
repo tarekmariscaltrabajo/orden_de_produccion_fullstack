@@ -8,6 +8,7 @@ import {
     OrdersResponseSchema,
     type OrderStatus,
     type NewOrderInput,
+    type OrderHourInput,
     type OrderPlanInput
 } from "../types/order"
 import { api } from "./api"
@@ -44,6 +45,19 @@ export async function getOrderById(id: number) {
 // Only an open order can be taken out: its coil goes back to how it was
 export async function deactivateOrder(id: number, reason: string) {
     await api.patch(`/api/orders/${id}/deactivate`, { reason })
+}
+
+// The hours of an open order: captured, corrected or taken out
+export async function createOrderHour(orderId: number, hour: OrderHourInput) {
+    await api.post(`/api/orders/${orderId}/hours`, hour)
+}
+
+export async function updateOrderHour(orderId: number, hourId: number, hour: OrderHourInput) {
+    await api.put(`/api/orders/${orderId}/hours/${hourId}`, hour)
+}
+
+export async function deleteOrderHour(orderId: number, hourId: number) {
+    await api.delete(`/api/orders/${orderId}/hours/${hourId}`)
 }
 
 // Whether the coil with that folio can go in a new order, with the picked die if there is one

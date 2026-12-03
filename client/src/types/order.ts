@@ -157,6 +157,21 @@ export const OrderDetailSchema = object({
         piecesPerStroke: number()
     }),
     press: object({ id: number(), number: number() }),
+    hours: array(
+        object({
+            id: number(),
+            hour: number(),
+            shift: number(),
+            parts: array(
+                object({
+                    id: number(),
+                    orderPartId: number(),
+                    pieces: number(),
+                    scrapPieces: number()
+                })
+            )
+        })
+    ),
     parts: array(
         object({
             id: number(),
@@ -169,6 +184,18 @@ export const OrderDetailSchema = object({
 })
 
 export type OrderDetail = InferOutput<typeof OrderDetailSchema>
+export type OrderHour = OrderDetail["hours"][number]
+
+// An hour of one press gives far less: the same limit as the server
+export const MAX_PIECES_PER_HOUR = 1_000_000
+
+// What an hour sends: the hour, the shift and, for each part number of the order, its pieces
+// and scrap
+export type OrderHourInput = {
+    hour: number
+    shift: Shift
+    parts: { orderPartId: number; pieces: number; scrapPieces: number }[]
+}
 
 export const OrderDetailResponseSchema = object({ data: OrderDetailSchema })
 
