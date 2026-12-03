@@ -142,6 +142,8 @@ export const OrderDetailSchema = object({
     scrapPercent: number(),
     strokes: number(),
     createdAt: string(),
+    // The last change. An inactive order cannot change any more: for it, when it was taken out
+    updatedAt: string(),
     coil: object({
         id: number(),
         folio: number(),

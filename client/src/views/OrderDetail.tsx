@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react"
-import { ArchiveBoxXMarkIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline"
+import { ArchiveBoxXMarkIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData } from "react-router"
 import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
 import OrderStatusBadge from "../components/OrderStatusBadge"
@@ -59,6 +59,7 @@ export default function OrderDetail() {
     const [isDeactivateOpen, setIsDeactivateOpen] = useState(false)
     const closeDeactivate = useCallback(() => setIsDeactivateOpen(false), [])
     const [createdDay, createdTime] = formatDateTime(order.createdAt).split(", ")
+    const [inactiveDay, inactiveTime] = formatDateTime(order.updatedAt).split(", ")
     const { die, coil, lot } = order
 
     return (
@@ -107,21 +108,17 @@ export default function OrderDetail() {
                 )}
             </div>
 
+            {/* The badge already says the status: the notice says when and why, like the coil's */}
             {order.status === "inactive" && (
-                <p
+                <div
                     role="status"
-                    className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-bg px-4 py-3 text-sm text-warning-text"
+                    className="flex flex-col gap-0.5 rounded-xl border border-warning/40 bg-warning-bg px-4 py-3 text-sm text-warning-text"
                 >
-                    <ExclamationTriangleIcon
-                        className="mt-px size-5 shrink-0"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                    />
-                    <span>
-                        <strong className="font-semibold">Dada de baja.</strong>{" "}
-                        {order.inactiveReason}
-                    </span>
-                </p>
+                    <p className="font-semibold">
+                        Se dio de baja el {inactiveDay} a las {inactiveTime}
+                    </p>
+                    <p>{order.inactiveReason}</p>
+                </div>
             )}
 
             <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border border-line bg-white p-5">
