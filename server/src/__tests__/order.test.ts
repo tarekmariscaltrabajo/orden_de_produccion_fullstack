@@ -877,3 +877,225 @@ describe("hours of an order", () => {
         expect(res.body.errors).toEqual([{ msg: "Order not found" }])
     })
 })
+
+describe("PATCH /api/orders/:id/close", () => {
+    // Order 1 starts with the whole coil 9054: 1000 kg, 1.69658125 kg per stroke. Its hour at
+    // 7:00 gives 486 pieces and scrap per side: 486 strokes, 824.54 kg of steel
+    beforeEach(async () => {
+        await createOrder()
+    })
+
+    const captureHour = (orderId = 1, hour = 7) =>
+        request(server)
+            .post(`/api/orders/${orderId}/hours`)
+            .send({
+                hour,
+                shift: 1,
+                parts: [
+                    { orderPartId: orderId * 2 - 1, pieces: 480, scrapPieces: 6 },
+                    { orderPartId: orderId * 2, pieces: 478, scrapPieces: 8 }
+                ]
+            })
+    const close = (body: object, orderId = 1) =>
+        request(server).patch(`/api/orders/${orderId}/close`).send(body)
+    const leftSteel = { tipsAndTailsKg: 20.5, steelFinished: false, leftoverKg: 150.25 }
+
+    it("closes an order with steel left: the coil is partial", async () => {
+        await captureHour()
+        const res = await close(leftSteel)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            status: "closed",
+            tipsAndTailsKg: 20.5,
+            steelFinished: false,
+            leftoverKg: 150.25,
+            closedAt: "2026-12-02T15:00:00.000Z",
+            strokesUsed: 486,
+            steelUsedKg: 824.54,
+            coil: { status: "partial" }
+        })
+        expect(res.body.data.hours).toHaveLength(1)
+        expect(await coilStatus(9054)).toBe("partial")
+    })
+
+    it("starts the coil's next order with the leftover", async () => {
+        await captureHour()
+        await close(leftSteel)
+
+        const coil = await request(server).get("/api/orders/coil/9054")
+        const options = await request(server).get("/api/orders/coils?search=9054")
+        const res = await createOrder({ number: 9974 })
+
+        // 150.25 kg ÷ 1.69658125 kg = 88.6 strokes
+        expect(coil.body.data).toMatchObject({ subfolio: "9054.1", startWeightKg: 150.25 })
+        expect(options.body.data[0]).toMatchObject({ folio: 9054, startWeightKg: 150.25 })
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            subfolio: "9054.1",
+            startWeightKg: 150.25,
+            strokes: 88
+        })
+    })
+
+    it("keeps the leftover when the next order is deactivated", async () => {
+        await captureHour()
+        await close(leftSteel)
+        await createOrder({ number: 9974 })
+        await request(server).patch("/api/orders/2/deactivate").send({ reason: "Por error" })
+
+        const res = await request(server).get("/api/orders/coil/9054")
+
+        expect(await coilStatus(9054)).toBe("partial")
+        expect(res.body.data).toMatchObject({ subfolio: "9054.2", startWeightKg: 150.25 })
+    })
+
+    it("closes an order whose steel ran out: the coil is consumed", async () => {
+        await captureHour()
+        const res = await close({ tipsAndTailsKg: 12, steelFinished: true })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            status: "closed",
+            steelFinished: true,
+            leftoverKg: null
+        })
+        expect(await coilStatus(9054)).toBe("consumed")
+
+        const next = await createOrder({ number: 9974 })
+        expect(next.status).toBe(409)
+        expect(next.body.errors[0]).toMatchObject({ msg: "Coil is consumed", path: "coilFolio" })
+    })
+
+    it.each([
+        ["left out", {}],
+        ["null", { tipsAndTailsKg: null }]
+    ])("takes tips and tails %s: the paper often leaves them blank", async (_, tips) => {
+        await captureHour()
+        const res = await close({ steelFinished: false, leftoverKg: 150.25, ...tips })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.tipsAndTailsKg).toBeNull()
+    })
+
+    it("keeps the hours fixed once closed", async () => {
+        await captureHour()
+        await close(leftSteel)
+        const res = await captureHour(1, 8)
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Hours change only while the order is open" }])
+    })
+
+    it("brings the strokes and steel used in the detail, not in the list", async () => {
+        await captureHour()
+        const detail = await request(server).get("/api/orders/1")
+        const list = await request(server).get("/api/orders")
+
+        expect(detail.body.data).toMatchObject({ strokesUsed: 486, steelUsedKg: 824.54 })
+        expect(list.body.data[0].strokesUsed).toBeUndefined()
+    })
+
+    it("returns 409 for an order without hours", async () => {
+        const res = await close(leftSteel)
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "An order needs at least one hour to close" }])
+        expect(await coilStatus(9054)).toBe("in_process")
+    })
+
+    it.each([
+        ["closed", async () => close(leftSteel)],
+        [
+            "inactive",
+            async () => request(server).patch("/api/orders/1/deactivate").send({ reason: "Error" })
+        ]
+    ])("returns 409 for an order that is already %s", async (_, before) => {
+        await captureHour()
+        await before()
+        const res = await close(leftSteel)
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "Only an open order can be closed" }])
+    })
+
+    it.each<[string, object, string, string]>([
+        [
+            "without steelFinished",
+            { leftoverKg: 150 },
+            "Steel finished is required",
+            "steelFinished"
+        ],
+        [
+            "steelFinished as text",
+            { steelFinished: "false", leftoverKg: 150 },
+            "Steel finished must be true or false",
+            "steelFinished"
+        ],
+        [
+            "no leftover when the steel is left",
+            { steelFinished: false },
+            "Leftover is required when the steel is not finished",
+            "leftoverKg"
+        ],
+        [
+            "a leftover when the steel ran out",
+            { steelFinished: true, leftoverKg: 150 },
+            "Leftover goes only when the steel is not finished",
+            "leftoverKg"
+        ],
+        ...[0, -1, "150", 150.255, 50000.01].map((leftoverKg): [string, object, string, string] => [
+            `a leftover of ${JSON.stringify(leftoverKg)}`,
+            { steelFinished: false, leftoverKg },
+            "Leftover must be a number over 0 up to 50000, with up to 2 decimals",
+            "leftoverKg"
+        ]),
+        ...[0, -5, "20", 1.005].map((tipsAndTailsKg): [string, object, string, string] => [
+            `tips and tails of ${JSON.stringify(tipsAndTailsKg)}`,
+            { steelFinished: true, tipsAndTailsKg },
+            "Tips and tails must be a number over 0 up to 50000, with up to 2 decimals",
+            "tipsAndTailsKg"
+        ])
+    ])("returns 400 for %s", async (_, body, msg, path) => {
+        await captureHour()
+        const res = await close(body)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([expect.objectContaining({ msg, path })])
+        expect(await coilStatus(9054)).toBe("in_process")
+    })
+
+    it.each([
+        [
+            "a leftover of the whole start weight",
+            { steelFinished: false, leftoverKg: 1000 },
+            "Leftover must be less than the start weight",
+            "leftoverKg"
+        ],
+        [
+            "tips and tails of the whole start weight",
+            { steelFinished: true, tipsAndTailsKg: 1000 },
+            "Tips and tails must be less than the start weight",
+            "tipsAndTailsKg"
+        ],
+        [
+            "tips, tails and leftover over the start weight",
+            { steelFinished: false, tipsAndTailsKg: 600, leftoverKg: 400.01 },
+            "Tips and tails and leftover cannot weigh more than the start weight",
+            "leftoverKg"
+        ]
+    ])("returns 400 for %s", async (_, body, msg, path) => {
+        await captureHour()
+        const res = await close(body)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path }])
+    })
+
+    it("returns 404 when the order does not exist", async () => {
+        const res = await close(leftSteel, 99)
+
+        expect(res.status).toBe(404)
+        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+    })
+})

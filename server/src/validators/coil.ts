@@ -40,7 +40,13 @@ const text = (field: string, label: string) =>
 
 // A JSON number, not text, above min (or from min when inclusive), up to max,
 // with no more decimals than its column keeps
-function isMeasure(value: unknown, decimals: number, max: number, min = 0, inclusive = false) {
+export function isMeasure(
+    value: unknown,
+    decimals: number,
+    max: number,
+    min = 0,
+    inclusive = false
+) {
     if (typeof value !== "number" || !Number.isFinite(value)) return false
     if (inclusive ? value < min : value <= min) return false
     if (value > max) return false
@@ -61,7 +67,10 @@ const measure = (field: string, label: string, min: number, max: number, decimal
             `${label} must be a number from ${min} to ${max}, with up to ${decimals} decimals`
         )
 
-const weightKg = () => measure("weightKg", "Weight", 1, 50000, 2)
+// The heaviest coil the plant takes, in kg
+export const MAX_COIL_KG = 50000
+
+const weightKg = () => measure("weightKg", "Weight", 1, MAX_COIL_KG, 2)
 const widthMm = () => measure("widthMm", "Width", 10, 3000, 4)
 const thicknessMm = () => measure("thicknessMm", "Thickness", 0.1, 50, 4)
 const feedMm = () => measure("feedMm", "Feed", 10, 6000, 4)

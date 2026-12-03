@@ -5,8 +5,9 @@ import db from "../config/db"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
-import { orderIncludes } from "../models/includes"
-import { coilForOrder, PlanError, planOrder } from "./orderPlan"
+import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import { orderDetailIncludes, orderIncludes } from "../models/includes"
+import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { likeContains, likeStartsWith } from "./search"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
@@ -120,13 +121,23 @@ export const getCoilOptions: RequestHandler = async (req, res) => {
         order: [["folio", search ? "ASC" : "DESC"]],
         limit: COIL_OPTIONS_LIMIT
     })
-    // The weight a new order would start with, as coilForOrder gives it
+    // The weight a new order would start with, as coilForOrder gives it: a partial coil's
+    // last order, the one with the highest subfolio, says what it left
+    const lastOrders = await ProductionOrder.findAll({
+        attributes: ["coilId", "coilSequence", "status", "leftoverKg"],
+        where: {
+            coilId: coils.filter((coil) => coil.status === "partial").map((coil) => coil.id),
+            status: { [Op.ne]: "inactive" }
+        },
+        order: [["coilSequence", "DESC"]]
+    })
+    const lastOf = (coilId: number) => lastOrders.find((order) => order.coilId === coilId)
     res.json({
         data: coils.map((coil) => ({
             id: coil.id,
             folio: coil.folio,
             status: coil.status,
-            startWeightKg: coil.weightKg,
+            startWeightKg: startWeightOf(coil, lastOf(coil.id)),
             material: { id: coil.material!.id, code: coil.material!.code }
         }))
     })
@@ -201,6 +212,70 @@ export const createOrder: RequestHandler = async (req, res) => {
     }
     await result.order!.reload({ include: orderIncludes })
     res.status(201).json({ data: result.order })
+}
+
+// The weights of a closing against the steel the order started with, or the first one wrong
+function closingWeightError(start: number, tips: number | null, leftover: number | null) {
+    if (tips !== null && tips >= start) {
+        return { msg: "Tips and tails must be less than the start weight", path: "tipsAndTailsKg" }
+    }
+    if (leftover !== null && leftover >= start) {
+        return { msg: "Leftover must be less than the start weight", path: "leftoverKg" }
+    }
+    if (tips !== null && leftover !== null && tips + leftover > start) {
+        return {
+            msg: "Tips and tails and leftover cannot weigh more than the start weight",
+            path: "leftoverKg"
+        }
+    }
+    return null
+}
+
+// Closes an open order with at least one hour. Its hours stay fixed, and its coil is consumed
+// if the steel ran out, or partial if not: then the coil's next order starts with the leftover
+export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
+    const order = req.order!
+    const { steelFinished } = matchedData(req) as { steelFinished: boolean }
+    const tips: number | null = req.body.tipsAndTailsKg ?? null
+    const leftover: number | null = steelFinished ? null : req.body.leftoverKg
+
+    const weightError = closingWeightError(order.startWeightKg, tips, leftover)
+    if (weightError) {
+        return res.status(400).json({ errors: [weightError] })
+    }
+
+    const conflict = await db.transaction(async (transaction) => {
+        // Again under a lock, so two closings, or a closing and a deactivation, cannot both pass
+        const locked = await ProductionOrder.findByPk(order.id, {
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        })
+        if (locked!.status !== "open") return "Only an open order can be closed"
+        const hours = await ProductionOrderHour.count({ where: { orderId: order.id }, transaction })
+        if (hours === 0) return "An order needs at least one hour to close"
+
+        await locked!.update(
+            {
+                status: "closed",
+                tipsAndTailsKg: tips,
+                steelFinished,
+                leftoverKg: leftover,
+                closedAt: new Date()
+            },
+            { transaction }
+        )
+        await SteelCoil.update(
+            { status: steelFinished ? "consumed" : "partial" },
+            { where: { id: order.coilId }, transaction }
+        )
+        return null
+    })
+
+    if (conflict) {
+        return res.status(409).json({ errors: [{ msg: conflict }] })
+    }
+    await order.reload({ include: orderDetailIncludes })
+    res.json({ data: order })
 }
 
 // An open order created by mistake. Its coil goes back to how it was before the order:
