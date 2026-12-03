@@ -122,6 +122,8 @@ La captura por hora es la tabla del papel: una hora del reloj por renglón (`hou
 
 Una orden abierta con al menos una hora se cierra con `PATCH /api/orders/:id/close`, y ya no se reabre: sus horas quedan fijas. Se guardan las puntas y colas (`tipsAndTailsKg`, opcionales porque en el papel a veces quedan en blanco; si van, mayores que 0), si terminó el acero (`steelFinished`) y la hora del cierre (`closedAt`). Si terminó, el rollo pasa a `consumed` y no lleva sobrante. Si no, se pesa el sobrante (`leftoverKg`), el rollo pasa a `partial` y su siguiente orden arranca con ese peso. Las puntas y colas, el sobrante y los dos juntos pesan menos que el peso de inicio (`400`). Cerrar, dar de baja y capturar, corregir o quitar horas bloquean la orden y vuelven a revisar su estado dentro de su transacción, así que dos de ellas no se cruzan: un cierre y una baja a la vez dejan solo una, y una hora no entra después del cierre. El detalle de una orden trae `strokesUsed`, los golpes que usaron sus horas (por número de parte, piezas + scrap entre sus piezas por golpe, hacia arriba; el que necesitó más), y `steelUsedKg` = golpes usados × gross weight, para comparar el sobrante pesado con el esperado.
 
+La lista de rollos trae, de cada uno, lo que dicen sus órdenes: `orderCount`, cuántas lo usaron (abiertas y cerradas; una dada de baja fue un error y no cuenta); `openOrder`, la que lo tiene en una prensa (`id`, `number` y `pressNumber`), o `null`; y `availableKg`, el acero que tiene para su siguiente orden: todo su peso mientras ninguna lo usó, el sobrante que pesó su última orden si es `partial`, 0 si es `consumed`, y `null` mientras una orden lo tiene en una prensa (su acero se sabe al cerrarla) o si está `inactive`.
+
 Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
 
 `registeredFrom` y `registeredTo` de los rollos, y `dateFrom` y `dateTo` de las órdenes, son días `YYYY-MM-DD` y los dos cuentan. En las órdenes se compara su `orderDate`, que ya es el día de la planta. Las fechas se guardan en UTC, pero el filtro usa el día de la planta (`America/Mexico_City`, en `server/src/config/plant.ts`): un rollo registrado a las 8 p.m. es de ese día, no del siguiente.
@@ -305,7 +307,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 ## Pendientes
 
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
-- [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
+- [ ] **Pantalla de las columnas Disponible (kg) y Órdenes en la lista de rollos:** “En prensa N” mientras una orden lo tiene, y “2 · 1 abierta”.
+- [ ] **Consumos en el detalle del rollo**, con su propio sketch: sus órdenes con peso de inicio, acero usado, puntas y colas y sobrante.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
@@ -313,6 +316,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
+- [x] **API de Disponible y Órdenes en la lista de rollos**, con pruebas y Swagger.
 - [x] **Pantalla del cierre de la orden:** el botón y el modal en el detalle, con el sobrante pesado contra el esperado y sus avisos, y la tarjeta Cierre de una orden cerrada.
 - [x] **API del cierre de la orden:** puntas y colas, termina acero y sobrante; el rollo pasa a `partial` o `consumed`, y su siguiente orden arranca con el sobrante. Con pruebas y Swagger.
 - [x] **API de la captura por hora**, con pruebas y Swagger.
