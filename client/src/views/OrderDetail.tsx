@@ -267,14 +267,14 @@ export default function OrderDetail() {
                 onEdit={isOpen ? (hour) => setHourDialog({ hour }) : undefined}
             />
 
-            {isOpen && (
-                <OrderHourDialog
-                    order={order}
-                    hour={hourDialog?.hour}
-                    open={hourDialog !== null}
-                    onClose={closeHourDialog}
-                />
-            )}
+            {/* Always there: if the order stops being open while an hour is being captured, the
+                dialog stays to say why it was not saved */}
+            <OrderHourDialog
+                order={order}
+                hour={hourDialog?.hour}
+                open={hourDialog !== null}
+                onClose={closeHourDialog}
+            />
             {isOpen && (
                 <DeactivateOrderDialog
                     orderId={order.id}

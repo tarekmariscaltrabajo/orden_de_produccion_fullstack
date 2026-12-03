@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { XMarkIcon } from "@heroicons/react/24/outline"
 import { useFetcher } from "react-router"
 import { check, pipe, string, type GenericSchema } from "valibot"
@@ -113,6 +113,17 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
         }
     }, [fetcher.state, data, onClose])
 
+    // One save at a time: a double click would send the hour twice, and the second answer, that
+    // the hour is already captured, would hide that the first one saved it
+    const isSending = useRef(false)
+    useEffect(() => {
+        if (fetcher.state === "idle") isSending.current = false
+    }, [fetcher.state])
+    function sendOnce(event: FormEvent<HTMLFormElement>) {
+        if (isSending.current) event.preventDefault()
+        else isSending.current = true
+    }
+
     const formError = errors.form ?? errors.shift
     const valuesOf = (partId: number) => hour?.parts.find((given) => given.orderPartId === partId)
 
@@ -121,6 +132,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
             method="post"
             action={`/ordenes/${order.id}/horas`}
             noValidate
+            onSubmit={sendOnce}
             onChange={onChange}
             onBlur={onBlur}
             className="flex flex-col gap-4"
@@ -249,6 +261,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                                             type="text"
                                             inputMode="numeric"
                                             autoComplete="off"
+                                            maxLength={12}
                                             defaultValue={field.value ?? ""}
                                             data-first-field={
                                                 initialHour !== undefined &&
