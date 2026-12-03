@@ -12,7 +12,8 @@ export type HourFormErrors = Record<string, string[] | undefined>
 export function countOf(value: string) {
     const text = value.trim()
     if (/^\d+$/.test(text)) return Number(text)
-    if (/^\d{1,3}(,\d{3})+$/.test(text)) return Number(text.replaceAll(",", ""))
+    // A number with commas does not start with 0, since 0,250 could be a decimal comma
+    if (/^[1-9]\d{0,2}(,\d{3})+$/.test(text)) return Number(text.replaceAll(",", ""))
     return NaN
 }
 

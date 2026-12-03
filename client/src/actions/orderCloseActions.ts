@@ -9,11 +9,12 @@ export type CloseFormErrors = Partial<
 >
 
 // A weight as typed, or NaN: up to 2 decimals, with commas read as thousands, as the plant
-// writes them: 1,250.5
+// writes them: 1,250.5. A point may start or end it (.5, 5.). A number with commas does not
+// start with 0, since 0,250 could be a decimal comma
 export function weightOf(value: string) {
     const text = value.trim()
-    if (/^\d+(\.\d{1,2})?$/.test(text)) return Number(text)
-    if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(text)) return Number(text.replaceAll(",", ""))
+    if (/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(text)) return Number(text)
+    if (/^[1-9]\d{0,2}(,\d{3})+(\.\d{0,2})?$/.test(text)) return Number(text.replaceAll(",", ""))
     return NaN
 }
 
