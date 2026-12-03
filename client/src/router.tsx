@@ -44,6 +44,7 @@ import {
 } from "./loaders/orderLoaders"
 import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
 import { orderHourAction } from "./actions/orderHourActions"
+import { closeOrderAction } from "./actions/orderCloseActions"
 
 export const router = createBrowserRouter([
     // Only while developing, left out of the build: /dev/cargando shows the loading screen held
@@ -59,6 +60,8 @@ export const router = createBrowserRouter([
     // Captures, corrects or takes out an hour of an order, from the dialog of its detail. Opened by
     // hand, it goes to the order
     { path: "ordenes/:id/horas", action: orderHourAction, element: <ToOrder /> },
+    // Closes the order, from the dialog of its detail. Opened by hand, it goes to the order
+    { path: "ordenes/:id/cerrar", action: closeOrderAction, element: <ToOrder /> },
     {
         path: "/",
         element: <Layout />,
