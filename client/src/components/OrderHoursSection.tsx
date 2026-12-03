@@ -99,10 +99,13 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
         count === 0
             ? "Ninguna hora capturada"
             : order.status === "open"
-              ? `${captured} · se corrigen mientras la orden esté abierta`
+              ? count === 24
+                  ? `${captured}: ya están todas las del día · se corrigen mientras la orden esté abierta`
+                  : `${captured} · se corrigen mientras la orden esté abierta`
               : `${captured} · quedaron fijas con la orden`
-    // The hour and shift take a fixed share; the sides split the rest
-    const sideWidth = `${(onEdit ? 60 : 70) / (parts.length * 2)}%`
+    // The hour, shift and pencil take what they need at the table's narrowest, 640px; the sides
+    // split the rest, which fits a total of 24 hours at the limit: 24,000,000
+    const sideWidth = `${(onEdit ? 64.25 : 72.5) / (parts.length * 2)}%`
 
     return (
         <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
@@ -127,13 +130,13 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
                 <div className="relative overflow-x-auto rounded-lg border border-line">
                     <table className="w-full min-w-160 table-fixed text-sm">
                         <colgroup>
-                            <col className="w-[21%]" />
-                            <col className="w-[9%]" />
+                            <col className="w-[18.5%]" />
+                            <col className="w-[9.75%]" />
                             {parts.flatMap((part) => [
                                 <col key={`${part.id}-pieces`} style={{ width: sideWidth }} />,
                                 <col key={`${part.id}-scrap`} style={{ width: sideWidth }} />
                             ])}
-                            {onEdit && <col className="w-[10%]" />}
+                            {onEdit && <col className="w-[7.5%]" />}
                         </colgroup>
                         <thead className="bg-page">
                             <tr className="text-[12.5px] text-ink-soft">
@@ -224,7 +227,7 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
                                         ]
                                     })}
                                     {onEdit && (
-                                        <td className="px-2 py-1 text-right">
+                                        <td className="px-1.5 py-1 text-right">
                                             <button
                                                 type="button"
                                                 onClick={() => onEdit(hour)}
