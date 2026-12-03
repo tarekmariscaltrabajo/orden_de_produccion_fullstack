@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API, la pantalla para crearlas, su lista y su detalle; faltan la captura por hora y el cierre.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API, la pantalla para crearlas, su lista, su detalle y la captura por hora; falta el cierre.
 
 ## Qué hace
 
@@ -155,6 +155,8 @@ El gross weight y los golpes del formulario de rollos son una vista previa con l
 
 En la nueva orden no se calcula nada en el navegador: el lote, el subfolio, los golpes y las piezas meta los da el servidor con `/api/orders/preview` cada vez que cambian el troquel, la prensa, el turno o el rollo. Al tocar el folio se abre una lista con hasta 10 rollos que puede usar la orden (`/api/orders/coils`), que se filtra mientras se teclea: por el inicio del folio o por parte del material. Se elige con clic, con el dedo, o con las flechas y Enter, y Esc la cierra. La tarjeta del rollo pregunta a `/api/orders/coil/:folio` 300 ms después de dejar de escribir, y espera a que se cierre la lista. El turno se propone con la hora de la planta, con el horario propuesto en `client/src/utils/shift.ts`. Al crear la orden se abre su detalle.
 
+En el detalle de una orden abierta, "Capturar hora" abre un modal que propone la hora que acaba de pasar, si la orden no la tiene, y no ofrece las ya capturadas. El turno sigue a la hora hasta que se elige a mano. El lápiz de cada renglón abre el mismo modal con sus números y "Borrar esta hora", que pide confirmar. Arriba de la tabla, cada número de parte tiene sus piezas contra la meta, lo que falta y su scrap; pasarse de la meta se permite. Cerrada o dada de baja, la tabla queda sin botones. En pantallas angostas la tabla se desliza de lado y la hora se queda fija.
+
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
 El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejemplo `materials_code_key`), no con el texto del error: ese texto cambia según el idioma de PostgreSQL. Cada restricción única nueva se agrega a `uniqueConstraints` en `server/src/middleware/index.ts`.
@@ -295,7 +297,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Pantalla de la captura por hora** en el detalle de la orden, con el sketch del canvas.
 - [ ] **Cierre de la orden:** puntas y colas, termina acero y sobrante. Al cerrar, el rollo pasa a `partial` o `consumed`, y la siguiente orden arranca con el sobrante.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Columnas Disponible (kg) y Órdenes en la lista de rollos**, y los consumos en el detalle, en cuanto existan las órdenes.
@@ -305,6 +306,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Existencia de PT y bloquear el código de un número de parte usado en una orden**, en cuanto existan las órdenes.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
 - [x] **API de la captura por hora**, con pruebas y Swagger.
 - [x] **Detalle de una orden:** se abre desde la lista y al crearla, con el lote por partes, sus datos, el rollo y las piezas meta, y el modal para darla de baja con motivo.
 - [x] **Lista de órdenes:** búsqueda por número, lote o folio, filtros de prensa, fecha y estado como en la lista de rollos, y las dadas de baja solo en su filtro.
