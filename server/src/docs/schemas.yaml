@@ -81,6 +81,37 @@ components:
                 - consumed
                 - inactive
             description: Only deactivate and reactivate change it for now; the others will come from the orders
+        CoilListItem:
+            allOf:
+                - $ref: "#/components/schemas/Coil"
+                - type: object
+                  properties:
+                      availableKg:
+                          type: number
+                          nullable: true
+                          description: >-
+                              The steel it has for its next order: its whole weight while no order
+                              used it, the leftover its last order weighed if partial, 0 if consumed.
+                              Null while an order has it on a press, and for an inactive coil
+                          example: 1180.35
+                      orderCount:
+                          type: integer
+                          description: Its open and closed orders. A deactivated order does not count
+                          example: 1
+                      openOrder:
+                          type: object
+                          nullable: true
+                          description: The order that has it on a press, if any
+                          properties:
+                              id:
+                                  type: integer
+                                  example: 12
+                              number:
+                                  type: integer
+                                  example: 9981
+                              pressNumber:
+                                  type: integer
+                                  example: 4
         Coil:
             type: object
             properties:
