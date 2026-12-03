@@ -4,11 +4,29 @@ import CoilStatusBadge from "../components/CoilStatusBadge"
 import Pagination from "../components/Pagination"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { coilsLoader } from "../loaders/coilLoaders"
-import { COIL_STATUSES, coilStatusLabels } from "../types/coil"
+import { COIL_STATUSES, coilStatusLabels, type CoilListItem } from "../types/coil"
 import { formatGrossWeight, formatNumber } from "../utils/format"
 
 const fieldClass =
     "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+
+// The steel a coil has for its next order. While an order has it on a press, its weight is
+// known only when that order closes: it says which press, and leads to the order
+function Available({ coil }: { coil: CoilListItem }) {
+    if (coil.openOrder) {
+        return (
+            <Link
+                to={`/ordenes/${coil.openOrder.id}`}
+                title={`Orden ${coil.openOrder.number}`}
+                className="font-semibold text-accent underline"
+            >
+                En prensa {coil.openOrder.pressNumber}
+            </Link>
+        )
+    }
+    if (coil.availableKg === null) return <>—</>
+    return <span className="font-semibold">{formatNumber(coil.availableKg, 2)}</span>
+}
 
 export default function Coils() {
     const { coils, materials, filters } = useLoaderData<typeof coilsLoader>()
@@ -201,32 +219,39 @@ export default function Coils() {
                     </p>
                 ) : (
                     <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
-                        {/* Fixed shares of the width keep the columns still, whatever the rows show */}
-                        <table className="w-full min-w-170 table-fixed text-sm whitespace-nowrap">
+                        {/* Fixed shares of the width keep the columns still, whatever the rows show. From 1024px
+                            the largest gross weight, 7065.0000000000, fits; below, the table slides */}
+                        <table className="w-full min-w-256 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[8.5%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
                                         Folio
                                     </th>
-                                    <th className="w-[18.5%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[13.5%] border-b border-line px-2 py-3 font-semibold">
                                         Material
                                     </th>
-                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[8.5%] border-b border-line px-2 py-3 font-semibold">
                                         Factura
                                     </th>
-                                    <th className="w-[13.5%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[11%] border-b border-line px-2 py-3 font-semibold">
                                         Número de rollo
                                     </th>
-                                    <th className="w-[11.5%] border-b border-line px-2 py-3 text-right font-semibold">
+                                    <th className="w-[9%] border-b border-line px-2 py-3 text-right font-semibold">
                                         Peso (kg)
                                     </th>
-                                    <th className="w-[19.5%] border-b border-line px-2 py-3 text-right font-semibold">
+                                    <th className="w-[10%] border-b border-line px-2 py-3 text-right font-semibold">
+                                        Disponible (kg)
+                                    </th>
+                                    <th className="w-[13.5%] border-b border-line px-2 py-3 text-right font-semibold">
                                         Gross weight
                                     </th>
-                                    <th className="w-[14.5%] border-b border-line px-2 py-3 font-semibold">
+                                    <th className="w-[10.5%] border-b border-line px-2 py-3 text-right font-semibold">
+                                        Órdenes
+                                    </th>
+                                    <th className="w-[11%] border-b border-line px-2 py-3 font-semibold">
                                         Estado
                                     </th>
-                                    <th className="w-[5%] border-b border-line py-3">
+                                    <th className="w-[4%] border-b border-line py-3">
                                         <span className="sr-only">Ver</span>
                                     </th>
                                 </tr>
@@ -263,8 +288,21 @@ export default function Coils() {
                                             <td className="px-2 py-3 text-right tabular-nums">
                                                 {formatNumber(coil.weightKg, 2)}
                                             </td>
+                                            <td className="truncate px-2 py-3 text-right tabular-nums">
+                                                <Available coil={coil} />
+                                            </td>
                                             <td className="px-2 py-3 text-right tabular-nums">
                                                 {formatGrossWeight(coil.grossWeightKg)}
+                                            </td>
+                                            <td className="px-2 py-3 text-right tabular-nums">
+                                                {coil.orderCount}
+                                                {coil.openOrder && (
+                                                    <span className="text-xs text-ink-soft">
+                                                        {coil.orderCount === 1
+                                                            ? " abierta"
+                                                            : " · 1 abierta"}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td
                                                 className="px-2 py-3"
