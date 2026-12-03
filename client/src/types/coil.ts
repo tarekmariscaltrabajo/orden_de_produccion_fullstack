@@ -58,8 +58,20 @@ export const CoilSchema = object({
 
 export type Coil = InferOutput<typeof CoilSchema>
 
+// A coil in the list, with what its orders say: the steel it has for its next order (null
+// while an order has it on a press, or when inactive), how many open and closed orders used
+// it, and the open one with its press
+export const CoilListItemSchema = object({
+    ...CoilSchema.entries,
+    availableKg: nullable(number()),
+    orderCount: number(),
+    openOrder: nullable(object({ id: number(), number: number(), pressNumber: number() }))
+})
+
+export type CoilListItem = InferOutput<typeof CoilListItemSchema>
+
 export const CoilsResponseSchema = object({
-    data: array(CoilSchema),
+    data: array(CoilListItemSchema),
     meta: PaginationSchema
 })
 
