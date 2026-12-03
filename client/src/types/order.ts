@@ -141,6 +141,15 @@ export const OrderDetailSchema = object({
     grossWeightKg: number(),
     scrapPercent: number(),
     strokes: number(),
+    // What its hours used: the strokes and the steel they took (strokes × gross weight)
+    strokesUsed: number(),
+    steelUsedKg: number(),
+    // The closing: null while open. Tips and tails may be missing, as the paper often leaves
+    // them blank; the leftover is there only when the steel did not run out
+    tipsAndTailsKg: nullable(number()),
+    steelFinished: nullable(boolean()),
+    leftoverKg: nullable(number()),
+    closedAt: nullable(string()),
     createdAt: string(),
     // The last change. An inactive order cannot change any more: for it, when it was taken out
     updatedAt: string(),
@@ -195,6 +204,39 @@ export type OrderHourInput = {
     hour: number
     shift: Shift
     parts: { orderPartId: number; pieces: number; scrapPieces: number }[]
+}
+
+// What a part number of the order has given so far, hour after hour
+export function partTotals(hours: OrderHour[], orderPartId: number) {
+    let pieces = 0
+    let scrap = 0
+    for (const hour of hours) {
+        const given = hour.parts.find((hourPart) => hourPart.orderPartId === orderPartId)
+        pieces += given?.pieces ?? 0
+        scrap += given?.scrapPieces ?? 0
+    }
+    return { pieces, scrap }
+}
+
+// What closing an order sends: tips and tails if they were weighed, whether the steel ran out
+// and, if not, the leftover weighed
+export type CloseOrderInput = {
+    tipsAndTailsKg: number | null
+    steelFinished: boolean
+    leftoverKg?: number
+}
+
+// The leftover weighed and the expected one may differ by up to this share of the start weight
+// before the closing warns; it never stops it
+export const LEFTOVER_TOLERANCE = 0.03
+
+// The heaviest coil the plant takes, in kg: the same limit as the server
+export const MAX_COIL_KG = 50_000
+
+// The leftover the order's hours say the coil should have: what it started with, less the
+// steel its strokes took and the tips and tails. Below 0 when the hours used more than it had
+export function expectedLeftoverKg(order: OrderDetail, tipsAndTailsKg: number | null) {
+    return Math.round((order.startWeightKg - order.steelUsedKg - (tipsAndTailsKg ?? 0)) * 100) / 100
 }
 
 export const OrderDetailResponseSchema = object({ data: OrderDetailSchema })
