@@ -33,6 +33,7 @@ import LoadingPreview from "./views/LoadingPreview"
 import NewOrder from "./views/NewOrder"
 import Orders from "./views/Orders"
 import OrderDetail from "./views/OrderDetail"
+import ToOrder from "./components/ToOrder"
 import {
     coilForOrderLoader,
     coilOptionsLoader,
@@ -50,13 +51,14 @@ export const router = createBrowserRouter([
     // the loading screen brings its own menu
     ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
     // Data for the new order form while it is filled in: the coils to suggest, the coil a folio
-    // names, and the order
-    // as the server would save it. No screen of their own
-    { path: "ordenes/nueva/rollos", loader: coilOptionsLoader },
-    { path: "ordenes/nueva/rollo", loader: coilForOrderLoader },
-    { path: "ordenes/nueva/calculo", loader: orderPreviewLoader },
-    // Captures, corrects or takes out an hour of an order, from the dialog of its detail
-    { path: "ordenes/:id/horas", action: orderHourAction },
+    // names, and the order as the server would save it. No screen of their own: opened by hand,
+    // they go to the form. Their loaders never throw
+    { path: "ordenes/nueva/rollos", loader: coilOptionsLoader, element: <ToOrder /> },
+    { path: "ordenes/nueva/rollo", loader: coilForOrderLoader, element: <ToOrder /> },
+    { path: "ordenes/nueva/calculo", loader: orderPreviewLoader, element: <ToOrder /> },
+    // Captures, corrects or takes out an hour of an order, from the dialog of its detail. Opened by
+    // hand, it goes to the order
+    { path: "ordenes/:id/horas", action: orderHourAction, element: <ToOrder /> },
     {
         path: "/",
         element: <Layout />,
