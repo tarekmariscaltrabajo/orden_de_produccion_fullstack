@@ -4,6 +4,7 @@ import {
     CoilOptionsResponseSchema,
     OrderPlanResponseSchema,
     OrderResponseSchema,
+    OrderDetailResponseSchema,
     OrdersResponseSchema,
     type OrderStatus,
     type NewOrderInput,
@@ -33,6 +34,16 @@ export async function getOrders(filters: OrderFilters) {
         }
     })
     return parse(OrdersResponseSchema, data)
+}
+
+export async function getOrderById(id: number) {
+    const { data } = await api.get(`/api/orders/${id}`)
+    return parse(OrderDetailResponseSchema, data).data
+}
+
+// Only an open order can be taken out: its coil goes back to how it was
+export async function deactivateOrder(id: number, reason: string) {
+    await api.patch(`/api/orders/${id}/deactivate`, { reason })
 }
 
 // Whether the coil with that folio can go in a new order, with the picked die if there is one

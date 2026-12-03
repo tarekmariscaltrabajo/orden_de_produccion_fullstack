@@ -2,8 +2,14 @@ import { isAxiosError } from "axios"
 import type { LoaderFunctionArgs } from "react-router"
 import { getAllActiveDies } from "../services/DieService"
 import { getPresses } from "../services/PressService"
-import { getCoilForOrder, getCoilOptions, getOrders, previewOrder } from "../services/OrderService"
-import { pageFrom, redirectPastLastPage } from "../utils/address"
+import {
+    getCoilForOrder,
+    getCoilOptions,
+    getOrderById,
+    getOrders,
+    previewOrder
+} from "../services/OrderService"
+import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
 import type { Die } from "../types/die"
 import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
 import { is } from "valibot"
@@ -60,6 +66,10 @@ export async function ordersLoader({ request }: LoaderFunctionArgs) {
     ])
     redirectPastLastPage(url, orders.meta)
     return { orders, presses, filters }
+}
+
+export async function orderLoader({ params }: LoaderFunctionArgs) {
+    return getOrderById(idFrom(params.id))
 }
 
 export async function newOrderLoader() {

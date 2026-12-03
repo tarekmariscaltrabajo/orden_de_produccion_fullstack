@@ -245,7 +245,17 @@ export default function Orders() {
                                         }`}
                                     >
                                         <td className="truncate py-2.5 pr-2 pl-4 font-mono text-[15px] font-semibold">
-                                            {order.number}
+                                            <Link
+                                                to={`/ordenes/${order.id}`}
+                                                aria-label={`Ver orden ${order.number}`}
+                                                className={
+                                                    order.status === "inactive"
+                                                        ? "text-ink-soft hover:underline"
+                                                        : "text-accent hover:underline"
+                                                }
+                                            >
+                                                {order.number}
+                                            </Link>
                                         </td>
                                         <td className="px-2 py-2.5 tabular-nums">
                                             {formatDay(order.orderDate)}

@@ -32,14 +32,16 @@ import { editPressAction, newPressAction } from "./actions/pressActions"
 import LoadingPreview from "./views/LoadingPreview"
 import NewOrder from "./views/NewOrder"
 import Orders from "./views/Orders"
+import OrderDetail from "./views/OrderDetail"
 import {
     coilForOrderLoader,
     coilOptionsLoader,
     newOrderLoader,
+    orderLoader,
     orderPreviewLoader,
     ordersLoader
 } from "./loaders/orderLoaders"
-import { newOrderAction } from "./actions/orderActions"
+import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
 
 export const router = createBrowserRouter([
     // Only while developing, left out of the build: /dev/cargando shows the loading screen held
@@ -111,6 +113,17 @@ export const router = createBrowserRouter([
                 action: newOrderAction,
                 errorElement: <RouteError />,
                 handle: { screen: "Nueva orden" } satisfies ScreenHandle
+            },
+            {
+                path: "ordenes/:id",
+                element: <OrderDetail />,
+                loader: orderLoader,
+                action: deactivateOrderAction,
+                errorElement: <RouteError />,
+                handle: {
+                    screen: "la orden",
+                    list: { to: "/ordenes", label: "Órdenes" }
+                } satisfies ScreenHandle
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
             // The catalog lists share their title and tabs, which stay put between them

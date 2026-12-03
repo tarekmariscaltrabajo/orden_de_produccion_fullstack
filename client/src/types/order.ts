@@ -126,6 +126,50 @@ export const OrderListItemSchema = object({
 
 export type OrderListItem = InferOutput<typeof OrderListItemSchema>
 
+// An order with everything it was created with, for its detail
+export const OrderDetailSchema = object({
+    id: number(),
+    number: number(),
+    status: picklist(ORDER_STATUSES),
+    inactiveReason: nullable(string()),
+    orderDate: string(),
+    lot: string(),
+    shift: number(),
+    coilSequence: number(),
+    subfolio: string(),
+    startWeightKg: number(),
+    grossWeightKg: number(),
+    scrapPercent: number(),
+    strokes: number(),
+    createdAt: string(),
+    coil: object({
+        id: number(),
+        folio: number(),
+        status: picklist(COIL_STATUSES),
+        material: object({ code: string() })
+    }),
+    die: object({
+        id: number(),
+        name: string(),
+        kind: picklist(DIE_KINDS),
+        piecesPerStroke: number()
+    }),
+    press: object({ id: number(), number: number() }),
+    parts: array(
+        object({
+            id: number(),
+            position: picklist(PART_POSITIONS),
+            piecesPerStroke: number(),
+            goalPieces: number(),
+            partNumber: object({ id: number(), code: string(), name: string() })
+        })
+    )
+})
+
+export type OrderDetail = InferOutput<typeof OrderDetailSchema>
+
+export const OrderDetailResponseSchema = object({ data: OrderDetailSchema })
+
 export const OrdersResponseSchema = object({
     data: array(OrderListItemSchema),
     meta: PaginationSchema
