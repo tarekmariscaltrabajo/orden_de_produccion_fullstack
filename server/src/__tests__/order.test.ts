@@ -1159,3 +1159,103 @@ describe("PATCH /api/orders/:id/close", () => {
         expect(res.body.errors).toEqual([{ msg: "Order not found" }])
     })
 })
+
+describe("GET /api/coils with what their orders say", () => {
+    // Coil 9054: 1000 kg. Order 1 runs on press 7; its hour gives 486 pieces and scrap per side
+    const captureHour = () =>
+        request(server)
+            .post("/api/orders/1/hours")
+            .send({
+                hour: 7,
+                shift: 1,
+                parts: [
+                    { orderPartId: 1, pieces: 480, scrapPieces: 6 },
+                    { orderPartId: 2, pieces: 478, scrapPieces: 8 }
+                ]
+            })
+    const closeOrder = (body: object) => request(server).patch("/api/orders/1/close").send(body)
+    const coilInList = async (folio: number) => {
+        const res = await request(server).get("/api/coils")
+        return res.body.data.find((coil: { folio: number }) => coil.folio === folio)
+    }
+
+    it("gives an available coil its whole weight, with no orders", async () => {
+        expect(await coilInList(9054)).toMatchObject({
+            status: "available",
+            availableKg: 1000,
+            orderCount: 0,
+            openOrder: null
+        })
+    })
+
+    it("says the press of the open order, with no weight yet", async () => {
+        await createOrder()
+
+        expect(await coilInList(9054)).toMatchObject({
+            status: "in_process",
+            availableKg: null,
+            orderCount: 1,
+            openOrder: { id: 1, number: 9973, pressNumber: 7 }
+        })
+    })
+
+    it("gives a partial coil the leftover its last order weighed", async () => {
+        await createOrder()
+        await captureHour()
+        await closeOrder({ steelFinished: false, leftoverKg: 150.25 })
+
+        expect(await coilInList(9054)).toMatchObject({
+            status: "partial",
+            availableKg: 150.25,
+            orderCount: 1,
+            openOrder: null
+        })
+    })
+
+    it("counts the closed orders with the open one", async () => {
+        await createOrder()
+        await captureHour()
+        await closeOrder({ steelFinished: false, leftoverKg: 150.25 })
+        await createOrder({ number: 9974 })
+
+        expect(await coilInList(9054)).toMatchObject({
+            availableKg: null,
+            orderCount: 2,
+            openOrder: { id: 2, number: 9974 }
+        })
+    })
+
+    it("gives a consumed coil nothing", async () => {
+        await createOrder()
+        await captureHour()
+        await closeOrder({ steelFinished: true })
+
+        expect(await coilInList(9054)).toMatchObject({
+            status: "consumed",
+            availableKg: 0,
+            orderCount: 1
+        })
+    })
+
+    it("does not count a deactivated order", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Por error" })
+
+        expect(await coilInList(9054)).toMatchObject({
+            status: "available",
+            availableKg: 1000,
+            orderCount: 0,
+            openOrder: null
+        })
+    })
+
+    it("gives an inactive coil no weight", async () => {
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Duplicado" })
+
+        expect(await coilInList(9054)).toMatchObject({
+            status: "inactive",
+            availableKg: null,
+            orderCount: 0
+        })
+    })
+})
