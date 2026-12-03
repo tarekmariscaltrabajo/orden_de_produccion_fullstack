@@ -1,8 +1,10 @@
 import { isAxiosError } from "axios"
-import type { ActionFunctionArgs } from "react-router"
+import { redirect, type ActionFunctionArgs } from "react-router"
 import { flatten, safeParse } from "valibot"
-import { createOrder } from "../services/OrderService"
+import { createOrder, deactivateOrder } from "../services/OrderService"
+import { DeactivateFormSchema } from "../types/coil"
 import { NewOrderFormSchema } from "../types/order"
+import { idFrom } from "../utils/address"
 import { coilProblemMessage, orderServerMessages } from "../utils/orderMessages"
 
 export type OrderFormErrors = Partial<
@@ -32,9 +34,35 @@ export async function newOrderAction({ request }: ActionFunctionArgs) {
         return { errors: flatten(result.issues).nested as OrderFormErrors }
     }
 
+    let id: number
     try {
-        return { created: await createOrder(result.output) }
+        id = (await createOrder(result.output)).id
     } catch (error) {
         return serverErrors(error)
+    }
+    // The new order opens in its detail
+    return redirect(`/ordenes/${id}`)
+}
+
+const deactivateMessages: Record<string, string> = {
+    "A closed order cannot be deactivated": "No se puede dar de baja: la orden ya se cerró.",
+    "Order is already inactive": "La orden ya estaba dada de baja."
+}
+
+// Takes an open order out, with its reason
+export async function deactivateOrderAction({ request, params }: ActionFunctionArgs) {
+    const result = safeParse(DeactivateFormSchema, Object.fromEntries(await request.formData()))
+    if (!result.success) {
+        return { errors: flatten(result.issues).nested as { reason?: string[] } }
+    }
+    try {
+        await deactivateOrder(idFrom(params.id), result.output.reason)
+        return { done: true as const }
+    } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 409) {
+            const msg = error.response.data.errors?.[0]?.msg
+            return { conflict: deactivateMessages[msg] ?? "No se pudo dar de baja la orden." }
+        }
+        throw error
     }
 }

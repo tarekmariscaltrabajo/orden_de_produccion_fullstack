@@ -1,0 +1,278 @@
+import { useCallback, useState, type ReactNode } from "react"
+import { ArchiveBoxXMarkIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline"
+import { Link, useLoaderData } from "react-router"
+import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
+import OrderStatusBadge from "../components/OrderStatusBadge"
+import type { orderLoader } from "../loaders/orderLoaders"
+import { dieType } from "../types/die"
+import { positionLabels } from "../types/partNumber"
+import { formatDateTime, formatDay, formatGrossWeight, formatNumber } from "../utils/format"
+
+function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+    return (
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
+            <div>
+                <h2 className="text-lg font-bold">{title}</h2>
+                {hint && <p className="text-sm text-ink-soft">{hint}</p>}
+            </div>
+            {children}
+        </section>
+    )
+}
+
+function Datum({
+    label,
+    note,
+    children
+}: {
+    label: string
+    note?: ReactNode
+    children: ReactNode
+}) {
+    return (
+        <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-xs text-ink-soft">{label}</dt>
+            <dd className="text-[15px] font-semibold tabular-nums">
+                <span className="block truncate">{children}</span>
+                {note && <span className="block text-xs font-normal text-ink-soft">{note}</span>}
+            </dd>
+        </div>
+    )
+}
+
+// One part of the lot, with what it is under it
+function LotPart({ value, label }: { value: string; label: string }) {
+    return (
+        <span className="flex flex-col items-center gap-1">
+            <span className="rounded-lg bg-page px-2 py-1 font-mono text-[22px] font-semibold sm:px-2.5 sm:py-1.5 sm:text-[26px]">
+                {value}
+            </span>
+            <span className="text-xs text-ink-soft">{label}</span>
+        </span>
+    )
+}
+
+const julianOf = (lot: string) => Number(lot.slice(0, 3))
+
+export default function OrderDetail() {
+    const order = useLoaderData<typeof orderLoader>()
+    const [isDeactivateOpen, setIsDeactivateOpen] = useState(false)
+    const closeDeactivate = useCallback(() => setIsDeactivateOpen(false), [])
+    const [createdDay, createdTime] = formatDateTime(order.createdAt).split(", ")
+    const { die, coil, lot } = order
+
+    return (
+        <section className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                    <p className="text-sm text-ink-soft">
+                        <Link to="/ordenes" className="underline">
+                            Órdenes
+                        </Link>{" "}
+                        › Orden {order.number}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-3xl font-bold">
+                            Orden <span className="font-mono">{order.number}</span>
+                        </h1>
+                        <OrderStatusBadge status={order.status} />
+                    </div>
+                    <p className="text-sm text-ink-soft">
+                        Creada el {createdDay} a las {createdTime}
+                    </p>
+                </div>
+                {order.status === "open" && (
+                    <div className="flex flex-wrap justify-end gap-2.5">
+                        <button
+                            type="button"
+                            disabled
+                            title="Siguiente paso"
+                            className="flex h-11 cursor-not-allowed items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 text-sm font-semibold text-ink-soft"
+                        >
+                            Capturar producción <span className="text-xs font-medium">Pronto</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsDeactivateOpen(true)}
+                            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
+                        >
+                            <ArchiveBoxXMarkIcon
+                                className="size-4.5"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                            />
+                            Dar de baja
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {order.status === "inactive" && (
+                <p
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-bg px-4 py-3 text-sm text-warning-text"
+                >
+                    <ExclamationTriangleIcon
+                        className="mt-px size-5 shrink-0"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                    />
+                    <span>
+                        <strong className="font-semibold">Dada de baja.</strong>{" "}
+                        {order.inactiveReason}
+                    </span>
+                </p>
+            )}
+
+            <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border border-line bg-white p-5">
+                <div>
+                    <h2 className="text-lg font-bold">Lote</h2>
+                    <p className="text-sm text-ink-soft">
+                        El que va en las etiquetas del producto terminado
+                    </p>
+                </div>
+                <div aria-label={`Lote ${lot}`} className="flex flex-wrap gap-2">
+                    <LotPart value={lot.slice(0, 3)} label="día juliano" />
+                    <LotPart value={lot.slice(3, 5)} label="prensa" />
+                    <LotPart value={lot.slice(5, 6)} label="turno" />
+                    <LotPart value={lot.slice(6)} label="folio" />
+                </div>
+            </section>
+
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-5">
+                <Card title="Orden" hint="Los datos de arriba del papel">
+                    <dl className="grid grid-cols-2 gap-x-5 gap-y-4">
+                        <Datum label="Fecha" note={`día juliano ${julianOf(lot)}`}>
+                            {formatDay(order.orderDate)}
+                        </Datum>
+                        <Datum label="Turno">{order.shift}</Datum>
+                        <Datum label="Prensa">{order.press.number}</Datum>
+                        <Datum
+                            label="Troquel"
+                            note={
+                                die.kind === "LR"
+                                    ? "LR · 1 IZQ + 1 DER por golpe"
+                                    : `${dieType(die.kind, die.piecesPerStroke)} · ${die.piecesPerStroke} al centro por golpe`
+                            }
+                        >
+                            <Link
+                                to={`/catalogos/troqueles/${die.id}/editar`}
+                                title={die.name}
+                                className="font-mono text-sm text-accent underline"
+                            >
+                                {die.name}
+                            </Link>
+                        </Datum>
+                    </dl>
+                </Card>
+                <Card title="Rollo" hint="Copiado a la orden al crearla">
+                    <dl className="grid grid-cols-2 gap-x-5 gap-y-4">
+                        <Datum
+                            label="Subfolio"
+                            note={<span className="font-mono">{coil.material.code}</span>}
+                        >
+                            <Link
+                                to={`/aceros/rollos/${coil.id}`}
+                                className="font-mono text-accent underline"
+                            >
+                                {order.subfolio}
+                            </Link>
+                        </Datum>
+                        <Datum
+                            label="Peso de inicio"
+                            note={
+                                order.coilSequence === 0
+                                    ? "peso recibido del rollo"
+                                    : "lo que le quedó al rollo"
+                            }
+                        >
+                            {formatNumber(order.startWeightKg, 2)} kg
+                        </Datum>
+                        <Datum label="Gross weight" note="kg por golpe">
+                            <span className="font-mono text-sm">
+                                {formatGrossWeight(order.grossWeightKg)}
+                            </span>
+                        </Datum>
+                        <Datum
+                            label="Golpes"
+                            note={`scrap del rollo ${formatNumber(order.scrapPercent, 2)}%`}
+                        >
+                            {formatNumber(order.strokes)}
+                        </Datum>
+                    </dl>
+                </Card>
+            </div>
+
+            <Card
+                title="Piezas meta"
+                hint="Golpes × piezas por golpe × (100% − scrap), hacia abajo"
+            >
+                <div className="overflow-x-auto rounded-lg border border-line">
+                    <table className="w-full min-w-140 text-sm">
+                        <thead>
+                            <tr className="bg-page text-left text-xs text-ink-soft">
+                                <th className="w-22 border-b border-line px-3 py-2.5 font-semibold">
+                                    Lado
+                                </th>
+                                <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                    Número de parte
+                                </th>
+                                <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                    Nombre
+                                </th>
+                                <th className="border-b border-line px-3 py-2.5 text-right font-semibold">
+                                    Piezas por golpe
+                                </th>
+                                <th className="border-b border-line px-3 py-2.5 text-right font-semibold">
+                                    Meta
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {order.parts.map((part) => (
+                                <tr key={part.id} className="border-b border-line last:border-b-0">
+                                    <td className="px-3 py-2.5">
+                                        <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11.5px] font-bold text-accent">
+                                            {positionLabels[part.position]}
+                                        </span>
+                                    </td>
+                                    <td className="px-3 py-2.5 font-mono font-semibold">
+                                        {part.partNumber.code}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-ink-soft">
+                                        {part.partNumber.name}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">
+                                        {part.piecesPerStroke}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right text-[17px] font-bold tabular-nums">
+                                        {formatNumber(part.goalPieces)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Card>
+
+            <section className="flex flex-col gap-1 rounded-xl border-[1.5px] border-dashed border-line-strong px-5 py-4">
+                <h2 className="text-lg font-bold text-ink-soft">Producción</h2>
+                <p className="text-sm text-ink-soft">
+                    Aquí irán la captura por hora (piezas y scrap por lado) y el cierre: puntas y
+                    colas, termina acero y sobrante. Siguiente paso.
+                </p>
+            </section>
+
+            {order.status === "open" && (
+                <DeactivateOrderDialog
+                    orderId={order.id}
+                    number={order.number}
+                    coilFolio={coil.folio}
+                    nextSubfolio={`${coil.folio}.${order.coilSequence + 1}`}
+                    open={isDeactivateOpen}
+                    onClose={closeDeactivate}
+                />
+            )}
+        </section>
+    )
+}
