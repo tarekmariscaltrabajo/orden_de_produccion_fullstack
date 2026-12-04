@@ -3,11 +3,13 @@ import {
     createPartNumber,
     getPartNumberById,
     getPartNumbers,
-    updatePartNumber
+    updatePartNumber,
+    partNumberSorts
 } from "../handlers/partNumber"
 import { handleInputErrors, validatePartNumberExists } from "../middleware"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
+import { sortValidation } from "../validators/sort"
 import {
     createPartNumberValidator,
     listPartNumbersValidator,
@@ -16,7 +18,14 @@ import {
 
 const router = Router()
 
-router.get("/", paginationValidation, listPartNumbersValidator, handleInputErrors, getPartNumbers)
+router.get(
+    "/",
+    paginationValidation,
+    listPartNumbersValidator,
+    sortValidation(Object.keys(partNumberSorts)),
+    handleInputErrors,
+    getPartNumbers
+)
 
 router.get("/:id", idValidator, handleInputErrors, validatePartNumberExists, getPartNumberById)
 

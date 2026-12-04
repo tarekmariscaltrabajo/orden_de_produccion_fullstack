@@ -5,11 +5,13 @@ import {
     getCoilById,
     getCoils,
     reactivateCoil,
-    updateCoil
+    updateCoil,
+    coilSorts
 } from "../handlers/coil"
 import { handleInputErrors, validateCoilExists } from "../middleware"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
+import { sortValidation } from "../validators/sort"
 import {
     createCoilValidator,
     deactivateCoilValidator,
@@ -19,7 +21,14 @@ import {
 
 const router = Router()
 
-router.get("/", paginationValidation, listCoilsValidator, handleInputErrors, getCoils)
+router.get(
+    "/",
+    paginationValidation,
+    listCoilsValidator,
+    sortValidation(Object.keys(coilSorts)),
+    handleInputErrors,
+    getCoils
+)
 
 router.get("/:id", idValidator, handleInputErrors, validateCoilExists, getCoilById)
 

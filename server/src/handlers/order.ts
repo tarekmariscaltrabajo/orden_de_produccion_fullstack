@@ -3,7 +3,7 @@ import { matchedData } from "express-validator"
 import { Op, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
-import ProductionOrder from "../models/ProductionOrder.model"
+import ProductionOrder, { ORDER_STATUSES } from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import { orderDetailIncludes, orderIncludes } from "../models/includes"
@@ -11,11 +11,39 @@ import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { lockedStatus } from "./orderLock"
 import { enterProduction } from "./finishedProduct"
 import { likeContains, likeStartsWith } from "./search"
+import { column, rank, sortOrder, SortColumns, text } from "./sort"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
 
+// The columns the list can be sorted by. The coil goes by its subfolio, the press by number
+// and then shift, the goal by the pieces of all its part numbers, the status in its own order
+export const orderSorts: SortColumns = {
+    number: [column("ProductionOrder.number")],
+    date: [column("ProductionOrder.orderDate")],
+    lot: [column("ProductionOrder.lot")],
+    coil: [column("coil.folio"), column("ProductionOrder.coilSequence")],
+    die: [text("die.name")],
+    press: [column("press.number"), column("ProductionOrder.shift")],
+    goal: [
+        Sequelize.literal(
+            `(SELECT SUM(op."goalPieces") FROM "production_order_parts" op WHERE op."orderId" = "ProductionOrder"."id")`
+        )
+    ],
+    status: [rank("ProductionOrder.status", ORDER_STATUSES)]
+}
+
 export const getOrders: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, status, search, pressId, dateFrom, dateTo } = matchedData(req)
+    const {
+        page = 1,
+        limit = 20,
+        status,
+        search,
+        pressId,
+        dateFrom,
+        dateTo,
+        sort,
+        direction
+    } = matchedData(req)
     const offset = (page - 1) * limit
 
     const conditions: WhereOptions<ProductionOrder>[] = []
@@ -41,7 +69,7 @@ export const getOrders: RequestHandler = async (req, res) => {
     const { count, rows } = await ProductionOrder.findAndCountAll({
         where: { [Op.and]: conditions },
         include: orderIncludes,
-        order: [["number", "DESC"]],
+        order: sortOrder(orderSorts, [["number", "DESC"]], sort, direction),
         distinct: true,
         limit,
         offset

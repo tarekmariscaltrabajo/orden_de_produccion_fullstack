@@ -2,6 +2,7 @@ import { Router } from "express"
 import {
     createAdjustment,
     createExit,
+    finishedProductSorts,
     getFinishedProduct,
     getFinishedProducts
 } from "../handlers/finishedProduct"
@@ -13,6 +14,7 @@ import {
     listFinishedProductsValidator
 } from "../validators/finishedProduct"
 import { paginationValidation } from "../validators/pagination"
+import { sortValidation } from "../validators/sort"
 
 // The finished product (PT) of each part number: its stock and its movements, by the part
 // number's id
@@ -22,6 +24,7 @@ router.get(
     "/",
     paginationValidation,
     listFinishedProductsValidator,
+    sortValidation(Object.keys(finishedProductSorts)),
     handleInputErrors,
     getFinishedProducts
 )
