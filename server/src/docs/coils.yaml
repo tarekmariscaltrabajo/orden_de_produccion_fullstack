@@ -7,6 +7,24 @@ paths:
             parameters:
                 - $ref: "#/components/parameters/Page"
                 - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: "The column to sort by, empty values last and ties in the usual order. The available is availableKg: coils with none (inactive, or on a press) go last; orders counts the orders that used it; status goes available, in_process, partial, consumed, inactive. Without it, the newest folio first."
+                  schema:
+                      type: string
+                      enum:
+                          [
+                              folio,
+                              material,
+                              invoice,
+                              coilNumber,
+                              weight,
+                              available,
+                              grossWeight,
+                              orders,
+                              status
+                          ]
+                - $ref: "#/components/parameters/Direction"
                 - name: status
                   in: query
                   schema:

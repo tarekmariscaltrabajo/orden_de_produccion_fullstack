@@ -1547,6 +1547,14 @@ components:
                     type: integer
                     example: 5
     parameters:
+        Direction:
+            name: direction
+            in: query
+            description: Which way the sort column goes. Only with sort.
+            schema:
+                type: string
+                enum: [asc, desc]
+                default: asc
         CoilId:
             name: id
             in: path

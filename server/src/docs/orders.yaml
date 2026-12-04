@@ -8,6 +8,13 @@ paths:
             parameters:
                 - $ref: "#/components/parameters/Page"
                 - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: "The column to sort by, empty values last and ties in the usual order. The coil goes by subfolio, press by number and then shift, goal by the goal pieces of all the order's part numbers, status as open, closed, inactive. Without it, the newest number first."
+                  schema:
+                      type: string
+                      enum: [number, date, lot, coil, die, press, goal, status]
+                - $ref: "#/components/parameters/Direction"
                 - name: status
                   in: query
                   description: Without it, every order except the inactive ones

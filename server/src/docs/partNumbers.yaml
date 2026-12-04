@@ -8,6 +8,13 @@ paths:
             parameters:
                 - $ref: "#/components/parameters/Page"
                 - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: "The column to sort by, empty values last and ties in the usual order. The status puts active ones first. Without it, by code."
+                  schema:
+                      type: string
+                      enum: [code, name, die, stock, status]
+                - $ref: "#/components/parameters/Direction"
                 - name: includeInactive
                   in: query
                   schema:
