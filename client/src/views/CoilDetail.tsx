@@ -2,7 +2,6 @@ import { useCallback, useState, type ReactNode } from "react"
 import {
     ArrowUturnLeftIcon,
     ArchiveBoxXMarkIcon,
-    ClipboardDocumentListIcon,
     LinkIcon,
     PencilSquareIcon
 } from "@heroicons/react/24/outline"
@@ -12,6 +11,10 @@ import CoilStatusBadge from "../components/CoilStatusBadge"
 import DeactivateCoilDialog from "../components/DeactivateCoilDialog"
 import FieldError from "../components/FieldError"
 import type { coilLoader } from "../loaders/coilLoaders"
+import CoilConsumptionsSection from "../components/CoilConsumptionsSection"
+import CoilLogSection from "../components/CoilLogSection"
+import CoilNextOrderSection from "../components/CoilNextOrderSection"
+import CoilWeightSection from "../components/CoilWeightSection"
 import { formatDateTime, formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 
 function Card({ children }: { children: ReactNode }) {
@@ -40,32 +43,10 @@ function Datum({ label, children }: { label: string; children: ReactNode }) {
     )
 }
 
-function Figure({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-sm text-ink-soft">{label}</p>
-            <p className="text-[26px] font-bold break-all tabular-nums">{children}</p>
-        </div>
-    )
-}
-
-function Step({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
-    return (
-        <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-line bg-page px-3.5 py-3">
-            <p className="text-xs text-ink-soft">{label}</p>
-            <p className="text-lg font-bold break-all tabular-nums">{value}</p>
-            {note && <p className="text-xs text-ink-soft">{note}</p>}
-        </div>
-    )
-}
-
-const kg = <span className="text-[15px] font-medium text-ink-soft">kg</span>
-
 // Only a coil nobody is using can be taken out, the same rule the API applies
 const canDeactivate = (status: string) => status === "available" || status === "partial"
 
-// Until there are orders, no steel has been taken out of any coil: what is available is what
-// was received, and the first order gets sub-folio .0
+// A coil with what its orders say: its weight, data, consumptions, next order and log
 export default function CoilDetail() {
     const coil = useLoaderData<typeof coilLoader>()
     const reactivator = useFetcher<typeof coilStatusAction>()
@@ -74,8 +55,6 @@ export default function CoilDetail() {
     const isInactive = coil.status === "inactive"
     const reactivateConflict =
         reactivator.data && "conflict" in reactivator.data ? reactivator.data.conflict : undefined
-    const weight = formatNumber(coil.weightKg, 2)
-    const firstSubFolio = `${coil.folio}.0`
 
     return (
         <section className="flex flex-col gap-5">
@@ -155,7 +134,9 @@ export default function CoilDetail() {
                         )}
                     </div>
                     <p id="no-traceability" className="text-xs text-ink-soft">
-                        Sin trazabilidad todavía: el rollo no tiene órdenes
+                        {coil.consumptions.length === 0
+                            ? "Sin trazabilidad todavía: el rollo no tiene órdenes"
+                            : "La trazabilidad llega en un paso siguiente"}
                     </p>
                 </div>
             </div>
@@ -172,40 +153,16 @@ export default function CoilDetail() {
                 </div>
             )}
 
-            <Card>
-                <CardTitle title="Peso del rollo" />
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-                    <Figure label="Recibido">
-                        {weight} {kg}
-                    </Figure>
-                    <Figure label="Disponible">
-                        <span className="text-accent">{weight}</span> {kg}
-                    </Figure>
-                    <Figure label="Primer subfolio">
-                        <span className="font-mono">{firstSubFolio}</span>
-                    </Figure>
-                </div>
-                <div
-                    role="img"
-                    aria-label="Del peso recibido: 100 % disponible, todavía no se ha sacado acero"
-                    className="h-5 rounded-md bg-stock"
-                />
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                    <span className="flex items-center gap-2">
-                        <span className="size-3 rounded-[3px] border border-stock-line bg-stock" />
-                        Disponible {weight} kg · 100 %
-                    </span>
-                    <span className="text-ink-soft">
-                        Todavía no se ha sacado acero: en piezas, puntas y colas y diferencia
-                        aparecen con la primera orden.
-                    </span>
-                </div>
-            </Card>
+            <CoilWeightSection coil={coil} />
 
             <Card>
                 <CardTitle
                     title="Datos del rollo"
-                    aside="Sin órdenes: se puede corregir todo menos el avance"
+                    aside={
+                        coil.orderCount === 0
+                            ? "Sin órdenes: se puede corregir todo menos el avance"
+                            : undefined
+                    }
                 />
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-4">
                     <Datum label="Material">
@@ -240,75 +197,11 @@ export default function CoilDetail() {
                 )}
             </Card>
 
-            <Card>
-                <CardTitle title="Consumos" aside="Un consumo por orden" />
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong bg-page px-5 py-7 text-center">
-                    <ClipboardDocumentListIcon
-                        className="size-7 text-ink-soft"
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                    />
-                    <p className="font-semibold">
-                        Este rollo todavía no se ha usado en ninguna orden
-                    </p>
-                    <p className="max-w-lg text-sm text-ink-soft">
-                        Cuando se asigne a la primera, aquí aparece el subfolio{" "}
-                        <span className="font-mono font-semibold text-ink">{firstSubFolio}</span>{" "}
-                        con un peso de inicio de {weight} kg, y después sus golpes, piezas, puntas y
-                        colas y sobrante.
-                    </p>
-                </div>
-            </Card>
+            <CoilConsumptionsSection coil={coil} />
 
-            <Card>
-                <div className="flex flex-col gap-1">
-                    <h2 className="text-lg font-bold">
-                        Meta si se usa en la primera orden ({firstSubFolio})
-                    </h2>
-                    <p className="text-sm text-ink-soft">
-                        Las piezas dependen del troquel, que se elige al crear la orden. Después el
-                        rollo siempre va con ese troquel.
-                    </p>
-                </div>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-                    <Step label="Peso inicio" value={`${weight} kg`} note="el rollo completo" />
-                    <Step
-                        label="Scrap del rollo"
-                        value={`${formatNumber(coil.scrapPercent, 2)} %`}
-                        note="incluye puntas y colas"
-                    />
-                    <Step
-                        label="÷ Gross weight"
-                        value={
-                            <span className="font-mono">
-                                {formatGrossWeight(coil.grossWeightKg)}
-                            </span>
-                        }
-                    />
-                    <Step
-                        label="= Golpes posibles"
-                        value={formatNumber(coil.strokes)}
-                        note="redondeado hacia abajo"
-                    />
-                    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-dashed border-stock-line bg-accent-soft px-3.5 py-3">
-                        <p className="text-xs font-semibold text-accent">Piezas esperadas</p>
-                        <p className="text-lg font-bold text-ink-soft">—</p>
-                        <p className="text-xs">al elegir el troquel en la orden</p>
-                    </div>
-                </div>
-            </Card>
+            <CoilNextOrderSection coil={coil} />
 
-            <Card>
-                <h2 className="text-lg font-bold">Bitácora</h2>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    <span className="w-36 text-ink-soft">{formatDateTime(coil.createdAt)}</span>
-                    <span>Se registró el rollo con {weight} kg</span>
-                </div>
-                <p className="text-sm text-ink-soft">
-                    Aquí se irán sumando las órdenes que lo usen, sus cierres y los cambios de
-                    estado.
-                </p>
-            </Card>
+            <CoilLogSection coil={coil} />
 
             <DeactivateCoilDialog
                 folio={coil.folio}
