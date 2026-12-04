@@ -12,6 +12,8 @@ const serverMessages: Record<string, string> = {
     "Name already exists": "Ya existe un troquel con ese nombre.",
     "Kind cannot change: the die has part numbers":
         "El tipo ya no se puede cambiar: el troquel tiene números de parte.",
+    "Pieces per stroke cannot change: the die has part numbers":
+        "Las piezas por golpe ya no se pueden cambiar: el troquel tiene números de parte.",
     "Press does not exist": "Una de las prensas ya no existe. Recarga la pantalla.",
     "Press is inactive": "Una de las prensas está inactiva. Quítala o actívala en Prensas."
 }
