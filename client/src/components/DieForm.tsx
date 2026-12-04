@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { LockClosedIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useNavigation } from "react-router"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import {
@@ -37,6 +38,11 @@ const fieldClass = `rounded-lg border border-line-strong bg-white px-3 text-sm f
 const kindLabels: Record<DieKind, string> = {
     LR: "LR · izquierda y derecha",
     C: "C · central"
+}
+
+// Says a field can no longer change, next to its label
+function Locked() {
+    return <LockClosedIcon className="size-3.5 text-ink-soft" strokeWidth={2} aria-label="fijo" />
 }
 
 // What one stroke makes, in words. Undefined while the pieces per stroke are not 1, 2 or 4
@@ -78,10 +84,13 @@ export default function DieForm({
         actionErrors
     )
 
-    // The positions of its part numbers depend on the kind, so it stays as it is
+    // With part numbers the type stays as it is, kind and pieces per stroke together: their
+    // positions depend on the kind, and a C2 stays a C2
     const kindLocked = (die?.partNumbers.length ?? 0) > 0
 
     const [kind, setKind] = useState<DieKind | "">(die?.kind ?? "")
+    // An LR always makes 1 of each side
+    const piecesLocked = kindLocked || kind === "LR"
     const [pieces, setPieces] = useState(die ? String(die.piecesPerStroke) : "")
     // A new die takes its type from the end of the name, until the user picks one by hand.
     // An existing die keeps its own
@@ -140,11 +149,15 @@ export default function DieForm({
             </div>
 
             <fieldset className="flex flex-col gap-3" aria-describedby="kind-help kind-error">
-                <legend className="mb-1.5 text-sm font-semibold">
-                    Tipo{" "}
-                    <span aria-hidden="true" className="text-required">
-                        *
-                    </span>
+                <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                    Tipo
+                    {kindLocked ? (
+                        <Locked />
+                    ) : (
+                        <span aria-hidden="true" className="text-required">
+                            *
+                        </span>
+                    )}
                 </legend>
                 {/* The two options share one line; a narrow form wraps the text, not the options */}
                 <div className="flex flex-col gap-1.5">
@@ -187,25 +200,40 @@ export default function DieForm({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="piecesPerStroke" className="text-sm font-semibold">
-                        Piezas por golpe{" "}
-                        <span aria-hidden="true" className="text-required">
-                            *
-                        </span>
+                    <label
+                        htmlFor="piecesPerStroke"
+                        className="flex items-center gap-1.5 text-sm font-semibold"
+                    >
+                        Piezas por golpe
+                        {piecesLocked ? (
+                            <Locked />
+                        ) : (
+                            <span aria-hidden="true" className="text-required">
+                                *
+                            </span>
+                        )}
                     </label>
-                    {kind === "LR" ? (
+                    {piecesLocked ? (
                         <>
+                            {/* Read-only, not disabled: it still goes with the form */}
                             <input
                                 id="piecesPerStroke"
-                                value="1"
-                                disabled
-                                aria-describedby="pieces-help"
-                                className={`h-11 bg-page text-ink-soft ${fieldClass}`}
+                                name="piecesPerStroke"
+                                value={kind === "LR" ? "1" : pieces}
+                                readOnly
+                                aria-describedby="pieces-help pieces-error"
+                                className={`h-11 read-only:cursor-not-allowed read-only:border-line read-only:bg-page read-only:text-ink-soft read-only:focus:ring-0 ${fieldClass}`}
                             />
-                            <input type="hidden" name="piecesPerStroke" value="1" />
-                            <p id="pieces-help" className="text-xs text-ink-soft">
-                                Un LR saca 1 de cada lado.
-                            </p>
+                            <FieldError
+                                id="pieces-error"
+                                messages={errors?.piecesPerStroke}
+                                helpId="pieces-help"
+                                help={
+                                    kindLocked
+                                        ? "Ya no se pueden cambiar: el troquel tiene números de parte."
+                                        : "Un LR siempre saca 1 de cada lado."
+                                }
+                            />
                         </>
                     ) : (
                         <>
