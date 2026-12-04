@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Se están haciendo las **órdenes de producción**: ya están la API, la pantalla para crearlas, su lista, su detalle y la captura por hora; falta el cierre.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes.
 
 ## Qué hace
 
@@ -167,6 +167,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/ordenes`                               | Lista de órdenes con sus filtros; sin las dadas de baja, salvo en su filtro                                           |
 | `/ordenes/nueva`                         | Crear una orden: troquel, prensa, turno y folio del rollo, con el lote, los golpes y las piezas meta antes de guardar |
 | `/ordenes/:id`                           | Detalle de una orden: lote, datos, rollo y piezas meta; darla de baja con motivo si está abierta                      |
+| `/producto-terminado`                    | Existencia de cada número de parte; registrar una salida o ajustar                                                    |
+| `/producto-terminado/:id`                | Detalle de un número de parte: su existencia, de dónde vino y sus movimientos                                         |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
@@ -184,7 +186,9 @@ En el detalle de una orden abierta, "Capturar hora" abre un modal que propone la
 
 "Cerrar orden" se habilita con al menos una hora y abre un modal con lo que se produjo (piezas y scrap por lado, golpes y acero usados), las puntas y colas, opcionales, y si terminó el acero. Si no terminó, se teclea el sobrante pesado y al lado sale el esperado: peso de inicio − acero usado − puntas y colas. Si difieren más de 3% del peso de inicio, o si se dice que terminó y se esperaba acero, avisa en ámbar sin impedir el cierre; también avisa si las horas usan más acero del que tenía la orden. Los pesos aceptan comas de miles y hasta 2 decimales. Una orden cerrada muestra la tarjeta Cierre: cuándo, puntas y colas, termina acero, sobrante contra esperado, acero usado y cómo quedó el rollo.
 
-Las direcciones que solo usan los formularios (`/ordenes/nueva/rollos`, `/rollo`, `/calculo`, `/ordenes/:id/horas` y `/ordenes/:id/cerrar`) no tienen pantalla: abiertas a mano llevan a la nueva orden o a la orden.
+En **Producto terminado**, la lista muestra la existencia de cada número de parte, las piezas que esperan en órdenes abiertas (entran al cerrarlas) y su último movimiento. Filtra por código o nombre y por con o sin existencia, y acepta `?buscar=`, `?existencia=con|sin`, `?inactivos=1` y `?pagina=`. El detalle suma lo que entró por producción, lo que salió y los ajustes, y lista los movimientos de lo más nuevo a lo más viejo por fecha (en el mismo día, en el orden en que se registraron) con la existencia que dejó cada uno; los de producción llevan a su orden. "Registrar salida" pide cantidad, fecha y la remisión o factura, y no deja sacar más de lo que hay; "Ajustar existencia" acepta positivo o negativo (`−5`) con su motivo. Desde la lista se elige el número de parte, y para una salida solo salen los que tienen existencia. Antes de guardar dice cuántas piezas quedarán, y un doble clic lo registra una sola vez. Un movimiento no se edita ni se borra: un error se corrige con un ajuste. El catálogo de números de parte tiene la columna Existencia, con enlace a su detalle.
+
+Las direcciones que solo usan los formularios (`/ordenes/nueva/rollos`, `/rollo`, `/calculo`, `/ordenes/:id/horas`, `/ordenes/:id/cerrar` y `/producto-terminado/movimientos`) no tienen pantalla: abiertas a mano llevan a la nueva orden, a la orden o a producto terminado.
 
 `search` busca con `ILIKE`, así que no distingue mayúsculas, pero sí acentos: `lamina` no encuentra `Lámina`. Los comodines `%` y `_` se escapan y cuentan como caracteres normales.
 
@@ -329,9 +333,9 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
-- [ ] **Pantallas de producto terminado**, con el sketch del canvas: la lista con su existencia, el detalle con sus movimientos, registrar salida y ajustar.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Pantallas de producto terminado:** la lista con su existencia y las piezas en órdenes abiertas, el detalle con sus movimientos por fecha, registrar salida y ajustar, y la columna Existencia en el catálogo de números de parte.
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
 - [x] **API de producto terminado:** la existencia de cada número de parte con sus movimientos, las entradas al cerrar una orden, las salidas y los ajustes, y el código de un número de parte en órdenes bloqueado. Con pruebas y Swagger.
 - [x] **Editar un rollo con órdenes:** folio, material, peso, medidas y scrap en gris con candado, el aviso de qué órdenes lo usan y por qué, y en el detalle la regla en la tarjeta Datos del rollo.
