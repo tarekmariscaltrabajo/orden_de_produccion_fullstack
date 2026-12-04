@@ -51,8 +51,9 @@ export const PartNumberSchema = object({
 
 export type PartNumber = InferOutput<typeof PartNumberSchema>
 
+// In the list, each one with its finished product stock
 export const PartNumbersResponseSchema = object({
-    data: array(PartNumberSchema),
+    data: array(object({ ...PartNumberSchema.entries, stockPieces: number() })),
     meta: PaginationSchema
 })
 

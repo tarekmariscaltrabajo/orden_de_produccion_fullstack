@@ -13,6 +13,7 @@ import Pagination from "../components/Pagination"
 import StatusBadge from "../components/StatusBadge"
 import type { partNumbersLoader } from "../loaders/partNumberLoaders"
 import { positionLabels } from "../types/partNumber"
+import { formatNumber } from "../utils/format"
 
 export default function PartNumbers() {
     const { partNumbers, dies, includeInactive, search } = useLoaderData<typeof partNumbersLoader>()
@@ -129,14 +130,17 @@ export default function PartNumbers() {
                             <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[22%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
                                             Código
                                         </th>
                                         <th className="border-b border-line px-3 py-2.5 font-semibold">
                                             Nombre
                                         </th>
-                                        <th className="w-[30%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[27%] border-b border-line px-3 py-2.5 font-semibold">
                                             Troquel
+                                        </th>
+                                        <th className="w-[11%] border-b border-line px-3 py-2.5 text-right font-semibold">
+                                            Existencia
                                         </th>
                                         <th className="w-[12%] border-b border-line px-3 py-2.5 font-semibold">
                                             Estado
@@ -187,6 +191,15 @@ export default function PartNumbers() {
                                                     Sin troquel
                                                 </td>
                                             )}
+                                            <td className="px-3 py-2.5 text-right tabular-nums">
+                                                <Link
+                                                    to={`/producto-terminado/${partNumber.id}`}
+                                                    title="Ver su producto terminado"
+                                                    className={`font-semibold hover:underline ${partNumber.stockPieces === 0 ? "text-ink-soft" : "text-accent"}`}
+                                                >
+                                                    {formatNumber(partNumber.stockPieces)}
+                                                </Link>
+                                            </td>
                                             <td className="px-3 py-2.5">
                                                 <StatusBadge isActive={partNumber.isActive} />
                                             </td>
