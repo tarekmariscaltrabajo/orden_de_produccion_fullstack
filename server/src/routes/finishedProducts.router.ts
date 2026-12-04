@@ -1,0 +1,50 @@
+import { Router } from "express"
+import {
+    createAdjustment,
+    createExit,
+    getFinishedProduct,
+    getFinishedProducts
+} from "../handlers/finishedProduct"
+import { handleInputErrors, validatePartNumberExists } from "../middleware"
+import { idValidator } from "../validators"
+import {
+    adjustmentValidator,
+    exitValidator,
+    listFinishedProductsValidator
+} from "../validators/finishedProduct"
+import { paginationValidation } from "../validators/pagination"
+
+// The finished product (PT) of each part number: its stock and its movements, by the part
+// number's id
+const router = Router()
+
+router.get(
+    "/",
+    paginationValidation,
+    listFinishedProductsValidator,
+    handleInputErrors,
+    getFinishedProducts
+)
+
+router.get("/:id", idValidator, handleInputErrors, validatePartNumberExists, getFinishedProduct)
+
+// Pieces out to a customer, and corrections of the stock. Movements are never edited
+router.post(
+    "/:id/exits",
+    idValidator,
+    exitValidator,
+    handleInputErrors,
+    validatePartNumberExists,
+    createExit
+)
+
+router.post(
+    "/:id/adjustments",
+    idValidator,
+    adjustmentValidator,
+    handleInputErrors,
+    validatePartNumberExists,
+    createAdjustment
+)
+
+export default router
