@@ -1,4 +1,4 @@
-import { createBrowserRouter, redirect } from "react-router"
+import { createBrowserRouter, Navigate, redirect } from "react-router"
 import Layout from "./layouts/Layout"
 import CatalogLayout from "./layouts/CatalogLayout"
 import Home from "./views/Home"
@@ -34,6 +34,10 @@ import NewOrder from "./views/NewOrder"
 import Orders from "./views/Orders"
 import OrderDetail from "./views/OrderDetail"
 import ToOrder from "./components/ToOrder"
+import FinishedProducts from "./views/FinishedProducts"
+import FinishedProductDetail from "./views/FinishedProductDetail"
+import { finishedProductLoader, finishedProductsLoader } from "./loaders/finishedProductLoaders"
+import { movementAction } from "./actions/finishedProductActions"
 import {
     coilForOrderLoader,
     coilOptionsLoader,
@@ -62,6 +66,13 @@ export const router = createBrowserRouter([
     { path: "ordenes/:id/horas", action: orderHourAction, element: <ToOrder /> },
     // Closes the order, from the dialog of its detail. Opened by hand, it goes to the order
     { path: "ordenes/:id/cerrar", action: closeOrderAction, element: <ToOrder /> },
+    // Records an exit or an adjustment of finished product, from its dialogs. Opened by hand, it
+    // goes to the list
+    {
+        path: "producto-terminado/movimientos",
+        action: movementAction,
+        element: <Navigate to="/producto-terminado" replace />
+    },
     {
         path: "/",
         element: <Layout />,
@@ -131,6 +142,23 @@ export const router = createBrowserRouter([
                 handle: {
                     screen: "la orden",
                     list: { to: "/ordenes", label: "Órdenes" }
+                } satisfies ScreenHandle
+            },
+            {
+                path: "producto-terminado",
+                element: <FinishedProducts />,
+                loader: finishedProductsLoader,
+                errorElement: <RouteError />,
+                handle: { screen: "Producto terminado" } satisfies ScreenHandle
+            },
+            {
+                path: "producto-terminado/:id",
+                element: <FinishedProductDetail />,
+                loader: finishedProductLoader,
+                errorElement: <RouteError />,
+                handle: {
+                    screen: "el número de parte",
+                    list: { to: "/producto-terminado", label: "Producto terminado" }
                 } satisfies ScreenHandle
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
