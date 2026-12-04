@@ -4,6 +4,7 @@ import { literal, Op, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 import { likeContains } from "./search"
+import { activeFirst, sortOrder, SortColumns, text } from "./sort"
 
 // How many coils of each material are in use: every status but inactive. Counted in the same
 // query as the page of materials
@@ -11,8 +12,16 @@ const activeCoilCount = literal(
     `(SELECT COUNT(*)::int FROM steel_coils WHERE steel_coils."materialId" = "Material"."id" AND steel_coils.status <> 'inactive')`
 )
 
+// The columns the list can be sorted by: coils counts those in use, as the list shows
+export const materialSorts: SortColumns = {
+    code: [text("Material.code")],
+    description: [text("Material.description")],
+    coils: [activeCoilCount],
+    status: [activeFirst("Material.isActive")]
+}
+
 export const getMaterials: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
+    const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
     const offset = (page - 1) * limit
 
     const where: WhereOptions<Material> = {}
@@ -29,7 +38,7 @@ export const getMaterials: RequestHandler = async (req, res) => {
     const { count, rows } = await Material.findAndCountAll({
         where,
         attributes: { include: [[activeCoilCount, "coilCount"]] },
-        order: [["code", "ASC"]],
+        order: sortOrder(materialSorts, [["code", "ASC"]], sort, direction),
         limit,
         offset
     })

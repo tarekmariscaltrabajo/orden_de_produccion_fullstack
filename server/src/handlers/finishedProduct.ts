@@ -9,6 +9,7 @@ import SteelCoil from "../models/SteelCoil.model"
 import { dieInclude } from "../models/includes"
 import { plantDay } from "./orderMath"
 import { likeContains } from "./search"
+import { sortOrder, SortColumns, text } from "./sort"
 
 // The good pieces of a closed order enter its part numbers' stock, once each, on the plant's
 // day it closed. Read again inside the closing, under the order's lock, so they are the hours
@@ -86,10 +87,36 @@ function movementBody(movement: FinishedProductMovement) {
     }
 }
 
+// The columns the list can be sorted by: what open orders carry counts their captured good
+// pieces, and the last movement goes by its day
+export const finishedProductSorts: SortColumns = {
+    code: [text("PartNumber.code")],
+    die: [text("die.name")],
+    stock: [stockOf('"PartNumber"."id"')],
+    openPieces: [
+        Sequelize.literal(
+            `(SELECT COALESCE(SUM(hp."pieces"), 0) FROM "production_orders" o JOIN "production_order_parts" op ON op."orderId" = o."id" JOIN "production_order_hours" h ON h."orderId" = o."id" JOIN "production_order_hour_parts" hp ON hp."hourId" = h."id" AND hp."orderPartId" = op."id" WHERE o."status" = 'open' AND op."partNumberId" = "PartNumber"."id")`
+        )
+    ],
+    lastMovement: [
+        Sequelize.literal(
+            `(SELECT MAX(m."day") FROM "finished_product_movements" m WHERE m."partNumberId" = "PartNumber"."id")`
+        )
+    ]
+}
+
 // The part numbers with their stock, what open orders carry of them and their last movement.
 // Inactive ones only when asked for; stock filters those with pieces or without
 export const getFinishedProducts: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, search, stock, includeInactive } = matchedData(req)
+    const {
+        page = 1,
+        limit = 20,
+        search,
+        stock,
+        includeInactive,
+        sort,
+        direction
+    } = matchedData(req)
     const offset = (page - 1) * limit
     const stockColumn = stockOf('"PartNumber"."id"')
 
@@ -108,7 +135,7 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
         attributes: ["id", "code", "name", "position", "isActive", [stockColumn, "stockPieces"]],
         where: { [Op.and]: conditions },
         include: [dieInclude],
-        order: [["code", "ASC"]],
+        order: sortOrder(finishedProductSorts, [["code", "ASC"]], sort, direction),
         limit,
         offset
     })

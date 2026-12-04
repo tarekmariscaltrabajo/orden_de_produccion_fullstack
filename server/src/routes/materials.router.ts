@@ -1,8 +1,15 @@
 import { Router } from "express"
-import { createMaterial, getMaterialById, getMaterials, updateMaterial } from "../handlers/material"
+import {
+    createMaterial,
+    getMaterialById,
+    getMaterials,
+    updateMaterial,
+    materialSorts
+} from "../handlers/material"
 import { handleInputErrors, validateMaterialExists } from "../middleware"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
+import { sortValidation } from "../validators/sort"
 import {
     createMaterialValidator,
     listMaterialsValidator,
@@ -11,7 +18,14 @@ import {
 
 const router = Router()
 
-router.get("/", paginationValidation, listMaterialsValidator, handleInputErrors, getMaterials)
+router.get(
+    "/",
+    paginationValidation,
+    listMaterialsValidator,
+    sortValidation(Object.keys(materialSorts)),
+    handleInputErrors,
+    getMaterials
+)
 
 router.get("/:id", idValidator, handleInputErrors, validateMaterialExists, getMaterialById)
 

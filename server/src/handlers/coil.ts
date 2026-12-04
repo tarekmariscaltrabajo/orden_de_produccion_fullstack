@@ -3,13 +3,14 @@ import { matchedData } from "express-validator"
 import { Op, Sequelize, Transaction, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Material from "../models/Material.model"
-import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
+import SteelCoil, { COIL_STATUSES, grossWeight, materialInclude } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
 import { likeContains } from "./search"
 import ProductionOrder from "../models/ProductionOrder.model"
 import Press from "../models/Press.model"
 import { startWeightOf } from "./orderPlan"
 import { historyOf } from "./coilHistory"
+import { column, rank, sortOrder, SortColumns, text } from "./sort"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -61,6 +62,28 @@ const registeredDay = Sequelize.cast(
     "DATE"
 )
 
+// The orders that used a coil: all but the deactivated ones, which were a mistake
+const ordersOfCoil = `FROM "production_orders" o WHERE o."coilId" = "SteelCoil"."id" AND o."status" <> 'inactive'`
+
+// The columns the list can be sorted by. Available follows availableKg: nothing for an
+// inactive coil or one on a press, so they go last; 0 when consumed; else the leftover of its
+// last order or its whole weight
+export const coilSorts: SortColumns = {
+    folio: [column("SteelCoil.folio")],
+    material: [text("material.code")],
+    invoice: [text("SteelCoil.invoice")],
+    coilNumber: [text("SteelCoil.coilNumber")],
+    weight: [column("SteelCoil.weightKg")],
+    available: [
+        Sequelize.literal(
+            `(CASE WHEN "SteelCoil"."status" = 'inactive' OR EXISTS (SELECT 1 ${ordersOfCoil} AND o."status" = 'open') THEN NULL WHEN "SteelCoil"."status" = 'consumed' THEN 0 ELSE COALESCE((SELECT o."leftoverKg" ${ordersOfCoil} ORDER BY o."coilSequence" DESC LIMIT 1), "SteelCoil"."weightKg") END)`
+        )
+    ],
+    grossWeight: [column("SteelCoil.grossWeightKg")],
+    orders: [Sequelize.literal(`(SELECT COUNT(*) ${ordersOfCoil})`)],
+    status: [rank("SteelCoil.status", COIL_STATUSES)]
+}
+
 export const getCoils: RequestHandler = async (req, res) => {
     const {
         page = 1,
@@ -69,7 +92,9 @@ export const getCoils: RequestHandler = async (req, res) => {
         materialId,
         search,
         registeredFrom,
-        registeredTo
+        registeredTo,
+        sort,
+        direction
     } = matchedData(req)
     const offset = (page - 1) * limit
 
@@ -95,7 +120,7 @@ export const getCoils: RequestHandler = async (req, res) => {
     const { count, rows } = await SteelCoil.findAndCountAll({
         where: { [Op.and]: conditions },
         include: [materialInclude],
-        order: [["folio", "DESC"]],
+        order: sortOrder(coilSorts, [["folio", "DESC"]], sort, direction),
         limit,
         offset
     })

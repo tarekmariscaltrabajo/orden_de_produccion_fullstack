@@ -7,13 +7,15 @@ import {
     getCoilOptions,
     getOrderById,
     getOrders,
-    previewOrder
+    previewOrder,
+    orderSorts
 } from "../handlers/order"
 import { createOrderHour, deleteOrderHour, updateOrderHour } from "../handlers/orderHour"
 import { handleInputErrors, validateOrderExists, validateOrderHourExists } from "../middleware"
 import { hourIdValidator, orderHourValidator } from "../validators/orderHour"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
+import { sortValidation } from "../validators/sort"
 import {
     closeOrderValidator,
     coilForOrderValidator,
@@ -26,7 +28,14 @@ import {
 
 const router = Router()
 
-router.get("/", paginationValidation, listOrdersValidator, handleInputErrors, getOrders)
+router.get(
+    "/",
+    paginationValidation,
+    listOrdersValidator,
+    sortValidation(Object.keys(orderSorts)),
+    handleInputErrors,
+    getOrders
+)
 
 router.get("/coils", coilOptionsValidator, handleInputErrors, getCoilOptions)
 

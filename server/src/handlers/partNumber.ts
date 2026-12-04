@@ -7,6 +7,7 @@ import { dieInclude } from "../models/includes"
 import { likeContains } from "./search"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import { stockOf } from "./finishedProduct"
+import { activeFirst, sortOrder, SortColumns, text } from "./sort"
 
 // A part number can only be put on a die that exists and is active, in a position
 // the die has: left or right on an LR die, center on a C die
@@ -23,8 +24,17 @@ async function dieError(dieId: number, position: PartPosition) {
     return null
 }
 
+// The columns the list can be sorted by
+export const partNumberSorts: SortColumns = {
+    code: [text("PartNumber.code")],
+    name: [text("PartNumber.name")],
+    die: [text("die.name")],
+    stock: [stockOf('"PartNumber"."id"')],
+    status: [activeFirst("PartNumber.isActive")]
+}
+
 export const getPartNumbers: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
+    const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
     const offset = (page - 1) * limit
 
     const where: WhereOptions<PartNumber> = {}
@@ -48,7 +58,7 @@ export const getPartNumbers: RequestHandler = async (req, res) => {
         attributes: { include: [[stockOf('"PartNumber"."id"'), "stockPieces"]] },
         where,
         include: [dieInclude],
-        order: [["code", "ASC"]],
+        order: sortOrder(partNumberSorts, [["code", "ASC"]], sort, direction),
         limit,
         offset
     })

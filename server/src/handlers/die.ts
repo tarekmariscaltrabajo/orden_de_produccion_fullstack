@@ -2,11 +2,12 @@ import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Op, WhereOptions } from "sequelize"
 import db from "../config/db"
-import Die from "../models/Die.model"
+import Die, { DIE_KINDS } from "../models/Die.model"
 import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import { partNumbersInclude, pressesInclude } from "../models/includes"
 import { likeContains } from "./search"
+import { activeFirst, column, rank, sortOrder, SortColumns, text } from "./sort"
 
 // What is wrong with the presses picked for a die, if anything. Each press must exist and
 // be active; one the die already runs on can stay even after it was deactivated
@@ -27,8 +28,15 @@ const dieOrder = [
     [{ model: Press, as: "presses" }, "number", "ASC"]
 ] as const
 
+// The columns the list can be sorted by. The type goes LR first, then C1, C2, C4
+export const dieSorts: SortColumns = {
+    name: [text("Die.name")],
+    type: [rank("Die.kind", DIE_KINDS), column("Die.piecesPerStroke")],
+    status: [activeFirst("Die.isActive")]
+}
+
 export const getDies: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, includeInactive, search } = matchedData(req)
+    const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
     const offset = (page - 1) * limit
 
     const where: WhereOptions<Die> = {}
@@ -51,7 +59,7 @@ export const getDies: RequestHandler = async (req, res) => {
     const { count, rows } = await Die.findAndCountAll({
         where,
         include: [partNumbersInclude, pressesInclude],
-        order: dieOrder as never,
+        order: sortOrder(dieSorts, [...dieOrder] as never, sort, direction),
         distinct: true,
         limit,
         offset
