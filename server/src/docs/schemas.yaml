@@ -81,6 +81,190 @@ components:
                 - consumed
                 - inactive
             description: Only deactivate and reactivate change it for now; the others will come from the orders
+        CoilConsumption:
+            type: object
+            description: One order of the coil. A deactivated one used no steel, so its steel fields are null
+            properties:
+                id:
+                    type: integer
+                    example: 12
+                number:
+                    type: integer
+                    example: 9973
+                subfolio:
+                    type: string
+                    example: "9172.0"
+                coilSequence:
+                    type: integer
+                    example: 0
+                lot:
+                    type: string
+                    example: "3360719172"
+                shift:
+                    type: integer
+                    example: 1
+                pressNumber:
+                    type: integer
+                    example: 7
+                status:
+                    $ref: "#/components/schemas/OrderStatus"
+                startWeightKg:
+                    type: number
+                    example: 2455
+                strokesUsed:
+                    type: integer
+                    nullable: true
+                    description: From its hours. Null when deactivated
+                    example: 3117
+                steelUsedKg:
+                    type: number
+                    nullable: true
+                    description: Strokes used × gross weight. Null when deactivated
+                    example: 2201.83
+                tipsAndTailsKg:
+                    type: number
+                    nullable: true
+                    example: 38.5
+                steelFinished:
+                    type: boolean
+                    nullable: true
+                    example: false
+                leftoverKg:
+                    type: number
+                    nullable: true
+                    example: 212.4
+                differenceKg:
+                    type: number
+                    nullable: true
+                    description: >-
+                        Only once closed: start − steel used − tips and tails − leftover. Without
+                        tips and tails recorded, it includes them
+                    example: 2.27
+                inactiveReason:
+                    type: string
+                    nullable: true
+                    example: null
+                createdAt:
+                    type: string
+                    format: date-time
+                closedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        CoilNextOrder:
+            type: object
+            nullable: true
+            description: >-
+                What its next order would start with and give. Null while an order has it on a
+                press, and for a consumed or inactive coil. Before its first order there is no
+                die yet, so no parts
+            properties:
+                subfolio:
+                    type: string
+                    example: "9172.2"
+                startWeightKg:
+                    type: number
+                    example: 212.4
+                strokes:
+                    type: integer
+                    example: 300
+                die:
+                    type: object
+                    nullable: true
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        name:
+                            type: string
+                            example: TRP-CO-ALB-3004-LR
+                        kind:
+                            type: string
+                            example: LR
+                        piecesPerStroke:
+                            type: integer
+                            example: 1
+                parts:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            position:
+                                type: string
+                                example: left
+                            piecesPerStroke:
+                                type: integer
+                                example: 1
+                            goalPieces:
+                                type: integer
+                                description: Strokes × pieces per stroke × (100% − the coil's scrap), rounded down
+                                example: 294
+                            partNumber:
+                                $ref: "#/components/schemas/OrderPartNumber"
+        CoilLogEvent:
+            type: object
+            description: >-
+                One event, by its kind: registered (weightKg), orderCreated (order, startWeightKg,
+                coilStatus), orderClosed (order, steelFinished, leftoverKg, coilStatus),
+                orderDeactivated (order, reason, coilStatus) or coilDeactivated (reason). coilStatus
+                is the status the event left the coil in
+            properties:
+                at:
+                    type: string
+                    format: date-time
+                event:
+                    type: string
+                    enum:
+                        - registered
+                        - orderCreated
+                        - orderClosed
+                        - orderDeactivated
+                        - coilDeactivated
+                    example: orderClosed
+                order:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 12
+                        number:
+                            type: integer
+                            example: 9973
+                        subfolio:
+                            type: string
+                            example: "9172.0"
+                weightKg:
+                    type: number
+                startWeightKg:
+                    type: number
+                steelFinished:
+                    type: boolean
+                    nullable: true
+                leftoverKg:
+                    type: number
+                    nullable: true
+                reason:
+                    type: string
+                    nullable: true
+                coilStatus:
+                    $ref: "#/components/schemas/CoilStatus"
+        CoilDetail:
+            allOf:
+                - $ref: "#/components/schemas/CoilListItem"
+                - type: object
+                  properties:
+                      consumptions:
+                          type: array
+                          description: Every order of the coil, by subfolio
+                          items:
+                              $ref: "#/components/schemas/CoilConsumption"
+                      nextOrder:
+                          $ref: "#/components/schemas/CoilNextOrder"
+                      log:
+                          type: array
+                          description: Newest first; the registration always last
+                          items:
+                              $ref: "#/components/schemas/CoilLogEvent"
         CoilListItem:
             allOf:
                 - $ref: "#/components/schemas/Coil"

@@ -94,20 +94,23 @@ paths:
         parameters:
             - $ref: "#/components/parameters/CoilId"
         get:
-            summary: Get a coil by id
-            description: Also returns inactive coils.
+            summary: Get a coil by id, with its consumptions, next order and log
+            description: >-
+                Also returns inactive coils. Brings what the list does (available steel, order
+                count, open order) plus one consumption per order by subfolio, what its next
+                order would start with and give, and its log built from its orders.
             tags:
                 - Coils
             responses:
                 200:
-                    description: The coil, with its material
+                    description: The coil, with its material and its orders
                     content:
                         application/json:
                             schema:
                                 type: object
                                 properties:
                                     data:
-                                        $ref: "#/components/schemas/Coil"
+                                        $ref: "#/components/schemas/CoilDetail"
                 400:
                     description: Invalid id
                     content:
