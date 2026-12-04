@@ -69,9 +69,17 @@ export default function PartNumbers() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Números de parte</h2>
-                            <p className="text-sm text-ink-soft">
-                                Las piezas terminadas: cada una sale de un solo troquel
-                            </p>
+                            {sort ? (
+                                <SortNote
+                                    columns={partNumberSortColumns}
+                                    sort={sort}
+                                    noun="Ordenados"
+                                />
+                            ) : (
+                                <p className="text-sm text-ink-soft">
+                                    Las piezas terminadas: cada una sale de un solo troquel
+                                </p>
+                            )}
                         </div>
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -123,7 +131,6 @@ export default function PartNumbers() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
-                    <SortNote columns={partNumberSortColumns} sort={sort} noun="Ordenados" />
                     {partNumbers.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search

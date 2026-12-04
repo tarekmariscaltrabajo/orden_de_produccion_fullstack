@@ -61,9 +61,17 @@ export default function Materials() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Materiales</h2>
-                            <p className="text-sm text-ink-soft">
-                                Los tipos de acero que se eligen al registrar un rollo
-                            </p>
+                            {sort ? (
+                                <SortNote
+                                    columns={materialSortColumns}
+                                    sort={sort}
+                                    noun="Ordenados"
+                                />
+                            ) : (
+                                <p className="text-sm text-ink-soft">
+                                    Los tipos de acero que se eligen al registrar un rollo
+                                </p>
+                            )}
                         </div>
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -115,7 +123,6 @@ export default function Materials() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
-                    <SortNote columns={materialSortColumns} sort={sort} noun="Ordenados" />
                     {materials.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search

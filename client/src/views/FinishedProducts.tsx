@@ -55,29 +55,39 @@ export default function FinishedProducts() {
 
     return (
         <section className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
+            {/* The subtitle has its own row: when it says how the list is sorted it is longer,
+                and it must not push the buttons, and the table, down */}
+            <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="text-3xl font-bold">Producto terminado</h1>
+                    <div className="flex flex-wrap gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => setDialog("adjustment")}
+                            className="flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        >
+                            Ajustar existencia
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDialog("exit")}
+                            className="flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        >
+                            Registrar salida
+                        </button>
+                    </div>
+                </div>
+                {filters.sort ? (
+                    <SortNote
+                        columns={finishedProductSortColumns}
+                        sort={filters.sort}
+                        noun="Ordenados"
+                    />
+                ) : (
                     <p className="text-sm text-ink-soft">
                         Las piezas que hay en el almacén de cada número de parte
                     </p>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                    <button
-                        type="button"
-                        onClick={() => setDialog("adjustment")}
-                        className="flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                    >
-                        Ajustar existencia
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setDialog("exit")}
-                        className="flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                    >
-                        Registrar salida
-                    </button>
-                </div>
+                )}
             </div>
 
             <Form
@@ -156,11 +166,6 @@ export default function FinishedProducts() {
                 aria-busy={isReloadingList}
                 className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
             >
-                <SortNote
-                    columns={finishedProductSortColumns}
-                    sort={filters.sort}
-                    noun="Ordenados"
-                />
                 {list.data.length === 0 ? (
                     <p className="rounded-xl border border-line bg-white p-6 text-sm text-ink-soft">
                         {isFiltered
