@@ -1,0 +1,231 @@
+paths:
+    /api/finished-products:
+        get:
+            summary: List the part numbers with their finished product stock
+            description: >-
+                The stock of a part number is the sum of its movements: the good pieces of its
+                closed orders, adjustments and exits. Open orders do not count yet; openPieces says
+                what they carry. Active part numbers only unless includeInactive is true.
+            tags:
+                - Finished product
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: search
+                  in: query
+                  description: Part of the code or the name
+                  schema:
+                      type: string
+                      maxLength: 100
+                - name: stock
+                  in: query
+                  description: with, only those with pieces; without, only those with none
+                  schema:
+                      type: string
+                      enum:
+                          - with
+                          - without
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+            responses:
+                200:
+                    description: A page of part numbers, by code
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/FinishedProductListItem"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, search, stock or includeInactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/finished-products/{id}:
+        get:
+            summary: Get the finished product of a part number, with its movements
+            description: Its stock, its totals by kind, the open orders that carry it, and its movements newest first, each with the stock it left.
+            tags:
+                - Finished product
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  description: The part number's id
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                200:
+                    description: The finished product of the part number
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/FinishedProductDetail"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/finished-products/{id}/exits:
+        post:
+            summary: Record pieces out to a customer
+            description: >-
+                An exit cannot take more than the stock. It is never edited or deleted: a mistake is
+                corrected with an adjustment. The part number is locked while it is recorded, so two
+                exits cannot take the same pieces.
+            tags:
+                - Finished product
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  description: The part number's id
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - quantity
+                                - day
+                                - reference
+                            properties:
+                                quantity:
+                                    type: integer
+                                    minimum: 1
+                                    maximum: 10000000
+                                    example: 600
+                                day:
+                                    type: string
+                                    format: date
+                                    description: The plant's day it left. Today or before
+                                    example: "2026-12-04"
+                                reference:
+                                    type: string
+                                    maxLength: 100
+                                    description: The remisión or factura it left with. Saved trimmed
+                                    example: Remisión R-4702
+            responses:
+                201:
+                    description: The exit, with the stock it left
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/FinishedProductMovement"
+                400:
+                    description: Invalid id, quantity, day or reference
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: 'More than the stock: "Not enough stock", with details.stockPieces'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/finished-products/{id}/adjustments:
+        post:
+            summary: Correct the finished product stock up or down
+            description: >-
+                For the stock there was before the app ("Conteo inicial") and for physical counts.
+                It cannot leave the stock below 0, and it is never edited or deleted.
+            tags:
+                - Finished product
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  description: The part number's id
+                  schema:
+                      type: integer
+                      minimum: 1
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - quantity
+                                - day
+                                - reason
+                            properties:
+                                quantity:
+                                    type: integer
+                                    minimum: -10000000
+                                    maximum: 10000000
+                                    description: Positive adds, negative takes out. Never 0
+                                    example: 1200
+                                day:
+                                    type: string
+                                    format: date
+                                    example: "2026-11-18"
+                                reason:
+                                    type: string
+                                    maxLength: 255
+                                    description: Saved trimmed
+                                    example: Conteo inicial
+            responses:
+                201:
+                    description: The adjustment, with the stock it left
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/FinishedProductMovement"
+                400:
+                    description: Invalid id, quantity, day or reason
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: 'Below 0: "The stock cannot go below 0", with details.stockPieces'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
