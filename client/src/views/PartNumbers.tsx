@@ -10,13 +10,16 @@ import { useFilterForm } from "../hooks/useFilterForm"
 import type { newPartNumberAction } from "../actions/partNumberActions"
 import PartNumberForm from "../components/PartNumberForm"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
+import { partNumberSortColumns, columnOf, withSort } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { partNumbersLoader } from "../loaders/partNumberLoaders"
 import { positionLabels } from "../types/partNumber"
 import { formatNumber } from "../utils/format"
 
 export default function PartNumbers() {
-    const { partNumbers, dies, includeInactive, search } = useLoaderData<typeof partNumbersLoader>()
+    const { partNumbers, dies, includeInactive, search, sort } =
+        useLoaderData<typeof partNumbersLoader>()
     const actionData = useActionData<typeof newPartNumberAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -38,6 +41,7 @@ export default function PartNumbers() {
         if (search) {
             params.set("buscar", search)
         }
+        withSort(params, sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -61,6 +65,7 @@ export default function PartNumbers() {
                     }}
                     className="flex flex-col gap-4"
                 >
+                    <SortInputs sort={sort} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Números de parte</h2>
@@ -118,6 +123,7 @@ export default function PartNumbers() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
+                    <SortNote columns={partNumberSortColumns} sort={sort} noun="Ordenados" />
                     {partNumbers.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search
@@ -130,21 +136,32 @@ export default function PartNumbers() {
                             <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Código
-                                        </th>
-                                        <th className="border-b border-line px-3 py-2.5 font-semibold">
-                                            Nombre
-                                        </th>
-                                        <th className="w-[27%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Troquel
-                                        </th>
-                                        <th className="w-[11%] border-b border-line px-3 py-2.5 text-right font-semibold">
-                                            Existencia
-                                        </th>
-                                        <th className="w-[12%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Estado
-                                        </th>
+                                        <SortableHeader
+                                            column={columnOf(partNumberSortColumns, "codigo")}
+                                            sort={sort}
+                                            className="w-[20%] border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(partNumberSortColumns, "nombre")}
+                                            sort={sort}
+                                            className="border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(partNumberSortColumns, "troquel")}
+                                            sort={sort}
+                                            className="w-[27%] border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(partNumberSortColumns, "existencia")}
+                                            sort={sort}
+                                            className="w-[11%] border-b border-line px-3 py-2.5 text-right"
+                                            align="right"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(partNumberSortColumns, "estado")}
+                                            sort={sort}
+                                            className="w-[12%] border-b border-line px-3 py-2.5"
+                                        />
                                         <th className="w-[8%] border-b border-line px-3 py-2.5">
                                             <span className="sr-only">Acciones</span>
                                         </th>

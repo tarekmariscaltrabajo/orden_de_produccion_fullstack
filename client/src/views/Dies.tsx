@@ -10,12 +10,14 @@ import { useFilterForm } from "../hooks/useFilterForm"
 import type { newDieAction } from "../actions/dieActions"
 import DieForm from "../components/DieForm"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
+import { dieSortColumns, columnOf, withSort } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { diesLoader } from "../loaders/dieLoaders"
 import { dieType, dieTypeDescription } from "../types/die"
 
 export default function Dies() {
-    const { dies, presses, includeInactive, search } = useLoaderData<typeof diesLoader>()
+    const { dies, presses, includeInactive, search, sort } = useLoaderData<typeof diesLoader>()
     const actionData = useActionData<typeof newDieAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -37,6 +39,7 @@ export default function Dies() {
         if (search) {
             params.set("buscar", search)
         }
+        withSort(params, sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -60,6 +63,7 @@ export default function Dies() {
                     }}
                     className="flex flex-col gap-4"
                 >
+                    <SortInputs sort={sort} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Troqueles</h2>
@@ -115,6 +119,7 @@ export default function Dies() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
+                    <SortNote columns={dieSortColumns} sort={sort} noun="Ordenados" />
                     {dies.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search
@@ -127,21 +132,27 @@ export default function Dies() {
                             <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[31%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Nombre
-                                        </th>
-                                        <th className="w-[9%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Tipo
-                                        </th>
+                                        <SortableHeader
+                                            column={columnOf(dieSortColumns, "nombre")}
+                                            sort={sort}
+                                            className="w-[30%] border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(dieSortColumns, "tipo")}
+                                            sort={sort}
+                                            className="w-[10%] border-b border-line px-3 py-2.5"
+                                        />
                                         <th className="border-b border-line px-3 py-2.5 font-semibold">
                                             Números de parte
                                         </th>
                                         <th className="w-[15%] border-b border-line px-3 py-2.5 font-semibold">
                                             Prensas
                                         </th>
-                                        <th className="w-[12%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Estado
-                                        </th>
+                                        <SortableHeader
+                                            column={columnOf(dieSortColumns, "estado")}
+                                            sort={sort}
+                                            className="w-[12%] border-b border-line px-3 py-2.5"
+                                        />
                                         <th className="w-[8%] border-b border-line px-3 py-2.5">
                                             <span className="sr-only">Acciones</span>
                                         </th>

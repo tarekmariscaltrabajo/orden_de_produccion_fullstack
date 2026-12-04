@@ -5,11 +5,13 @@ import { useFilterForm } from "../hooks/useFilterForm"
 import type { newMaterialAction } from "../actions/materialActions"
 import MaterialForm from "../components/MaterialForm"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
+import { materialSortColumns, columnOf, withSort } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { materialsLoader } from "../loaders/materialLoaders"
 
 export default function Materials() {
-    const { materials, includeInactive, search } = useLoaderData<typeof materialsLoader>()
+    const { materials, includeInactive, search, sort } = useLoaderData<typeof materialsLoader>()
     const actionData = useActionData<typeof newMaterialAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -31,6 +33,7 @@ export default function Materials() {
         if (search) {
             params.set("buscar", search)
         }
+        withSort(params, sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -54,6 +57,7 @@ export default function Materials() {
                     }}
                     className="flex flex-col gap-4"
                 >
+                    <SortInputs sort={sort} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Materiales</h2>
@@ -111,6 +115,7 @@ export default function Materials() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
+                    <SortNote columns={materialSortColumns} sort={sort} noun="Ordenados" />
                     {materials.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search
@@ -123,21 +128,27 @@ export default function Materials() {
                             <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
-                                        <th className="w-[34%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Código
-                                        </th>
-                                        <th className="border-b border-line px-3 py-2.5 font-semibold">
-                                            Descripción
-                                        </th>
-                                        <th
-                                            title="Rollos en uso: todos menos los dados de baja"
-                                            className="w-[13%] border-b border-line px-3 py-2.5 text-right font-semibold"
-                                        >
-                                            Rollos
-                                        </th>
-                                        <th className="w-[20%] border-b border-line px-3 py-2.5 font-semibold">
-                                            Estado
-                                        </th>
+                                        <SortableHeader
+                                            column={columnOf(materialSortColumns, "codigo")}
+                                            sort={sort}
+                                            className="w-[34%] border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(materialSortColumns, "descripcion")}
+                                            sort={sort}
+                                            className="border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(materialSortColumns, "rollos")}
+                                            sort={sort}
+                                            className="w-[13%] border-b border-line px-3 py-2.5 text-right"
+                                            align="right"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(materialSortColumns, "estado")}
+                                            sort={sort}
+                                            className="w-[20%] border-b border-line px-3 py-2.5"
+                                        />
                                         <th className="w-[12%] border-b border-line px-3 py-2.5">
                                             <span className="sr-only">Acciones</span>
                                         </th>
