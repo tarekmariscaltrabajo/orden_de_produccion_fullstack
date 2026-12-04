@@ -3,6 +3,8 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
 import MovementDialog from "../components/MovementDialog"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
+import { finishedProductSortColumns, columnOf, withSort } from "../utils/sort"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { finishedProductsLoader } from "../loaders/finishedProductLoaders"
 import type { MovementKindToRecord } from "../actions/finishedProductActions"
@@ -39,6 +41,7 @@ export default function FinishedProducts() {
         if (filters.search) params.set("buscar", filters.search)
         if (stockParam) params.set("existencia", stockParam)
         if (filters.includeInactive) params.set("inactivos", "1")
+        withSort(params, filters.sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -86,6 +89,7 @@ export default function FinishedProducts() {
                 }}
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
+                <SortInputs sort={filters.sort} />
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -152,6 +156,11 @@ export default function FinishedProducts() {
                 aria-busy={isReloadingList}
                 className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
             >
+                <SortNote
+                    columns={finishedProductSortColumns}
+                    sort={filters.sort}
+                    noun="Ordenados"
+                />
                 {list.data.length === 0 ? (
                     <p className="rounded-xl border border-line bg-white p-6 text-sm text-ink-soft">
                         {isFiltered
@@ -163,21 +172,33 @@ export default function FinishedProducts() {
                         <table className="w-full min-w-200 table-fixed text-sm">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[30%] border-b border-line py-3 pr-2 pl-4 font-semibold">
-                                        Número de parte
-                                    </th>
-                                    <th className="w-[24%] border-b border-line px-2 py-3 font-semibold">
-                                        Troquel
-                                    </th>
-                                    <th className="w-[12%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Existencia
-                                    </th>
-                                    <th className="w-[12%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        En órdenes abiertas
-                                    </th>
-                                    <th className="w-[22%] border-b border-line py-3 pr-4 pl-4 font-semibold">
-                                        Último movimiento
-                                    </th>
+                                    <SortableHeader
+                                        column={columnOf(finishedProductSortColumns, "codigo")}
+                                        sort={filters.sort}
+                                        className="w-[30%] border-b border-line py-2.5 pr-2 pl-4"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(finishedProductSortColumns, "troquel")}
+                                        sort={filters.sort}
+                                        className="w-[24%] border-b border-line px-2 py-2.5"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(finishedProductSortColumns, "existencia")}
+                                        sort={filters.sort}
+                                        className="w-[12%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(finishedProductSortColumns, "abiertas")}
+                                        sort={filters.sort}
+                                        className="w-[12%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(finishedProductSortColumns, "movimiento")}
+                                        sort={filters.sort}
+                                        className="w-[22%] border-b border-line py-2.5 pr-4 pl-4"
+                                    />
                                 </tr>
                             </thead>
                             <tbody>
