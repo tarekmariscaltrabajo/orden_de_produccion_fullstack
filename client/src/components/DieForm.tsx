@@ -36,7 +36,7 @@ const fieldClass = `rounded-lg border border-line-strong bg-white px-3 text-sm f
 
 const kindLabels: Record<DieKind, string> = {
     LR: "LR · izquierda y derecha",
-    C: "C · al centro"
+    C: "C · central"
 }
 
 // What one stroke makes, in words. Undefined while the pieces per stroke are not 1, 2 or 4

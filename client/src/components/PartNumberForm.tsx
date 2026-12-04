@@ -193,7 +193,7 @@ export default function PartNumberForm({
                             <input type="hidden" name="position" value="center" />
                             <p className="rounded-lg border border-line bg-page px-3 py-2.5 text-sm">
                                 <span className="font-semibold">
-                                    Centro · {die.piecesPerStroke} por golpe
+                                    Central · {die.piecesPerStroke} por golpe
                                 </span>{" "}
                                 <span className="text-ink-soft">
                                     — lo dice el tipo {dieType(die.kind, die.piecesPerStroke)} del

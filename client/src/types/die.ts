@@ -85,7 +85,7 @@ export function dieTypeDescription(kind: DieKind, piecesPerStroke: number) {
     if (kind === "LR") {
         return "IZQ + DER"
     }
-    return `${piecesPerStroke} al centro`
+    return centerPieces(piecesPerStroke)
 }
 
 // The type the name ends with, like TRP-TI-P42-104-C2. Undefined when it ends with

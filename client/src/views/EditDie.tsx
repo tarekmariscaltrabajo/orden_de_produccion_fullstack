@@ -3,7 +3,7 @@ import type { editDieAction } from "../actions/dieActions"
 import DieForm from "../components/DieForm"
 import type { editDieLoader } from "../loaders/dieLoaders"
 
-const positionLabels = { left: "IZQ", right: "DER", center: "Centro" } as const
+const positionLabels = { left: "IZQ", right: "DER", center: "Central" } as const
 
 export default function EditDie() {
     const { die, presses } = useLoaderData<typeof editDieLoader>()
