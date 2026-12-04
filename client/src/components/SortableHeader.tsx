@@ -41,13 +41,16 @@ export function SortableHeader({ column, sort, className, align = "left" }: Sort
             aria-sort={
                 direction === "asc" ? "ascending" : direction === "desc" ? "descending" : undefined
             }
-            className={`${className} ${direction ? "text-accent" : ""}`}
+            className={`${className} relative ${direction ? "text-accent" : ""}`}
         >
+            {/* The whole cell takes the click: the link's ::before covers it. What lights up on
+                hover reaches a little into the cell's padding and leaves a margin around it,
+                and the title stays in line with the column below */}
             <Link
                 to={next}
                 preventScrollReset
                 title={hint}
-                className={`-mx-1 inline-flex max-w-[calc(100%+0.5rem)] items-center gap-1 rounded px-1 py-0.5 hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${align === "right" ? "flex-row-reverse" : ""} ${direction ? "font-bold text-accent hover:text-accent" : "font-semibold"}`}
+                className={`-mx-1 -my-1.5 flex w-[calc(100%+0.5rem)] items-center gap-1.5 rounded-md px-1 py-1.5 before:absolute before:inset-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none ${align === "right" ? "flex-row-reverse" : ""} ${direction ? "bg-accent-soft font-bold text-accent" : "font-semibold hover:bg-skeleton hover:text-ink"}`}
             >
                 {/* A long title takes two lines on a narrow screen rather than losing its end */}
                 <span
