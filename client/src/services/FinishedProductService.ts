@@ -6,6 +6,7 @@ import {
     type ExitInput,
     type FinishedProductFilters
 } from "../types/finishedProduct"
+import { sortQuery } from "../utils/sort"
 import { api } from "./api"
 
 export async function getFinishedProducts(filters: FinishedProductFilters, limit?: number) {
@@ -15,7 +16,8 @@ export async function getFinishedProducts(filters: FinishedProductFilters, limit
             limit,
             search: filters.search || undefined,
             stock: filters.stock,
-            includeInactive: filters.includeInactive ? "true" : undefined
+            includeInactive: filters.includeInactive ? "true" : undefined,
+            ...sortQuery(filters.sort)
         }
     })
     return parse(FinishedProductsResponseSchema, data)

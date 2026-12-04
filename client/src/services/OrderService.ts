@@ -12,6 +12,7 @@ import {
     type CloseOrderInput,
     type OrderPlanInput
 } from "../types/order"
+import { sortQuery, type ListSort } from "../utils/sort"
 import { api } from "./api"
 
 export type OrderFilters = {
@@ -21,6 +22,7 @@ export type OrderFilters = {
     pressId?: number
     dateFrom?: string
     dateTo?: string
+    sort?: ListSort
 }
 
 // A page of orders. Without a status, the inactive ones are left out
@@ -32,7 +34,8 @@ export async function getOrders(filters: OrderFilters) {
             search: filters.search || undefined,
             pressId: filters.pressId,
             dateFrom: filters.dateFrom || undefined,
-            dateTo: filters.dateTo || undefined
+            dateTo: filters.dateTo || undefined,
+            ...sortQuery(filters.sort)
         }
     })
     return parse(OrdersResponseSchema, data)

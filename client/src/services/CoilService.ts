@@ -7,6 +7,7 @@ import {
     type NewCoilInput
 } from "../types/coil"
 import { CoilDetailResponseSchema } from "../types/coilDetail"
+import { sortQuery, type ListSort } from "../utils/sort"
 import { api } from "./api"
 
 export type CoilFilters = {
@@ -16,6 +17,7 @@ export type CoilFilters = {
     search?: string
     registeredFrom?: string
     registeredTo?: string
+    sort?: ListSort
 }
 
 export async function getCoils(filters: CoilFilters) {
@@ -26,7 +28,8 @@ export async function getCoils(filters: CoilFilters) {
             materialId: filters.materialId,
             search: filters.search || undefined,
             registeredFrom: filters.registeredFrom || undefined,
-            registeredTo: filters.registeredTo || undefined
+            registeredTo: filters.registeredTo || undefined,
+            ...sortQuery(filters.sort)
         }
     })
     return parse(CoilsResponseSchema, data)

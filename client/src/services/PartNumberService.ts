@@ -4,20 +4,28 @@ import {
     PartNumbersResponseSchema,
     type PartNumberInput
 } from "../types/partNumber"
+import { sortQuery, type ListSort } from "../utils/sort"
 import { api } from "./api"
 
 type GetPartNumbersOptions = {
     page: number
     includeInactive: boolean
     search?: string
+    sort?: ListSort
 }
 
-export async function getPartNumbers({ page, includeInactive, search }: GetPartNumbersOptions) {
+export async function getPartNumbers({
+    page,
+    includeInactive,
+    search,
+    sort
+}: GetPartNumbersOptions) {
     const { data } = await api.get("/api/part-numbers", {
         params: {
             page,
             includeInactive: includeInactive ? "true" : undefined,
-            search: search || undefined
+            search: search || undefined,
+            ...sortQuery(sort)
         }
     })
     return parse(PartNumbersResponseSchema, data)
