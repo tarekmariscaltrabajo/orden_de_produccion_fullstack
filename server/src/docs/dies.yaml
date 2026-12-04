@@ -151,7 +151,7 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The name belongs to another die, or the kind changes and the die has part numbers
+                    description: The name belongs to another die, or the kind or the pieces per stroke change and the die has part numbers
                     content:
                         application/json:
                             schema:
