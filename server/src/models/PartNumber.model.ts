@@ -5,7 +5,7 @@ import Die from "./Die.model"
 export const PART_POSITIONS = ["left", "right", "center"] as const
 export type PartPosition = (typeof PART_POSITIONS)[number]
 
-// A finished piece (PT). Its stock is not a column: it will come from the orders
+// A finished piece (PT). Its stock is not a column: it is the sum of its movements
 @Table({
     tableName: "part_numbers"
 })
