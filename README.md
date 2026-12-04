@@ -162,6 +162,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
+El detalle de un rollo muestra su peso (recibido, disponible o "En prensa N", y el siguiente subfolio) con una barra de a dónde se fue el acero en sus órdenes cerradas; sus consumos, uno por orden, con las dadas de baja en gris y los totales de las cerradas; la meta de la siguiente orden con el troquel de sus órdenes (mientras una lo tiene en prensa, espera a su cierre; consumido o inactivo, no se muestra), y su bitácora.
+
 La lista de rollos muestra, además, el acero disponible para su siguiente orden ("En prensa N", con enlace a esa orden, mientras una lo tiene) y cuántas órdenes lo usaron ("2 · 1 abierta"). Desde 1024 px cabe el gross weight más grande, 7065.0000000000; más angosta, la tabla se desliza de lado.
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
@@ -315,7 +317,6 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 ## Pendientes
 
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
-- [ ] **Pantalla de los consumos en el detalle del rollo**, con el sketch del canvas: la barra del peso, la tabla de consumos, la meta de la siguiente orden y la bitácora.
 - [ ] **Bloquear folio, material, peso, ancho, espesor y scrap de un rollo con órdenes**, en cuanto existan las órdenes. Al reactivar un rollo del que ya se sacó acero, regresarlo a `partial`.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
@@ -323,6 +324,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
+- [x] **Consumos en el detalle del rollo:** la barra del peso (acero usado, puntas y colas, diferencia y lo disponible o en prensa), la tabla de consumos con sus totales, la meta de la siguiente orden con su troquel y la bitácora.
 - [x] **API de los consumos del rollo:** sus órdenes con su diferencia, la siguiente orden con sus piezas meta y la bitácora. Con pruebas y Swagger.
 - [x] **Columnas Disponible (kg) y Órdenes en la lista de rollos:** el acero para la siguiente orden, “En prensa N” con enlace a su orden mientras una lo tiene, y “2 · 1 abierta”.
 - [x] **API de Disponible y Órdenes en la lista de rollos**, con pruebas y Swagger.
