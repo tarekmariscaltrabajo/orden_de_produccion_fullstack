@@ -26,7 +26,7 @@ export type PartPosition = (typeof PART_POSITIONS)[number]
 export const positionLabels: Record<PartPosition, string> = {
     left: "IZQ",
     right: "DER",
-    center: "Centro"
+    center: "Central"
 }
 
 // A finished piece (PT). Its stock is not stored here: it will come from the orders
