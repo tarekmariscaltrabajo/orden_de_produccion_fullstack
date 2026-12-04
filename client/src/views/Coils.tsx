@@ -2,10 +2,12 @@ import { ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/reac
 import { Form, Link, useLoaderData } from "react-router"
 import CoilStatusBadge from "../components/CoilStatusBadge"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { coilsLoader } from "../loaders/coilLoaders"
 import { COIL_STATUSES, coilStatusLabels, type CoilListItem } from "../types/coil"
 import { formatGrossWeight, formatNumber } from "../utils/format"
+import { coilSortColumns, columnOf, withSort } from "../utils/sort"
 
 const fieldClass =
     "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
@@ -49,6 +51,7 @@ export default function Coils() {
         if (filters.registeredFrom) params.set("desde", filters.registeredFrom)
         if (filters.registeredTo) params.set("hasta", filters.registeredTo)
         if (filters.status) params.set("estado", filters.status)
+        withSort(params, filters.sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -63,7 +66,10 @@ export default function Coils() {
     // Empties every filter in place, so the inputs match the address, and shows every coil
     function clearFilters(form: HTMLFormElement) {
         for (const element of Array.from(form.elements)) {
-            if (element instanceof HTMLInputElement && element.type === "radio") {
+            if (element instanceof HTMLInputElement && element.type === "hidden") {
+                // The sort is not a filter: it stays
+                continue
+            } else if (element instanceof HTMLInputElement && element.type === "radio") {
                 element.checked = element.value === ""
             } else if (
                 element instanceof HTMLInputElement ||
@@ -100,6 +106,7 @@ export default function Coils() {
                 }}
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
+                <SortInputs sort={filters.sort} />
                 <div className="flex flex-wrap gap-3">
                     <div className="flex min-w-0 flex-[2_1_260px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -211,6 +218,7 @@ export default function Coils() {
                 aria-busy={isReloadingList}
                 className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
             >
+                <SortNote columns={coilSortColumns} sort={filters.sort} noun="Ordenados" />
                 {coils.data.length === 0 ? (
                     <p className="rounded-xl border border-line bg-white p-6 text-sm text-ink-soft">
                         {isFiltered
@@ -224,33 +232,55 @@ export default function Coils() {
                         <table className="w-full min-w-256 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
-                                        Folio
-                                    </th>
-                                    <th className="w-[13.5%] border-b border-line px-2 py-3 font-semibold">
-                                        Material
-                                    </th>
-                                    <th className="w-[8.5%] border-b border-line px-2 py-3 font-semibold">
-                                        Factura
-                                    </th>
-                                    <th className="w-[11%] border-b border-line px-2 py-3 font-semibold">
-                                        Número de rollo
-                                    </th>
-                                    <th className="w-[9%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Peso (kg)
-                                    </th>
-                                    <th className="w-[10%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Disponible (kg)
-                                    </th>
-                                    <th className="w-[13.5%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Gross weight
-                                    </th>
-                                    <th className="w-[10.5%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Órdenes
-                                    </th>
-                                    <th className="w-[11%] border-b border-line px-2 py-3 font-semibold">
-                                        Estado
-                                    </th>
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "folio")}
+                                        sort={filters.sort}
+                                        className="w-[7%] border-b border-line px-2 py-2.5"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "material")}
+                                        sort={filters.sort}
+                                        className="w-[13.5%] border-b border-line px-2 py-2.5"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "factura")}
+                                        sort={filters.sort}
+                                        className="w-[9%] border-b border-line px-2 py-2.5"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "rollo")}
+                                        sort={filters.sort}
+                                        className="w-[12.25%] border-b border-line px-2 py-2.5"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "peso")}
+                                        sort={filters.sort}
+                                        className="w-[9%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "disponible")}
+                                        sort={filters.sort}
+                                        className="w-[11.25%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "gross")}
+                                        sort={filters.sort}
+                                        className="w-[13.5%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "ordenes")}
+                                        sort={filters.sort}
+                                        className="w-[10.5%] border-b border-line px-2 py-2.5 text-right"
+                                        align="right"
+                                    />
+                                    <SortableHeader
+                                        column={columnOf(coilSortColumns, "estado")}
+                                        sort={filters.sort}
+                                        className="w-[10%] border-b border-line px-2 py-2.5"
+                                    />
                                     <th className="w-[4%] border-b border-line py-3">
                                         <span className="sr-only">Ver</span>
                                     </th>

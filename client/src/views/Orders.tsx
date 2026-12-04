@@ -2,11 +2,13 @@ import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
 import OrderStatusBadge from "../components/OrderStatusBadge"
 import Pagination from "../components/Pagination"
+import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { ordersLoader } from "../loaders/orderLoaders"
 import { ORDER_STATUSES, type OrderStatus } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { formatDay, formatNumber } from "../utils/format"
+import { orderSortColumns, withSort } from "../utils/sort"
 
 const fieldClass =
     "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
@@ -18,6 +20,18 @@ const statusChips: Record<OrderStatus | "", string> = {
     closed: "Cerradas",
     inactive: "Dadas de baja"
 }
+
+// Fixed shares of the width, in the order of the columns
+const orderWidths = [
+    "w-[10%]",
+    "w-[9%]",
+    "w-[12%]",
+    "w-[13%]",
+    "w-[19%]",
+    "w-[11%]",
+    "w-[14%]",
+    "w-[12%]"
+]
 
 export default function Orders() {
     const { orders, presses, filters } = useLoaderData<typeof ordersLoader>()
@@ -36,6 +50,7 @@ export default function Orders() {
         if (filters.dateFrom) params.set("desde", filters.dateFrom)
         if (filters.dateTo) params.set("hasta", filters.dateTo)
         if (filters.status) params.set("estado", filters.status)
+        withSort(params, filters.sort)
         params.set("pagina", String(page))
         return `?${params}`
     }
@@ -50,7 +65,10 @@ export default function Orders() {
     // Empties every filter in place, so the inputs match the address, and shows every order
     function clearFilters(form: HTMLFormElement) {
         for (const element of Array.from(form.elements)) {
-            if (element instanceof HTMLInputElement && element.type === "radio") {
+            if (element instanceof HTMLInputElement && element.type === "hidden") {
+                // The sort is not a filter: it stays
+                continue
+            } else if (element instanceof HTMLInputElement && element.type === "radio") {
                 element.checked = element.value === ""
             } else if (
                 element instanceof HTMLInputElement ||
@@ -67,9 +85,13 @@ export default function Orders() {
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-bold">Órdenes</h1>
-                    <p className="text-sm text-ink-soft">
-                        Las órdenes de producción, de la más nueva a la más vieja
-                    </p>
+                    {filters.sort ? (
+                        <SortNote columns={orderSortColumns} sort={filters.sort} noun="Ordenadas" />
+                    ) : (
+                        <p className="text-sm text-ink-soft">
+                            Las órdenes de producción, de la más nueva a la más vieja
+                        </p>
+                    )}
                 </div>
                 <Link
                     to="/ordenes/nueva"
@@ -89,6 +111,7 @@ export default function Orders() {
                 }}
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
+                <SortInputs sort={filters.sort} />
                 <div className="flex flex-wrap gap-3">
                     <div className="flex min-w-0 flex-[2_1_260px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -210,30 +233,21 @@ export default function Orders() {
                         <table className="w-full min-w-225 table-fixed text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="bg-page text-left text-xs text-ink-soft">
-                                    <th className="w-[11%] border-b border-line py-3 pr-2 pl-4 font-semibold">
-                                        Orden
-                                    </th>
-                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
-                                        Fecha
-                                    </th>
-                                    <th className="w-[12%] border-b border-line px-2 py-3 font-semibold">
-                                        Lote
-                                    </th>
-                                    <th className="w-[13%] border-b border-line px-2 py-3 font-semibold">
-                                        Rollo
-                                    </th>
-                                    <th className="w-[20%] border-b border-line px-2 py-3 font-semibold">
-                                        Troquel
-                                    </th>
-                                    <th className="w-[9%] border-b border-line px-2 py-3 font-semibold">
-                                        Prensa · turno
-                                    </th>
-                                    <th className="w-[14%] border-b border-line px-2 py-3 text-right font-semibold">
-                                        Piezas meta
-                                    </th>
-                                    <th className="w-[12%] border-b border-line px-2 py-3 pl-4 font-semibold">
-                                        Estado
-                                    </th>
+                                    {orderSortColumns.map((column, i) => (
+                                        <SortableHeader
+                                            key={column.param}
+                                            column={column}
+                                            sort={filters.sort}
+                                            align={column.param === "meta" ? "right" : "left"}
+                                            className={`${orderWidths[i]} border-b border-line py-2.5 ${
+                                                i === 0
+                                                    ? "pr-2 pl-4"
+                                                    : column.param === "estado"
+                                                      ? "px-2 pl-4"
+                                                      : "px-2"
+                                            } ${column.param === "meta" ? "text-right" : ""}`}
+                                        />
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody>
