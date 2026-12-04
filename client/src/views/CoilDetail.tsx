@@ -161,7 +161,7 @@ export default function CoilDetail() {
                     aside={
                         coil.orderCount === 0
                             ? "Sin órdenes: se puede corregir todo menos el avance"
-                            : undefined
+                            : "Con órdenes: solo factura, número de rollo y observaciones"
                     }
                 />
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-4">
