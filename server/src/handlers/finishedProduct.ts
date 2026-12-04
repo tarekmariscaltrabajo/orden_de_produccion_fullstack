@@ -121,7 +121,7 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
                   where: {
                       id: {
                           [Op.in]: Sequelize.literal(
-                              `(SELECT MAX("id") FROM "finished_product_movements" WHERE "partNumberId" IN (${ids.join(",")}) GROUP BY "partNumberId")`
+                              `(SELECT DISTINCT ON ("partNumberId") "id" FROM "finished_product_movements" WHERE "partNumberId" IN (${ids.join(",")}) ORDER BY "partNumberId", "day" DESC, "id" DESC)`
                           )
                       }
                   },
@@ -150,14 +150,19 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
 }
 
 // A part number with its stock, its totals by kind, the open orders that carry it, and its
-// movements newest first, each with the stock it left
+// movements newest first, each with the stock it left. They go by their day, and on the same
+// day in the order they were recorded: an initial count dated before the first order comes
+// first, though it was typed later
 export const getFinishedProduct: RequestHandler<{ id: string }> = async (req, res) => {
     const partNumber = req.partNumber!
     const [movements, open] = await Promise.all([
         FinishedProductMovement.findAll({
             where: { partNumberId: partNumber.id },
             include: [orderOfMovement],
-            order: [["id", "ASC"]]
+            order: [
+                ["day", "ASC"],
+                ["id", "ASC"]
+            ]
         }),
         openPiecesOf([partNumber.id])
     ])
