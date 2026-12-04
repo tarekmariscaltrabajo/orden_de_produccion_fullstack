@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router"
-import { getCoilById, getCoils } from "../services/CoilService"
+import { getCoilById, getCoilDetail, getCoils } from "../services/CoilService"
 import { getAllMaterials } from "../services/MaterialService"
 import { COIL_STATUSES, type CoilStatus } from "../types/coil"
 import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
@@ -49,7 +49,7 @@ export async function newCoilLoader() {
 }
 
 export async function coilLoader({ params }: LoaderFunctionArgs) {
-    return getCoilById(idFrom(params.id))
+    return getCoilDetail(idFrom(params.id))
 }
 
 export async function editCoilLoader({ params }: LoaderFunctionArgs) {

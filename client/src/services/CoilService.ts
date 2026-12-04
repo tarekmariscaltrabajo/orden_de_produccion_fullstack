@@ -6,6 +6,7 @@ import {
     type EditCoilInput,
     type NewCoilInput
 } from "../types/coil"
+import { CoilDetailResponseSchema } from "../types/coilDetail"
 import { api } from "./api"
 
 export type CoilFilters = {
@@ -34,6 +35,12 @@ export async function getCoils(filters: CoilFilters) {
 export async function getCoilById(id: number) {
     const { data } = await api.get(`/api/coils/${id}`)
     return parse(CoilResponseSchema, data).data
+}
+
+// The coil with its consumptions, its next order and its log, for its detail
+export async function getCoilDetail(id: number) {
+    const { data } = await api.get(`/api/coils/${id}`)
+    return parse(CoilDetailResponseSchema, data).data
 }
 
 export async function createCoil(coil: NewCoilInput) {
