@@ -11,21 +11,29 @@ import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 import NewMaterialDialog from "./NewMaterialDialog"
 
+type UsedBy = { id: number; number: number; subfolio: string }
+
 type CoilFormProps = {
     // Without a coil it registers a new one; with it, it corrects that coil
     coil?: Coil
+    // The open and closed orders that used the coil: they lock what they copied from it
+    usedBy?: UsedBy[]
     materials: Material[]
     errors?: CoilFormErrors
     submitLabel: string
     cancelTo: string
 }
 
-const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
+const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 read-only:cursor-not-allowed read-only:border-line read-only:bg-page read-only:text-ink-soft read-only:focus:ring-0 ${invalidField}`
+
+const lockedHelp = "Fijo: el rollo tiene órdenes."
 
 type FieldProps = {
     name: keyof CoilFormErrors
     label: string
     required?: boolean
+    // Fixed by the coil's orders: a lock by its label, and no asterisk
+    locked?: boolean
     help?: string
     errors?: CoilFormErrors
     children: (props: {
@@ -38,12 +46,19 @@ type FieldProps = {
 }
 
 // A label, its input, an optional help line and the field's error
-function Field({ name, label, required, help, errors, children }: FieldProps) {
+function Field({ name, label, required, locked, help, errors, children }: FieldProps) {
     return (
         <div className="flex min-w-0 flex-col gap-1.5">
-            <label htmlFor={name} className="text-sm font-semibold">
+            <label htmlFor={name} className="flex items-center gap-1.5 text-sm font-semibold">
                 {label}
-                {required && (
+                {locked && (
+                    <LockClosedIcon
+                        className="size-3.5 text-ink-soft"
+                        strokeWidth={2}
+                        aria-label="fijo"
+                    />
+                )}
+                {required && !locked && (
                     <>
                         {" "}
                         <span aria-hidden="true" className="text-required">
@@ -69,8 +84,46 @@ function Field({ name, label, required, help, errors, children }: FieldProps) {
     )
 }
 
+// What the coil's orders lock, said once above the form
+function UsedNotice({ usedBy }: { usedBy: UsedBy[] }) {
+    return (
+        <div
+            role="note"
+            className="flex items-start gap-3 rounded-[10px] border border-stock-line bg-accent-soft/40 px-3.5 py-3 text-sm leading-relaxed"
+        >
+            <LockClosedIcon
+                className="mt-0.5 size-5 shrink-0 text-accent"
+                strokeWidth={2}
+                aria-hidden="true"
+            />
+            <p>
+                <strong className="font-semibold">
+                    Este rollo ya se usó en {usedBy.length}{" "}
+                    {usedBy.length === 1 ? "orden" : "órdenes"}:
+                </strong>{" "}
+                {usedBy.map((order, i) => (
+                    <span key={order.id}>
+                        {i > 0 && ", "}
+                        <Link
+                            to={`/ordenes/${order.id}`}
+                            className="font-semibold text-accent underline"
+                        >
+                            {order.number}
+                        </Link>{" "}
+                        (<span className="font-mono">{order.subfolio}</span>)
+                    </span>
+                ))}
+                . Folio, material, peso, medidas y scrap quedan fijos: sus órdenes copiaron su peso
+                de inicio y su gross weight, y su lote lleva el folio. Se pueden corregir la
+                factura, el número de rollo y las observaciones.
+            </p>
+        </div>
+    )
+}
+
 export default function CoilForm({
     coil,
+    usedBy = [],
     materials,
     errors: actionErrors,
     submitLabel,
@@ -79,6 +132,7 @@ export default function CoilForm({
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
     const isNew = !coil
+    const isLocked = usedBy.length > 0
     const { errors, onChange, onBlur, clearError } = useFieldErrors<keyof CoilFormErrors>(
         (isNew ? NewCoilFormSchema : EditCoilFormSchema).entries,
         actionErrors
@@ -135,6 +189,7 @@ export default function CoilForm({
                 onBlur={onBlur}
                 className="flex min-w-0 flex-[999_1_520px] flex-col gap-6 rounded-xl border border-line bg-white p-6"
             >
+                {isLocked && <UsedNotice usedBy={usedBy} />}
                 <fieldset className="flex flex-col gap-4">
                     <legend className="mb-4 text-lg font-bold">Identificación</legend>
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
@@ -142,12 +197,18 @@ export default function CoilForm({
                             name="folio"
                             label="Folio"
                             required
-                            help="El folio que asignó el sistema actual. No se puede repetir."
+                            locked={isLocked}
+                            help={
+                                isLocked
+                                    ? lockedHelp
+                                    : "El folio que asignó el sistema actual. No se puede repetir."
+                            }
                             errors={errors}
                         >
                             {(props) => (
                                 <input
                                     {...props}
+                                    readOnly={isLocked}
                                     inputMode="numeric"
                                     autoComplete="off"
                                     defaultValue={coil?.folio}
@@ -155,43 +216,70 @@ export default function CoilForm({
                                 />
                             )}
                         </Field>
-                        <div className="flex min-w-0 flex-col gap-1.5">
-                            <Field name="materialId" label="Material" required errors={errors}>
+                        {isLocked ? (
+                            <Field
+                                name="materialId"
+                                label="Material"
+                                locked
+                                help={lockedHelp}
+                                errors={errors}
+                            >
                                 {(props) => (
-                                    <select
-                                        {...props}
-                                        value={materialId}
-                                        onChange={(event) => setMaterialId(event.target.value)}
-                                        className={`${inputClass} font-mono`}
-                                    >
-                                        <option value="">Elige un material</option>
-                                        {materials.map((material) => (
-                                            <option key={material.id} value={material.id}>
-                                                {material.code}
-                                                {material.isActive ? "" : " (inactivo)"}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <>
+                                        <input
+                                            {...props}
+                                            readOnly
+                                            value={
+                                                materials.find(
+                                                    (material) => String(material.id) === materialId
+                                                )?.code ?? ""
+                                            }
+                                            name={undefined}
+                                            className={`${inputClass} font-mono`}
+                                        />
+                                        <input type="hidden" name="materialId" value={materialId} />
+                                    </>
                                 )}
                             </Field>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-ink-soft">
-                                    Del catálogo de materiales
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsMaterialDialogOpen(true)}
-                                    className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
-                                >
-                                    <PlusIcon
-                                        className="size-3.5"
-                                        strokeWidth={2.5}
-                                        aria-hidden="true"
-                                    />
-                                    Nuevo material
-                                </button>
+                        ) : (
+                            <div className="flex min-w-0 flex-col gap-1.5">
+                                <Field name="materialId" label="Material" required errors={errors}>
+                                    {(props) => (
+                                        <select
+                                            {...props}
+                                            value={materialId}
+                                            onChange={(event) => setMaterialId(event.target.value)}
+                                            className={`${inputClass} font-mono`}
+                                        >
+                                            <option value="">Elige un material</option>
+                                            {materials.map((material) => (
+                                                <option key={material.id} value={material.id}>
+                                                    {material.code}
+                                                    {material.isActive ? "" : " (inactivo)"}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </Field>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs text-ink-soft">
+                                        Del catálogo de materiales
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsMaterialDialogOpen(true)}
+                                        className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                    >
+                                        <PlusIcon
+                                            className="size-3.5"
+                                            strokeWidth={2.5}
+                                            aria-hidden="true"
+                                        />
+                                        Nuevo material
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        )}
                         <Field name="invoice" label="Factura" required errors={errors}>
                             {(props) => (
                                 <input
@@ -221,14 +309,24 @@ export default function CoilForm({
                     <legend className="mb-4 text-lg font-bold">
                         Medidas{" "}
                         <span className="text-sm font-normal text-ink-soft">
-                            Con estas se calcula el gross weight
+                            {isLocked
+                                ? "Fijas: con ellas se calcularon el gross weight y los golpes de sus órdenes"
+                                : "Con estas se calcula el gross weight"}
                         </span>
                     </legend>
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-4">
-                        <Field name="weightKg" label="Peso (kg)" required errors={errors}>
+                        <Field
+                            name="weightKg"
+                            label="Peso (kg)"
+                            required
+                            locked={isLocked}
+                            help={isLocked ? lockedHelp : undefined}
+                            errors={errors}
+                        >
                             {(props) => (
                                 <input
                                     {...props}
+                                    readOnly={isLocked}
                                     inputMode="decimal"
                                     autoComplete="off"
                                     defaultValue={coil?.weightKg}
@@ -236,10 +334,18 @@ export default function CoilForm({
                                 />
                             )}
                         </Field>
-                        <Field name="widthMm" label="Ancho (mm)" required errors={errors}>
+                        <Field
+                            name="widthMm"
+                            label="Ancho (mm)"
+                            required
+                            locked={isLocked}
+                            help={isLocked ? lockedHelp : undefined}
+                            errors={errors}
+                        >
                             {(props) => (
                                 <input
                                     {...props}
+                                    readOnly={isLocked}
                                     inputMode="decimal"
                                     autoComplete="off"
                                     defaultValue={coil?.widthMm}
@@ -247,10 +353,18 @@ export default function CoilForm({
                                 />
                             )}
                         </Field>
-                        <Field name="thicknessMm" label="Espesor (mm)" required errors={errors}>
+                        <Field
+                            name="thicknessMm"
+                            label="Espesor (mm)"
+                            required
+                            locked={isLocked}
+                            help={isLocked ? lockedHelp : undefined}
+                            errors={errors}
+                        >
                             {(props) => (
                                 <input
                                     {...props}
+                                    readOnly={isLocked}
                                     inputMode="decimal"
                                     autoComplete="off"
                                     defaultValue={coil?.thicknessMm}
@@ -301,12 +415,18 @@ export default function CoilForm({
                         name="scrapPercent"
                         label="Scrap (%)"
                         required
-                        help="Incluye puntas y colas. Se ajusta por rollo."
+                        locked={isLocked}
+                        help={
+                            isLocked
+                                ? "Fijo: con él se calculó la meta de sus órdenes."
+                                : "Incluye puntas y colas. Se ajusta por rollo."
+                        }
                         errors={errors}
                     >
                         {(props) => (
                             <input
                                 {...props}
+                                readOnly={isLocked}
                                 inputMode="decimal"
                                 autoComplete="off"
                                 defaultValue={coil ? coil.scrapPercent : 2}
@@ -332,7 +452,9 @@ export default function CoilForm({
                     <span className="text-xs text-ink-soft">
                         {isNew
                             ? "Al guardar se registran la fecha y la hora."
-                            : "El gross weight se vuelve a calcular con el mismo avance."}
+                            : isLocked
+                              ? "Solo cambian la factura, el número de rollo y las observaciones."
+                              : "El gross weight se vuelve a calcular con el mismo avance."}
                     </span>
                     <div className="flex gap-2.5">
                         <Link

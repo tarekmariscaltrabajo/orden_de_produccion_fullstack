@@ -32,12 +32,7 @@ export async function getCoils(filters: CoilFilters) {
     return parse(CoilsResponseSchema, data)
 }
 
-export async function getCoilById(id: number) {
-    const { data } = await api.get(`/api/coils/${id}`)
-    return parse(CoilResponseSchema, data).data
-}
-
-// The coil with its consumptions, its next order and its log, for its detail
+// The coil with its consumptions, its next order and its log, for its detail and its editing
 export async function getCoilDetail(id: number) {
     const { data } = await api.get(`/api/coils/${id}`)
     return parse(CoilDetailResponseSchema, data).data
