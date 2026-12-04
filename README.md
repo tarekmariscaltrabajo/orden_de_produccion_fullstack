@@ -100,6 +100,13 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
+Las seis listas con páginas se ordenan por una de sus columnas con `sort` y `direction` (`asc`, el de omisión, o `desc`). Sin `sort` quedan en su orden de siempre, aunque llegue `direction`; una columna que la lista no tiene es `400`. Los vacíos van al final en los dos sentidos y los empates en el orden de siempre, y el texto no distingue mayúsculas. Ordena el servidor, así que el orden vale para todas las páginas. Las columnas, de `server/src/handlers/sort.ts` y de cada handler:
+
+- **Rollos:** `folio`, `material`, `invoice`, `coilNumber`, `weight`, `available` (sin disponible, dado de baja o en prensa, al final), `grossWeight`, `orders` y `status` (disponible, en proceso, parcial, consumido, dado de baja).
+- **Órdenes:** `number`, `date`, `lot`, `coil` (por subfolio), `die`, `press` (prensa y luego turno), `goal` (las piezas meta de todos sus números de parte) y `status` (abierta, cerrada, dada de baja).
+- **Producto terminado:** `code`, `die`, `stock`, `openPieces` y `lastMovement` (el día del último movimiento).
+- **Materiales:** `code`, `description`, `coils` y `status`; **números de parte:** `code`, `name`, `die`, `stock` y `status`; **troqueles:** `name`, `type` (LR, C1, C2, C4) y `status`. En los catálogos, `status` pone primero los activos.
+
 Un número de parte es la pieza terminada (PT). No guarda cantidad: la existencia de PT se calculará con las órdenes (inventario inicial + piezas buenas de las órdenes cerradas − salidas), igual que la materia prima sale de los rollos.
 
 El nombre de un troquel termina con su tipo: `LR` saca una pieza izquierda y una derecha por golpe (dos números de parte), y `C` más un número saca esas piezas iguales al centro (un solo número de parte; `C2` saca 2). Por ahora solo se aceptan `C1`, `C2` y `C4`. La API guarda el tipo en `kind` (`LR` o `C`) y las piezas por golpe en `piecesPerStroke`: 1, 2 o 4, y en un `LR` siempre 1. `speedGpm` son los golpes por minuto, opcional.
@@ -330,11 +337,14 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
+- [ ] **Títulos ordenables en las seis listas**, con el sketch del canvas: las dos flechas, el 1er clic según el dato (texto A → Z, números de menor a mayor, fechas la más reciente primero), el 2do al revés y el 3ro al orden de siempre, en la dirección de la pantalla.
+- [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. La disposición del material espera a saber si la planta la usa.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **API para ordenar las listas por columna:** `sort` y `direction` en rollos, órdenes, producto terminado, materiales, números de parte y troqueles, con los vacíos al final y el estado en su orden lógico. Con pruebas y Swagger.
 - [x] **Pantallas de producto terminado:** la lista con su existencia y las piezas en órdenes abiertas, el detalle con sus movimientos por fecha, registrar salida y ajustar, y la columna Existencia en el catálogo de números de parte.
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
 - [x] **API de producto terminado:** la existencia de cada número de parte con sus movimientos, las entradas al cerrar una orden, las salidas y los ajustes, y el código de un número de parte en órdenes bloqueado. Con pruebas y Swagger.
