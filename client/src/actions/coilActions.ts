@@ -26,7 +26,10 @@ export type CoilFormErrors = Partial<
 const serverMessages: Record<string, string> = {
     "Folio already exists": "Ya existe un rollo con ese folio.",
     "Material does not exist": "Ese material ya no existe. Elige otro.",
-    "Material is inactive": "Ese material está inactivo. Elige otro o actívalo en Catálogos."
+    "Material is inactive": "Ese material está inactivo. Elige otro o actívalo en Catálogos.",
+    // Only when an order took the coil while the form was open
+    "Cannot change once the coil has orders":
+        "Ya no se puede cambiar: el rollo se usó en una orden. Recarga la página."
 }
 
 function serverErrors(error: unknown): { errors: CoilFormErrors } {

@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router"
-import { getCoilById, getCoilDetail, getCoils } from "../services/CoilService"
+import { getCoilDetail, getCoils } from "../services/CoilService"
 import { getAllMaterials } from "../services/MaterialService"
 import { COIL_STATUSES, type CoilStatus } from "../types/coil"
 import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
@@ -52,9 +52,10 @@ export async function coilLoader({ params }: LoaderFunctionArgs) {
     return getCoilDetail(idFrom(params.id))
 }
 
+// The coil with its orders: those that used it lock part of what can change
 export async function editCoilLoader({ params }: LoaderFunctionArgs) {
     const [coil, materials] = await Promise.all([
-        getCoilById(idFrom(params.id)),
+        getCoilDetail(idFrom(params.id)),
         getAllMaterials({ includeInactive: false })
     ])
     // A coil keeps its material even after that material is deactivated

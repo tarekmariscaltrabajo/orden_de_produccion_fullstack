@@ -7,6 +7,8 @@ export default function EditCoil() {
     const { coil, materials } = useLoaderData<typeof editCoilLoader>()
     const actionData = useActionData<typeof editCoilAction>()
     const detailUrl = `/aceros/rollos/${coil.id}`
+    // A deactivated order used no steel: only open and closed ones lock the coil
+    const usedBy = coil.consumptions.filter((consumption) => consumption.status !== "inactive")
 
     return (
         <section className="flex flex-col gap-5">
@@ -23,11 +25,14 @@ export default function EditCoil() {
                 </p>
                 <h1 className="text-3xl font-bold">Editar rollo {coil.folio}</h1>
                 <p className="text-sm text-ink-soft">
-                    Para corregir los datos de la etiqueta. El estado no cambia aquí.
+                    {usedBy.length > 0
+                        ? "Corrige los datos de la etiqueta que no mueven ningún cálculo."
+                        : "Para corregir los datos de la etiqueta. El estado no cambia aquí."}
                 </p>
             </div>
             <CoilForm
                 coil={coil}
+                usedBy={usedBy}
                 materials={materials}
                 errors={actionData?.errors}
                 submitLabel="Guardar cambios"
