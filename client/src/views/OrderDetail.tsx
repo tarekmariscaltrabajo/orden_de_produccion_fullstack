@@ -8,7 +8,7 @@ import OrderHourDialog from "../components/OrderHourDialog"
 import OrderHoursSection from "../components/OrderHoursSection"
 import OrderStatusBadge from "../components/OrderStatusBadge"
 import type { orderLoader } from "../loaders/orderLoaders"
-import { dieType } from "../types/die"
+import { centerPieces, dieType } from "../types/die"
 import type { OrderHour } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { formatDateTime, formatDay, formatGrossWeight, formatNumber } from "../utils/format"
@@ -190,7 +190,7 @@ export default function OrderDetail() {
                             note={
                                 die.kind === "LR"
                                     ? "LR · 1 IZQ + 1 DER por golpe"
-                                    : `${dieType(die.kind, die.piecesPerStroke)} · ${die.piecesPerStroke} al centro por golpe`
+                                    : `${dieType(die.kind, die.piecesPerStroke)} · ${centerPieces(die.piecesPerStroke)} por golpe`
                             }
                         >
                             <Link

@@ -3,7 +3,7 @@ import { Form, Link, useFetcher, useNavigation } from "react-router"
 import type { OrderFormErrors } from "../actions/orderActions"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import type { coilForOrderLoader, orderPreviewLoader } from "../loaders/orderLoaders"
-import { dieType } from "../types/die"
+import { centerPieces, dieType } from "../types/die"
 import type { Die } from "../types/die"
 import { NewOrderFormSchema, SHIFTS, type Shift } from "../types/order"
 import { positionLabels } from "../types/partNumber"
@@ -250,7 +250,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                             <span className="rounded-md bg-accent-soft px-2 py-1 font-semibold text-accent">
                                 {die.kind === "LR"
                                     ? "LR · 1 IZQ + 1 DER por golpe"
-                                    : `${dieType(die.kind, die.piecesPerStroke)} · ${die.piecesPerStroke} al centro por golpe`}
+                                    : `${dieType(die.kind, die.piecesPerStroke)} · ${centerPieces(die.piecesPerStroke)} por golpe`}
                             </span>
                             {die.partNumbers
                                 .filter((part) => part.isActive)
