@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import type { CoilDetail } from "../types/coilDetail"
 import { positionLabels } from "../types/partNumber"
 import { formatGrossWeight, formatNumber } from "../utils/format"
+import OrderLink from "./OrderLink"
 
 function Step({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
     return (
@@ -27,8 +28,8 @@ export default function CoilNextOrderSection({ coil }: { coil: CoilDetail }) {
             <section className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-white p-6">
                 <h2 className="text-lg font-bold">Meta de la siguiente orden</h2>
                 <p className="text-sm text-ink-soft">
-                    Se calcula cuando se cierre la {open.number} y se pese su sobrante: hasta
-                    entonces no se sabe con cuánto acero arranca la siguiente.
+                    Se calcula cuando se cierre la <OrderLink order={open} /> y se pese su sobrante:
+                    hasta entonces no se sabe con cuánto acero arranca la siguiente.
                 </p>
             </section>
         )
@@ -68,7 +69,13 @@ export default function CoilNextOrderSection({ coil }: { coil: CoilDetail }) {
                     label="Peso inicio"
                     value={`${formatNumber(nextOrder.startWeightKg, 2)} kg`}
                     note={
-                        lastClosed ? `el sobrante de la ${lastClosed.number}` : "el rollo completo"
+                        lastClosed ? (
+                            <>
+                                el sobrante de la <OrderLink order={lastClosed} />
+                            </>
+                        ) : (
+                            "el rollo completo"
+                        )
                     }
                 />
                 <Step label="Scrap del rollo" value={scrap} note="incluye puntas y colas" />
