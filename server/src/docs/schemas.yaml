@@ -494,6 +494,150 @@ components:
                     nullable: true
                     maxLength: 255
                     description: Saved trimmed. Empty or missing is saved as null
+        FinishedProductMovement:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 7
+                kind:
+                    type: string
+                    enum:
+                        - production
+                        - adjustment
+                        - exit
+                    example: production
+                quantity:
+                    type: integer
+                    description: Positive in, negative out
+                    example: 1963
+                day:
+                    type: string
+                    format: date
+                    description: The plant's day it happened. For production, the day the order closed
+                    example: "2026-11-24"
+                reference:
+                    type: string
+                    nullable: true
+                    description: An exit's remisión or factura
+                    example: null
+                reason:
+                    type: string
+                    nullable: true
+                    description: Why an adjustment was made
+                    example: null
+                order:
+                    type: object
+                    nullable: true
+                    description: The order a production entry came from
+                    properties:
+                        id:
+                            type: integer
+                            example: 2
+                        number:
+                            type: integer
+                            example: 9901
+                        subfolio:
+                            type: string
+                            example: "9170.0"
+                createdAt:
+                    type: string
+                    format: date-time
+                stockAfter:
+                    type: integer
+                    description: The stock it left. In the detail and in the answer of a new movement
+                    example: 1963
+        FinishedProductListItem:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                code:
+                    type: string
+                    example: ESB3004I-AA
+                name:
+                    type: string
+                    example: PT-REINFORCEMENT HINGE 3004 LH
+                position:
+                    type: string
+                    nullable: true
+                    example: left
+                isActive:
+                    type: boolean
+                    example: true
+                die:
+                    type: object
+                    nullable: true
+                stockPieces:
+                    type: integer
+                    example: 1850
+                openPieces:
+                    type: integer
+                    description: Good pieces its open orders have captured. They enter when each closes
+                    example: 750
+                lastMovement:
+                    allOf:
+                        - $ref: "#/components/schemas/FinishedProductMovement"
+                    nullable: true
+        FinishedProductDetail:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                code:
+                    type: string
+                    example: ESB3004I-AA
+                name:
+                    type: string
+                    example: PT-REINFORCEMENT HINGE 3004 LH
+                position:
+                    type: string
+                    nullable: true
+                    example: left
+                isActive:
+                    type: boolean
+                    example: true
+                die:
+                    type: object
+                    nullable: true
+                stockPieces:
+                    type: integer
+                    example: 1850
+                totals:
+                    type: object
+                    properties:
+                        production:
+                            type: integer
+                            example: 2953
+                        exits:
+                            type: integer
+                            description: Pieces out, as a positive number
+                            example: 2300
+                        adjustments:
+                            type: integer
+                            description: Their sum, up or down
+                            example: 1195
+                openOrders:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            id:
+                                type: integer
+                                example: 14
+                            number:
+                                type: integer
+                                example: 9910
+                            pieces:
+                                type: integer
+                                example: 736
+                movements:
+                    type: array
+                    description: Newest first
+                    items:
+                        $ref: "#/components/schemas/FinishedProductMovement"
         PartNumber:
             type: object
             description: A finished piece (PT)

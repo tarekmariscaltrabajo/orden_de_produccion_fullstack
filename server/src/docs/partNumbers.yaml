@@ -34,7 +34,14 @@ paths:
                                     data:
                                         type: array
                                         items:
-                                            $ref: "#/components/schemas/PartNumber"
+                                            allOf:
+                                                - $ref: "#/components/schemas/PartNumber"
+                                                - type: object
+                                                  properties:
+                                                      stockPieces:
+                                                          type: integer
+                                                          description: Its finished product stock. It is never typed here
+                                                          example: 1850
                                     meta:
                                         $ref: "#/components/schemas/PaginationMeta"
                 400:
@@ -112,7 +119,10 @@ paths:
                                 $ref: "#/components/schemas/ErrorResponse"
         put:
             summary: Replace the code, name, notes, die and status of a part number
-            description: Part numbers are never deleted. To retire one, send isActive false. Leaving out dieId and position keeps its die; sending both null takes it off.
+            description: >-
+                Part numbers are never deleted. To retire one, send isActive false. Leaving out dieId
+                and position keeps its die; sending both null takes it off. Once the part number is
+                in an order, its code cannot change.
             tags:
                 - Part numbers
             requestBody:
@@ -144,7 +154,9 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The code belongs to another part number, or the die already has a part number in that position
+                    description: >-
+                        The code belongs to another part number, the code changed and the part number
+                        is in orders, or the die already has a part number in that position
                     content:
                         application/json:
                             schema:
