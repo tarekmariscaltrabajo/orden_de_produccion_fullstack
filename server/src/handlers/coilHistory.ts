@@ -1,0 +1,202 @@
+import Die from "../models/Die.model"
+import PartNumber from "../models/PartNumber.model"
+import Press from "../models/Press.model"
+import ProductionOrder from "../models/ProductionOrder.model"
+import ProductionOrderPart from "../models/ProductionOrderPart.model"
+import SteelCoil, { CoilStatus } from "../models/SteelCoil.model"
+import { hoursInclude } from "../models/includes"
+import { goalPieces, strokes } from "./orderMath"
+import { startWeightOf } from "./orderPlan"
+
+const round2 = (value: number) => Math.round(value * 100) / 100
+
+// Every order of the coil, by subfolio, with what the detail shows of each: its press, part
+// numbers and hours, so its strokes and steel used can be counted
+async function ordersOf(coil: SteelCoil) {
+    return ProductionOrder.findAll({
+        where: { coilId: coil.id },
+        include: [
+            { model: Press, attributes: ["id", "number"] },
+            { model: Die, attributes: ["id", "name", "kind", "piecesPerStroke"] },
+            {
+                model: ProductionOrderPart,
+                attributes: ["id", "position", "piecesPerStroke", "goalPieces"],
+                include: [{ model: PartNumber, attributes: ["id", "code", "name"] }],
+                separate: true,
+                order: [["position", "ASC"]]
+            },
+            hoursInclude
+        ],
+        order: [["coilSequence", "ASC"]]
+    })
+}
+
+// One order as a consumption of the coil. A deactivated one used no steel: it keeps its
+// subfolio and its reason only. The difference is what does not add up once it closed:
+// start − steel used − tips and tails − leftover. Without tips and tails it includes them
+function consumptionOf(coil: SteelCoil, order: ProductionOrder) {
+    const inactive = order.status === "inactive"
+    const used = inactive ? null : order.steelUsedKg!
+    const difference =
+        order.status === "closed"
+            ? round2(
+                  order.startWeightKg -
+                      used! -
+                      (order.tipsAndTailsKg ?? 0) -
+                      (order.leftoverKg ?? 0)
+              )
+            : null
+    return {
+        id: order.id,
+        number: order.number,
+        subfolio: `${coil.folio}.${order.coilSequence}`,
+        coilSequence: order.coilSequence,
+        lot: order.lot,
+        shift: order.shift,
+        pressNumber: order.press!.number,
+        status: order.status,
+        startWeightKg: order.startWeightKg,
+        strokesUsed: inactive ? null : order.strokesUsed!,
+        steelUsedKg: used,
+        tipsAndTailsKg: order.tipsAndTailsKg,
+        steelFinished: order.steelFinished,
+        leftoverKg: order.leftoverKg,
+        differenceKg: difference,
+        inactiveReason: order.inactiveReason,
+        createdAt: order.createdAt,
+        closedAt: order.closedAt
+    }
+}
+
+// What the coil's next order would start with, and the pieces it would give with the die of
+// its earlier orders: a coil always runs on the same die. None while an order has it on a
+// press, nor for a consumed or inactive coil
+function nextOrderOf(coil: SteelCoil, orders: ProductionOrder[]) {
+    const used = orders.filter((order) => order.status !== "inactive")
+    if (coil.status === "consumed" || coil.status === "inactive") return null
+    if (used.some((order) => order.status === "open")) return null
+
+    const last = used.at(-1)
+    const startWeightKg = startWeightOf(coil, last)
+    const strokeCount = strokes(startWeightKg, coil.grossWeightKg)
+    const sequence = orders.length > 0 ? orders.at(-1)!.coilSequence + 1 : 0
+    return {
+        subfolio: `${coil.folio}.${sequence}`,
+        startWeightKg,
+        strokes: strokeCount,
+        die: last
+            ? {
+                  id: last.die!.id,
+                  name: last.die!.name,
+                  kind: last.die!.kind,
+                  piecesPerStroke: last.die!.piecesPerStroke
+              }
+            : null,
+        parts: (last?.parts ?? []).map((part) => ({
+            position: part.position,
+            piecesPerStroke: part.piecesPerStroke,
+            goalPieces: goalPieces(strokeCount, part.piecesPerStroke, coil.scrapPercent),
+            partNumber: {
+                id: part.partNumber!.id,
+                code: part.partNumber!.code,
+                name: part.partNumber!.name
+            }
+        }))
+    }
+}
+
+type OrderOfEvent = { id: number; number: number; subfolio: string }
+type LogEvent =
+    | { at: Date; event: "registered"; weightKg: number }
+    | {
+          at: Date
+          event: "orderCreated"
+          order: OrderOfEvent
+          startWeightKg: number
+          coilStatus: CoilStatus
+      }
+    | {
+          at: Date
+          event: "orderClosed"
+          order: OrderOfEvent
+          steelFinished: boolean | null
+          leftoverKg: number | null
+          coilStatus: CoilStatus
+      }
+    | {
+          at: Date
+          event: "orderDeactivated"
+          order: OrderOfEvent
+          reason: string | null
+          coilStatus: CoilStatus
+      }
+    | { at: Date; event: "coilDeactivated"; reason: string | null }
+
+// The coil's log, from what its orders say, newest first: when it was registered, each order
+// created, closed or deactivated, with the status each left the coil in, and its own
+// deactivation. An order cannot change once deactivated, so its last change is when it was
+function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
+    const events: LogEvent[] = []
+    let anyClosed = false
+    for (const order of orders) {
+        const ofEvent = {
+            id: order.id,
+            number: order.number,
+            subfolio: `${coil.folio}.${order.coilSequence}`
+        }
+        events.push({
+            at: order.createdAt,
+            event: "orderCreated",
+            order: ofEvent,
+            startWeightKg: order.startWeightKg,
+            coilStatus: "in_process"
+        })
+        if (order.status === "closed") {
+            anyClosed = true
+            events.push({
+                at: order.closedAt ?? order.updatedAt,
+                event: "orderClosed",
+                order: ofEvent,
+                steelFinished: order.steelFinished,
+                leftoverKg: order.leftoverKg,
+                coilStatus: order.steelFinished ? "consumed" : "partial"
+            })
+        }
+        if (order.status === "inactive") {
+            events.push({
+                at: order.updatedAt,
+                event: "orderDeactivated",
+                order: ofEvent,
+                reason: order.inactiveReason,
+                coilStatus: anyClosed ? "partial" : "available"
+            })
+        }
+    }
+    if (coil.status === "inactive") {
+        events.push({ at: coil.updatedAt, event: "coilDeactivated", reason: coil.inactiveReason })
+    }
+    // Newest first. Events at the same moment keep the order they happened in, reversed. The
+    // registration goes last whatever its date: nothing happens to a coil before it
+    const registered: LogEvent = {
+        at: coil.createdAt,
+        event: "registered",
+        weightKg: coil.weightKg
+    }
+    return [
+        ...events
+            .map((event, index) => ({ event, index }))
+            .sort((a, b) => b.event.at.getTime() - a.event.at.getTime() || b.index - a.index)
+            .map(({ event }) => event),
+        registered
+    ]
+}
+
+// What the coil's detail adds to its data: its consumptions, its next order and its log
+export async function historyOf(coil: SteelCoil) {
+    const orders = await ordersOf(coil)
+    return {
+        consumptions: orders.map((order) => consumptionOf(coil, order)),
+        nextOrder: nextOrderOf(coil, orders),
+        log: logOf(coil, orders)
+    }
+}

@@ -8,6 +8,7 @@ import { likeContains } from "./search"
 import ProductionOrder from "../models/ProductionOrder.model"
 import Press from "../models/Press.model"
 import { startWeightOf } from "./orderPlan"
+import { historyOf } from "./coilHistory"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -109,8 +110,12 @@ export const getCoils: RequestHandler = async (req, res) => {
     })
 }
 
+// The coil with what its orders say, as the list has it, plus its consumptions, its next
+// order and its log
 export const getCoilById: RequestHandler<{ id: string }> = async (req, res) => {
-    res.json({ data: req.coil })
+    const coil = req.coil!
+    const usage = await usageOf([coil])
+    res.json({ data: { ...coil.toJSON(), ...usage(coil), ...(await historyOf(coil)) } })
 }
 
 export const createCoil: RequestHandler = async (req, res) => {
