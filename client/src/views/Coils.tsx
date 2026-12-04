@@ -83,18 +83,27 @@ export default function Coils() {
 
     return (
         <section className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <p className="text-sm text-ink-soft">Aceros</p>
-                    <h1 className="text-3xl font-bold">Rollos de acero</h1>
+            {/* The subtitle has its own row: when it says how the list is sorted it is longer,
+                and it must not push the button, and the table, down */}
+            <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p className="text-sm text-ink-soft">Aceros</p>
+                        <h1 className="text-3xl font-bold">Rollos de acero</h1>
+                    </div>
+                    <Link
+                        to="/aceros/rollos/nuevo"
+                        className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                    >
+                        <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
+                        Registrar rollo
+                    </Link>
                 </div>
-                <Link
-                    to="/aceros/rollos/nuevo"
-                    className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                >
-                    <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
-                    Registrar rollo
-                </Link>
+                {filters.sort ? (
+                    <SortNote columns={coilSortColumns} sort={filters.sort} noun="Ordenados" />
+                ) : (
+                    <p className="text-sm text-ink-soft">Del folio más nuevo al más viejo</p>
+                )}
             </div>
 
             <Form
@@ -218,7 +227,6 @@ export default function Coils() {
                 aria-busy={isReloadingList}
                 className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
             >
-                <SortNote columns={coilSortColumns} sort={filters.sort} noun="Ordenados" />
                 {coils.data.length === 0 ? (
                     <p className="rounded-xl border border-line bg-white p-6 text-sm text-ink-soft">
                         {isFiltered

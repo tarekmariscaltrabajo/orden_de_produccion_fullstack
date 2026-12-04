@@ -67,7 +67,11 @@ export default function Dies() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Troqueles</h2>
-                            <p className="text-sm text-ink-soft">Qué piezas saca cada golpe</p>
+                            {sort ? (
+                                <SortNote columns={dieSortColumns} sort={sort} noun="Ordenados" />
+                            ) : (
+                                <p className="text-sm text-ink-soft">Qué piezas saca cada golpe</p>
+                            )}
                         </div>
                         <label className="flex items-center gap-2 text-sm">
                             <input
@@ -119,7 +123,6 @@ export default function Dies() {
                     aria-busy={isReloadingList}
                     className={`flex flex-col gap-4 transition-opacity ${isReloadingList ? "opacity-50" : ""}`}
                 >
-                    <SortNote columns={dieSortColumns} sort={sort} noun="Ordenados" />
                     {dies.data.length === 0 ? (
                         <p className="rounded-lg border border-line bg-page p-5 text-sm text-ink-soft">
                             {search
