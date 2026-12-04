@@ -125,7 +125,12 @@ paths:
                                 $ref: "#/components/schemas/ErrorResponse"
         put:
             summary: Correct the label data of a coil
-            description: The feed never changes, so it cannot be sent. The status stays as it is. The gross weight is computed again with the coil's feed.
+            description: >-
+                The feed never changes, so it cannot be sent. The status stays as it is. The gross
+                weight is computed again with the coil's feed. Once an open or closed order used the
+                coil, its folio, material, weight, width, thickness and scrap must be sent as they
+                are: their orders copied them. Invoice, coil number and notes can still change. A
+                deactivated order does not lock the coil.
             tags:
                 - Coils
             requestBody:
@@ -157,7 +162,9 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The folio belongs to another coil
+                    description: >-
+                        The folio belongs to another coil, or the coil has orders and a locked field
+                        changed: one error per field, "Cannot change once the coil has orders"
                     content:
                         application/json:
                             schema:
@@ -216,7 +223,8 @@ paths:
         parameters:
             - $ref: "#/components/parameters/CoilId"
         patch:
-            summary: Bring an inactive coil back as available
+            summary: Bring an inactive coil back
+            description: As partial if a closed order took steel from it, as available if not.
             tags:
                 - Coils
             responses:
