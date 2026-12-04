@@ -1259,3 +1259,189 @@ describe("GET /api/coils with what their orders say", () => {
         })
     })
 })
+
+describe("GET /api/coils/:id with its consumptions", () => {
+    // Coil 9054 (id 1): 1000 kg at 1.69658125 kg per stroke, 2% scrap. Order 1 runs on press 7
+    // with die 1 (LR); its hour gives 486 pieces and scrap per side: 486 strokes, 824.54 kg
+    const captureHour = (orderId = 1) =>
+        request(server)
+            .post(`/api/orders/${orderId}/hours`)
+            .send({
+                hour: 7,
+                shift: 1,
+                parts: [
+                    { orderPartId: orderId * 2 - 1, pieces: 480, scrapPieces: 6 },
+                    { orderPartId: orderId * 2, pieces: 478, scrapPieces: 8 }
+                ]
+            })
+    const close = (orderId: number, body: object) =>
+        request(server).patch(`/api/orders/${orderId}/close`).send(body)
+    const detail = async () => (await request(server).get("/api/coils/1")).body.data
+    const events = (log: { event: string; order?: { subfolio: string } }[]) =>
+        log.map((entry) => `${entry.event}${entry.order ? ` ${entry.order.subfolio}` : ""}`)
+
+    it("has no consumptions before its first order, and a first order without die", async () => {
+        const coil = await detail()
+
+        expect(coil).toMatchObject({ availableKg: 1000, orderCount: 0, openOrder: null })
+        expect(coil.consumptions).toEqual([])
+        expect(coil.nextOrder).toEqual({
+            subfolio: "9054.0",
+            startWeightKg: 1000,
+            strokes: 589,
+            die: null,
+            parts: []
+        })
+        expect(coil.log).toEqual([{ at: expect.any(String), event: "registered", weightKg: 1000 }])
+    })
+
+    it("brings a closed consumption with its difference, and a deactivated one in grey", async () => {
+        await createOrder()
+        await captureHour()
+        await close(1, { tipsAndTailsKg: 20.5, steelFinished: false, leftoverKg: 150.25 })
+        await createOrder({ number: 9974 })
+        await request(server).patch("/api/orders/2/deactivate").send({ reason: "Rollo equivocado" })
+
+        const coil = await detail()
+
+        // 1000 − 824.54 − 20.5 − 150.25 = 4.71
+        expect(coil.consumptions).toEqual([
+            expect.objectContaining({
+                id: 1,
+                number: 9973,
+                subfolio: "9054.0",
+                lot: "3360719054",
+                pressNumber: 7,
+                status: "closed",
+                startWeightKg: 1000,
+                strokesUsed: 486,
+                steelUsedKg: 824.54,
+                tipsAndTailsKg: 20.5,
+                steelFinished: false,
+                leftoverKg: 150.25,
+                differenceKg: 4.71
+            }),
+            expect.objectContaining({
+                id: 2,
+                subfolio: "9054.1",
+                status: "inactive",
+                strokesUsed: null,
+                steelUsedKg: null,
+                differenceKg: null,
+                inactiveReason: "Rollo equivocado"
+            })
+        ])
+    })
+
+    it("counts the tips and tails in the difference when they were not recorded", async () => {
+        await createOrder()
+        await captureHour()
+        await close(1, { steelFinished: false, leftoverKg: 150.25 })
+
+        // 1000 − 824.54 − 150.25 = 25.21
+        expect((await detail()).consumptions[0]).toMatchObject({
+            tipsAndTailsKg: null,
+            differenceKg: 25.21
+        })
+    })
+
+    it("gives the next order the leftover and the die of its orders", async () => {
+        await createOrder()
+        await captureHour()
+        await close(1, { steelFinished: false, leftoverKg: 150.25 })
+        await createOrder({ number: 9974 })
+        await request(server).patch("/api/orders/2/deactivate").send({ reason: "Rollo equivocado" })
+
+        // 150.25 kg ÷ 1.69658125 = 88 strokes; 88 × 1 × 98% = 86 pieces per side
+        expect((await detail()).nextOrder).toEqual({
+            subfolio: "9054.2",
+            startWeightKg: 150.25,
+            strokes: 88,
+            die: { id: 1, name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 },
+            parts: [
+                {
+                    position: "left",
+                    piecesPerStroke: 1,
+                    goalPieces: 86,
+                    partNumber: { id: 2, code: "ESB3004I-AA", name: "Izq" }
+                },
+                {
+                    position: "right",
+                    piecesPerStroke: 1,
+                    goalPieces: 86,
+                    partNumber: { id: 1, code: "ESB3004D-AA", name: "Der" }
+                }
+            ]
+        })
+    })
+
+    it("brings the open order's progress, and no next order while it runs", async () => {
+        await createOrder()
+        await captureHour()
+        const coil = await detail()
+
+        expect(coil).toMatchObject({
+            availableKg: null,
+            openOrder: { number: 9973, pressNumber: 7 }
+        })
+        expect(coil.consumptions[0]).toMatchObject({
+            status: "open",
+            strokesUsed: 486,
+            steelUsedKg: 824.54,
+            leftoverKg: null,
+            differenceKg: null
+        })
+        expect(coil.nextOrder).toBeNull()
+    })
+
+    it("has no next order once consumed", async () => {
+        await createOrder()
+        await captureHour()
+        await close(1, { steelFinished: true })
+
+        const coil = await detail()
+        expect(coil).toMatchObject({ status: "consumed", availableKg: 0, nextOrder: null })
+    })
+
+    it("logs the orders newest first, with the status each left the coil in", async () => {
+        await createOrder()
+        await captureHour()
+        await close(1, { tipsAndTailsKg: 20.5, steelFinished: false, leftoverKg: 150.25 })
+        await createOrder({ number: 9974 })
+        await request(server).patch("/api/orders/2/deactivate").send({ reason: "Rollo equivocado" })
+
+        const { log } = await detail()
+        expect(events(log)).toEqual([
+            "orderDeactivated 9054.1",
+            "orderCreated 9054.1",
+            "orderClosed 9054.0",
+            "orderCreated 9054.0",
+            "registered"
+        ])
+        expect(log[0]).toMatchObject({ reason: "Rollo equivocado", coilStatus: "partial" })
+        expect(log[1]).toMatchObject({ startWeightKg: 150.25, coilStatus: "in_process" })
+        expect(log[2]).toMatchObject({
+            order: { id: 1, number: 9973 },
+            steelFinished: false,
+            leftoverKg: 150.25,
+            coilStatus: "partial"
+        })
+    })
+
+    it("logs a deactivated first order as leaving the coil available", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Por error" })
+
+        const { log } = await detail()
+        expect(log[0]).toMatchObject({ event: "orderDeactivated", coilStatus: "available" })
+    })
+
+    it("logs the coil's own deactivation, and gives it no next order", async () => {
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Duplicado" })
+
+        const coil = await detail()
+        expect(events(coil.log)).toEqual(["coilDeactivated", "registered"])
+        expect(coil.log[0]).toMatchObject({ reason: "Duplicado" })
+        expect(coil.nextOrder).toBeNull()
+    })
+})
