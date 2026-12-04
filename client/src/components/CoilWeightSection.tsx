@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import type { CoilDetail } from "../types/coilDetail"
 import { formatNumber } from "../utils/format"
+import OrderLink from "./OrderLink"
 import { SectionCard } from "./SectionCard"
 
 const kgUnit = <span className="text-[15px] font-medium text-ink-soft">kg</span>
@@ -90,7 +91,11 @@ export default function CoilWeightSection({ coil }: { coil: CoilDetail }) {
                 En prensa {coil.openOrder.pressNumber}
             </Link>
         )
-        availableNote = `orden ${coil.openOrder.number}: su sobrante se pesa al cerrarla`
+        availableNote = (
+            <>
+                la tiene la <OrderLink order={coil.openOrder} />: su sobrante se pesa al cerrarla
+            </>
+        )
     } else if (coil.availableKg === null) {
         available = "—"
         availableNote = "el rollo está dado de baja"
@@ -101,11 +106,13 @@ export default function CoilWeightSection({ coil }: { coil: CoilDetail }) {
             </>
         )
         availableNote =
-            coil.status === "consumed"
-                ? "se acabó su acero"
-                : lastClosed
-                  ? `lo que pesó el sobrante de la ${lastClosed.number}`
-                  : undefined
+            coil.status === "consumed" ? (
+                "se acabó su acero"
+            ) : lastClosed ? (
+                <>
+                    lo que pesó el sobrante de la <OrderLink order={lastClosed} />
+                </>
+            ) : undefined
     }
 
     const lastSequence = coil.consumptions.at(-1)?.coilSequence
@@ -120,7 +127,14 @@ export default function CoilWeightSection({ coil }: { coil: CoilDetail }) {
         )
     } else if (open) {
         next = (
-            <Figure label="Siguiente subfolio" note={`al cerrar la ${open.number}`}>
+            <Figure
+                label="Siguiente subfolio"
+                note={
+                    <>
+                        al cerrar la <OrderLink order={open} />
+                    </>
+                }
+            >
                 <span className="font-mono text-ink-soft">
                     {coil.folio}.{(lastSequence ?? 0) + 1}
                 </span>
@@ -179,9 +193,19 @@ export default function CoilWeightSection({ coil }: { coil: CoilDetail }) {
                 ))}
             </div>
             <p className="text-[13px] text-ink-soft">
-                {coil.consumptions.some((consumption) => consumption.status === "closed")
-                    ? `Suma de las órdenes cerradas.${open ? ` Lo que la ${open.number} use se suma cuando se cierre.` : ""}`
-                    : "Todavía no se ha cerrado ninguna orden: acero usado, puntas y colas y diferencia aparecen con la primera."}
+                {coil.consumptions.some((consumption) => consumption.status === "closed") ? (
+                    <>
+                        Suma de las órdenes cerradas.
+                        {open && (
+                            <>
+                                {" "}
+                                Lo que la <OrderLink order={open} /> use se suma cuando se cierre.
+                            </>
+                        )}
+                    </>
+                ) : (
+                    "Todavía no se ha cerrado ninguna orden: acero usado, puntas y colas y diferencia aparecen con la primera."
+                )}
             </p>
         </SectionCard>
     )
