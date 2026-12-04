@@ -179,6 +179,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
+Las seis listas se ordenan tocando el título de una columna, con dos flechas que dicen hacia dónde. El 1er clic ordena según el dato (texto de la A a la Z, números de menor a mayor, fechas de la más reciente a la más vieja, y el estado en su orden), el 2do al revés y el 3ro regresa al orden de siempre. Arriba de la tabla dice por qué columna está ordenada, con "Volver al orden de siempre". El orden queda en la dirección como `?ordenar=meta&sentido=asc`, con el nombre de cada columna en español (`client/src/utils/sort.ts`): se conserva al filtrar, al buscar, al quitar los filtros y al pasar de página, y regresa a la página 1 al cambiarlo. No se recuerda al salir de la lista. Un título largo pasa a dos líneas en pantallas angostas en lugar de cortarse.
+
 El detalle de un rollo muestra su peso (recibido, disponible o "En prensa N", y el siguiente subfolio) con una barra de a dónde se fue el acero en sus órdenes cerradas; sus consumos, uno por orden, con las dadas de baja en gris y los totales de las cerradas; la meta de la siguiente orden con el troquel de sus órdenes (mientras una lo tiene en prensa, espera a su cierre; consumido o inactivo, no se muestra), y su bitácora.
 
 Al editar un rollo con órdenes abiertas o cerradas, folio, material, peso, medidas y scrap se ven en gris con candado, de solo lectura: viajan con el formulario sin cambiar, y el material va en un campo oculto. Arriba, un aviso dice qué órdenes lo usan, con enlace, y por qué quedan fijos. Si una orden lo toma mientras el formulario está abierto, el servidor responde con un error por campo y la pantalla pide recargar.
@@ -337,13 +339,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Títulos ordenables en las seis listas**, con el sketch del canvas: las dos flechas, el 1er clic según el dato (texto A → Z, números de menor a mayor, fechas la más reciente primero), el 2do al revés y el 3ro al orden de siempre, en la dirección de la pantalla.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. La disposición del material espera a saber si la planta la usa.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Títulos ordenables en las seis listas:** las dos flechas, el 1er clic según el dato, el 2do al revés y el 3ro al orden de siempre, el aviso de cómo está ordenada y el orden en la dirección, que se conserva con los filtros y las páginas.
 - [x] **API para ordenar las listas por columna:** `sort` y `direction` en rollos, órdenes, producto terminado, materiales, números de parte y troqueles, con los vacíos al final y el estado en su orden lógico. Con pruebas y Swagger.
 - [x] **Pantallas de producto terminado:** la lista con su existencia y las piezas en órdenes abiertas, el detalle con sus movimientos por fecha, registrar salida y ajustar, y la columna Existencia en el catálogo de números de parte.
 - [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
