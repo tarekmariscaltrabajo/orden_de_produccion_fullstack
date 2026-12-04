@@ -1,6 +1,7 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { Op, Sequelize, WhereOptions } from "sequelize"
+import { Op, Sequelize, Transaction, WhereOptions } from "sequelize"
+import db from "../config/db"
 import Material from "../models/Material.model"
 import SteelCoil, { grossWeight, materialInclude } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
@@ -144,30 +145,77 @@ export const createCoil: RequestHandler = async (req, res) => {
 }
 
 // Corrects the data from the label. The feed never changes, and neither does the status
-export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
-    const coil = req.coil!
-    const data = matchedData(req)
-    if (data.materialId !== coil.materialId) {
-        const error = await materialError(data.materialId)
-        if (error) {
-            return res.status(400).json({ errors: [{ msg: error, path: "materialId" }] })
-        }
-    }
-
-    await coil.update({
-        folio: data.folio,
-        materialId: data.materialId,
-        invoice: data.invoice,
-        coilNumber: data.coilNumber,
-        weightKg: data.weightKg,
-        widthMm: data.widthMm,
-        thicknessMm: data.thicknessMm,
-        grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, coil.feedMm),
-        scrapPercent: data.scrapPercent,
-        notes: data.notes || null
+// The open and closed orders that used a coil. A deactivated one used no steel: it does not count
+function usedOrders(coilId: number, transaction?: Transaction) {
+    return ProductionOrder.count({
+        where: { coilId, status: { [Op.ne]: "inactive" } },
+        transaction
     })
-    await coil.reload({ include: [materialInclude] })
-    res.json({ data: coil })
+}
+
+// What a coil keeps once an order used it: its orders copied its weight and gross weight, took
+// its scrap for their goal, and their lot carries its folio. The feed never changes at all
+const LOCKED_FIELDS = [
+    "folio",
+    "materialId",
+    "weightKg",
+    "widthMm",
+    "thicknessMm",
+    "scrapPercent"
+] as const
+
+type UpdateResult =
+    { coil: SteelCoil } | { status: 400 | 409; errors: { msg: string; path: string }[] }
+
+export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
+    const data = matchedData(req)
+
+    const result = await db.transaction(async (transaction): Promise<UpdateResult> => {
+        // Locked as an order locks it when it takes the coil, so neither changes under the other
+        const coil = (await SteelCoil.findByPk(req.coil!.id, {
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        }))!
+        if ((await usedOrders(coil.id, transaction)) > 0) {
+            const changed = LOCKED_FIELDS.filter((field) => data[field] !== coil[field])
+            if (changed.length > 0) {
+                return {
+                    status: 409,
+                    errors: changed.map((path) => ({
+                        msg: "Cannot change once the coil has orders",
+                        path
+                    }))
+                }
+            }
+        }
+        if (data.materialId !== coil.materialId) {
+            const error = await materialError(data.materialId)
+            if (error) return { status: 400, errors: [{ msg: error, path: "materialId" }] }
+        }
+
+        await coil.update(
+            {
+                folio: data.folio,
+                materialId: data.materialId,
+                invoice: data.invoice,
+                coilNumber: data.coilNumber,
+                weightKg: data.weightKg,
+                widthMm: data.widthMm,
+                thicknessMm: data.thicknessMm,
+                grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, coil.feedMm),
+                scrapPercent: data.scrapPercent,
+                notes: data.notes || null
+            },
+            { transaction }
+        )
+        return { coil }
+    })
+
+    if ("errors" in result) {
+        return res.status(result.status).json({ errors: result.errors })
+    }
+    await result.coil.reload({ include: [materialInclude] })
+    res.json({ data: result.coil })
 }
 
 // Only a coil nobody is using can be taken out: one in process belongs to an open order,
@@ -196,6 +244,8 @@ export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
     if (coil.status !== "inactive") {
         return res.status(409).json({ errors: [{ msg: "Coil is not inactive" }] })
     }
-    await coil.update({ status: "available", inactiveReason: null })
+    // Back to how its orders left it: partial if a closed one took steel from it
+    const closed = await ProductionOrder.count({ where: { coilId: coil.id, status: "closed" } })
+    await coil.update({ status: closed > 0 ? "partial" : "available", inactiveReason: null })
     res.json({ data: coil })
 }
