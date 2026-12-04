@@ -9,6 +9,7 @@ import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import { orderDetailIncludes, orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { lockedStatus } from "./orderLock"
+import { enterProduction } from "./finishedProduct"
 import { likeContains, likeStartsWith } from "./search"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
@@ -253,16 +254,18 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
         const hours = await ProductionOrderHour.count({ where: { orderId: order.id }, transaction })
         if (hours === 0) return "An order needs at least one hour to close"
 
+        const closedAt = new Date()
         await order.update(
             {
                 status: "closed",
                 tipsAndTailsKg: tips,
                 steelFinished,
                 leftoverKg: leftover,
-                closedAt: new Date()
+                closedAt
             },
             { transaction }
         )
+        await enterProduction(order.id, closedAt, transaction)
         await SteelCoil.update(
             { status: steelFinished ? "consumed" : "partial" },
             { where: { id: order.coilId }, transaction }
