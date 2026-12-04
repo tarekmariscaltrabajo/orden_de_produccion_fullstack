@@ -15,6 +15,8 @@ async function readPartNumberForm(request: Request) {
 // what depends on other data reaches here: a code in use, or a die that changed meanwhile
 const serverMessages: Record<string, string> = {
     "Code already exists": "Ya existe un número de parte con ese código.",
+    "The code cannot change once the part number is in orders":
+        "Ya no se puede cambiar: el número de parte está en órdenes y sus etiquetas lo llevan.",
     "The die already has a part number in that position":
         "Ese lugar del troquel ya tiene número de parte. Elige otro.",
     "Die does not exist": "Ese troquel ya no existe. Elige otro.",
