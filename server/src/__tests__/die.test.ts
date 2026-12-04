@@ -463,13 +463,18 @@ describe("part numbers of a die", () => {
             .put("/api/dies/1")
             .send({ ...lrDie, name: validDie.name, isActive: true })
 
+        // From C2 to LR: the pieces per stroke change too, and both are said
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Kind cannot change: the die has part numbers", path: "kind" }
+            { msg: "Kind cannot change: the die has part numbers", path: "kind" },
+            {
+                msg: "Pieces per stroke cannot change: the die has part numbers",
+                path: "piecesPerStroke"
+            }
         ])
     })
 
-    it("changes the pieces per stroke of a die with part numbers", async () => {
+    it("returns 409 when the pieces per stroke change and the die has part numbers", async () => {
         await createDie(validDie)
         await addPart("T15-DC-0104", 1, "center")
 
@@ -477,8 +482,37 @@ describe("part numbers of a die", () => {
             .put("/api/dies/1")
             .send({ ...validDie, piecesPerStroke: 4, isActive: true })
 
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            {
+                msg: "Pieces per stroke cannot change: the die has part numbers",
+                path: "piecesPerStroke"
+            }
+        ])
+        const die = await request(server).get("/api/dies/1")
+        expect(die.body.data.piecesPerStroke).toBe(validDie.piecesPerStroke)
+    })
+
+    it("still changes the rest of a die with part numbers", async () => {
+        await createDie(validDie)
+        await addPart("T15-DC-0104", 1, "center")
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...validDie, speedGpm: 40, notes: "Afilado", isActive: true })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ speedGpm: 40, notes: "Afilado" })
+    })
+
+    it("changes the pieces per stroke of a die without part numbers", async () => {
+        await createDie(validDie)
+
+        const res = await request(server)
+            .put("/api/dies/1")
+            .send({ ...validDie, piecesPerStroke: 4, isActive: true })
+
         expect(res.status).toBe(200)
         expect(res.body.data.piecesPerStroke).toBe(4)
-        expect(res.body.data.partNumbers).toHaveLength(1)
     })
 })
