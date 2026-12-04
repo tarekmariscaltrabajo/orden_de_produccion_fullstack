@@ -13,6 +13,7 @@ import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
 import type { Die } from "../types/die"
 import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
 import { is } from "valibot"
+import { orderSortColumns, readSort } from "../utils/sort"
 
 // The positions a die needs a part number in, as the server checks them
 const positionsOf = (die: Die) => (die.kind === "LR" ? ["left", "right"] : ["center"])
@@ -52,7 +53,8 @@ function readFilters(url: URL) {
         search: (params.get("buscar") ?? "").trim().slice(0, 50),
         pressId: wholeNumber(params.get("prensa")),
         dateFrom,
-        dateTo
+        dateTo,
+        sort: readSort(url, orderSortColumns)
     }
 }
 

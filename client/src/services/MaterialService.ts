@@ -5,20 +5,23 @@ import {
     type Material,
     type MaterialInput
 } from "../types"
+import { sortQuery, type ListSort } from "../utils/sort"
 import { api } from "./api"
 
 type GetMaterialsOptions = {
     page: number
     includeInactive: boolean
     search?: string
+    sort?: ListSort
 }
 
-export async function getMaterials({ page, includeInactive, search }: GetMaterialsOptions) {
+export async function getMaterials({ page, includeInactive, search, sort }: GetMaterialsOptions) {
     const { data } = await api.get("/api/materials", {
         params: {
             page,
             includeInactive: includeInactive ? "true" : undefined,
-            search: search || undefined
+            search: search || undefined,
+            ...sortQuery(sort)
         }
     })
     return parse(MaterialsResponseSchema, data)

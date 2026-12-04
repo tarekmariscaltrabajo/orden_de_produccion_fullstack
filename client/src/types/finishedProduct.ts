@@ -1,3 +1,4 @@
+import type { ListSort } from "../utils/sort"
 import {
     array,
     boolean,
@@ -86,6 +87,7 @@ export type FinishedProductFilters = {
     search: string
     stock?: "with" | "without"
     includeInactive: boolean
+    sort?: ListSort
 }
 
 // More than a plant moves in one movement: the same limit as the server

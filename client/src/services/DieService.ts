@@ -1,21 +1,24 @@
 import { parse } from "valibot"
 import { DieResponseSchema, DiesResponseSchema, type Die, type DieInput } from "../types/die"
+import { sortQuery, type ListSort } from "../utils/sort"
 import { api } from "./api"
 
 type GetDiesOptions = {
     page: number
     includeInactive: boolean
     search?: string
+    sort?: ListSort
     limit?: number
 }
 
-export async function getDies({ page, includeInactive, search, limit }: GetDiesOptions) {
+export async function getDies({ page, includeInactive, search, limit, sort }: GetDiesOptions) {
     const { data } = await api.get("/api/dies", {
         params: {
             page,
             limit,
             includeInactive: includeInactive ? "true" : undefined,
-            search: search || undefined
+            search: search || undefined,
+            ...sortQuery(sort)
         }
     })
     return parse(DiesResponseSchema, data)
