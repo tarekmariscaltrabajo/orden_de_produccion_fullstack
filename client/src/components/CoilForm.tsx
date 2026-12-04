@@ -24,7 +24,11 @@ type CoilFormProps = {
     cancelTo: string
 }
 
-const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 read-only:cursor-not-allowed read-only:border-line read-only:bg-page read-only:text-ink-soft read-only:focus:ring-0 ${invalidField}`
+const fieldClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
+
+// A locked input is read-only and looks it. Only for inputs: the browser counts every
+// <select> as read-only, so a select with this would look locked while it is not
+const inputClass = `${fieldClass} read-only:cursor-not-allowed read-only:border-line read-only:bg-page read-only:text-ink-soft read-only:focus:ring-0`
 
 const lockedHelp = "Fijo: el rollo tiene órdenes."
 
@@ -249,7 +253,7 @@ export default function CoilForm({
                                             {...props}
                                             value={materialId}
                                             onChange={(event) => setMaterialId(event.target.value)}
-                                            className={`${inputClass} font-mono`}
+                                            className={`${fieldClass} font-mono`}
                                         >
                                             <option value="">Elige un material</option>
                                             {materials.map((material) => (
