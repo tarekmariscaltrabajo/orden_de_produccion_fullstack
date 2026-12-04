@@ -203,14 +203,19 @@ describe("POST /api/finished-products/:id/exits and adjustments", () => {
         const { stockPieces, totals, movements } = await detail(2)
         expect(stockPieces).toBe(1675)
         expect(totals).toEqual({ production: 480, exits: 0, adjustments: 1195 })
+        // By day: the counts of 1 December come before the order that closed on the 2nd
         expect(
-            movements.map((m: { kind: string; stockAfter: number }) => [m.kind, m.stockAfter])
+            movements.map((m: { kind: string; quantity: number; stockAfter: number }) => [
+                m.kind,
+                m.quantity,
+                m.stockAfter
+            ])
         ).toEqual([
-            ["adjustment", 1675],
-            ["adjustment", 1680],
-            ["production", 480]
+            ["production", 480, 1675],
+            ["adjustment", -5, 1195],
+            ["adjustment", 1200, 1200]
         ])
-        expect(movements[0]).toMatchObject({ reason: "Conteo físico: faltaban 5", reference: null })
+        expect(movements[1]).toMatchObject({ reason: "Conteo físico: faltaban 5", reference: null })
     })
 
     it("returns 409 for an adjustment that leaves the stock below 0", async () => {
