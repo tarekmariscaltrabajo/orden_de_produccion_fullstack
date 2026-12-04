@@ -76,6 +76,11 @@ export function dieType(kind: DieKind, piecesPerStroke: number) {
     return kind === "LR" ? "LR" : `C${piecesPerStroke}`
 }
 
+// What a C die makes per stroke, as an order says it: 1 central, 2 centrales
+export function centerPieces(piecesPerStroke: number) {
+    return `${piecesPerStroke} ${piecesPerStroke === 1 ? "central" : "centrales"}`
+}
+
 export function dieTypeDescription(kind: DieKind, piecesPerStroke: number) {
     if (kind === "LR") {
         return "IZQ + DER"
