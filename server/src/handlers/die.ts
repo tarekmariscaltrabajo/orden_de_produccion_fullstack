@@ -113,18 +113,28 @@ export const createDie: RequestHandler = async (req, res) => {
     res.status(201).json({ data: die })
 }
 
-// A die with part numbers keeps its kind: their positions (left and right, or center)
-// depend on it. The pieces per stroke can still change.
+// A die with part numbers keeps its type, kind and pieces per stroke together (a C2 stays a
+// C2): the positions of its part numbers depend on the kind, and the pieces on what it makes.
 // Without pressIds the die keeps its presses, so a form that does not show them leaves them
 export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
     const { name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds } = matchedData(req)
     const die = req.die!
-    if (kind !== die.kind) {
+    const kindChanges = kind !== die.kind
+    const piecesChange = piecesPerStroke !== die.piecesPerStroke
+    if (kindChanges || piecesChange) {
         const partNumbers = await PartNumber.count({ where: { dieId: die.id } })
         if (partNumbers > 0) {
-            return res.status(409).json({
-                errors: [{ msg: "Kind cannot change: the die has part numbers", path: "kind" }]
-            })
+            const errors = []
+            if (kindChanges) {
+                errors.push({ msg: "Kind cannot change: the die has part numbers", path: "kind" })
+            }
+            if (piecesChange) {
+                errors.push({
+                    msg: "Pieces per stroke cannot change: the die has part numbers",
+                    path: "piecesPerStroke"
+                })
+            }
+            return res.status(409).json({ errors })
         }
     }
     if (pressIds) {
