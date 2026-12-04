@@ -11,6 +11,13 @@ paths:
             parameters:
                 - $ref: "#/components/parameters/Page"
                 - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: "The column to sort by, empty values last and ties in the usual order. The openPieces is what open orders carry; lastMovement goes by the day of the last movement. Without it, by code."
+                  schema:
+                      type: string
+                      enum: [code, die, stock, openPieces, lastMovement]
+                - $ref: "#/components/parameters/Direction"
                 - name: search
                   in: query
                   description: Part of the code or the name
