@@ -55,3 +55,10 @@ export function plantToday(moment = new Date()) {
     })
     return { label, julian }
 }
+
+// The plant's day as YYYY-MM-DD, as a date field and the API take it
+export function plantDay(moment = new Date()) {
+    const { year, month, day } = plantParts(moment)
+    const pad = (value: number) => String(value).padStart(2, "0")
+    return `${year}-${pad(month)}-${pad(day)}`
+}
