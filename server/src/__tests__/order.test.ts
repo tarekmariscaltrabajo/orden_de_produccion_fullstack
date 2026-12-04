@@ -1445,3 +1445,130 @@ describe("GET /api/coils/:id with its consumptions", () => {
         expect(coil.nextOrder).toBeNull()
     })
 })
+
+describe("PUT /api/coils/:id once it has orders", () => {
+    // Coil 9054 (id 1) as it was registered: 1000 kg, 475 × 1.75 × 260 mm, 2% scrap
+    const asRegistered = {
+        folio: 9054,
+        materialId: 1,
+        invoice: "F-12345",
+        coilNumber: "R-7788",
+        weightKg: 1000,
+        widthMm: 475,
+        thicknessMm: 1.75,
+        scrapPercent: 2,
+        notes: null
+    }
+    const edit = (changes: object) =>
+        request(server)
+            .put("/api/coils/1")
+            .send({ ...asRegistered, ...changes })
+
+    it("still corrects everything but the feed before its first order", async () => {
+        const res = await edit({ weightKg: 1100, scrapPercent: 1.5 })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ weightKg: 1100, scrapPercent: 1.5 })
+    })
+
+    it("corrects the invoice, coil number and notes of a coil with an order", async () => {
+        await createOrder()
+        const res = await edit({ invoice: "F-99999", coilNumber: "R-1", notes: "Etiqueta rota" })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            invoice: "F-99999",
+            coilNumber: "R-1",
+            notes: "Etiqueta rota",
+            weightKg: 1000
+        })
+    })
+
+    it("refuses to change what its orders copied, field by field", async () => {
+        await createOrder()
+        await Material.create({ code: "AC-OTRO" })
+        const res = await edit({
+            folio: 9999,
+            materialId: 2,
+            weightKg: 1100,
+            widthMm: 480,
+            thicknessMm: 2,
+            scrapPercent: 3
+        })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual(
+            ["folio", "materialId", "weightKg", "widthMm", "thicknessMm", "scrapPercent"].map(
+                (path) => ({ msg: "Cannot change once the coil has orders", path })
+            )
+        )
+        expect((await SteelCoil.findByPk(1))!.weightKg).toBe(1000)
+    })
+
+    it("keeps the lock once the order closes", async () => {
+        await createOrder()
+        await request(server)
+            .post("/api/orders/1/hours")
+            .send({
+                hour: 7,
+                shift: 1,
+                parts: [
+                    { orderPartId: 1, pieces: 100, scrapPieces: 0 },
+                    { orderPartId: 2, pieces: 100, scrapPieces: 0 }
+                ]
+            })
+        await request(server)
+            .patch("/api/orders/1/close")
+            .send({ steelFinished: false, leftoverKg: 800 })
+        const res = await edit({ weightKg: 1100 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            { msg: "Cannot change once the coil has orders", path: "weightKg" }
+        ])
+    })
+
+    it("does not lock a coil whose only order was deactivated", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Rollo mal pesado" })
+        const res = await edit({ weightKg: 1100 })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.weightKg).toBe(1100)
+    })
+})
+
+describe("PATCH /api/coils/:id/reactivate after its orders", () => {
+    it("brings a coil a closed order used back as partial", async () => {
+        await createOrder()
+        await request(server)
+            .post("/api/orders/1/hours")
+            .send({
+                hour: 7,
+                shift: 1,
+                parts: [
+                    { orderPartId: 1, pieces: 100, scrapPieces: 0 },
+                    { orderPartId: 2, pieces: 100, scrapPieces: 0 }
+                ]
+            })
+        await request(server)
+            .patch("/api/orders/1/close")
+            .send({ steelFinished: false, leftoverKg: 800 })
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Golpeado" })
+
+        const res = await request(server).patch("/api/coils/1/reactivate")
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.status).toBe("partial")
+    })
+
+    it("brings a coil with only a deactivated order back as available", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Por error" })
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Duplicado" })
+
+        const res = await request(server).patch("/api/coils/1/reactivate")
+
+        expect(res.body.data.status).toBe("available")
+    })
+})
