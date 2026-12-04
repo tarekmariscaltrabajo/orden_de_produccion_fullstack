@@ -5,6 +5,8 @@ import Die from "../models/Die.model"
 import PartNumber, { PartPosition } from "../models/PartNumber.model"
 import { dieInclude } from "../models/includes"
 import { likeContains } from "./search"
+import ProductionOrderPart from "../models/ProductionOrderPart.model"
+import { stockOf } from "./finishedProduct"
 
 // A part number can only be put on a die that exists and is active, in a position
 // the die has: left or right on an LR die, center on a C die
@@ -41,7 +43,9 @@ export const getPartNumbers: RequestHandler = async (req, res) => {
         })
     }
 
+    // Each one with its finished product stock, which the catalog shows but never takes
     const { count, rows } = await PartNumber.findAndCountAll({
+        attributes: { include: [[stockOf('"PartNumber"."id"'), "stockPieces"]] },
         where,
         include: [dieInclude],
         order: [["code", "ASC"]],
@@ -88,6 +92,20 @@ export const createPartNumber: RequestHandler = async (req, res) => {
 export const updatePartNumber: RequestHandler<{ id: string }> = async (req, res) => {
     const { code, name, notes, isActive, dieId, position } = matchedData(req)
     const partNumber = req.partNumber!
+    // Its orders name it by its code, and so do its labels: once in an order, the code stays
+    if (code !== partNumber.code) {
+        const orders = await ProductionOrderPart.count({ where: { partNumberId: partNumber.id } })
+        if (orders > 0) {
+            return res.status(409).json({
+                errors: [
+                    {
+                        msg: "The code cannot change once the part number is in orders",
+                        path: "code"
+                    }
+                ]
+            })
+        }
+    }
     const keepsDie = req.body.dieId === undefined && req.body.position === undefined
     const changes = { code, name, notes: notes || null, isActive }
     if (!keepsDie) {
