@@ -17,6 +17,7 @@ import { api } from "./api"
 
 export type OrderFilters = {
     page: number
+    limit?: number
     status?: OrderStatus
     search?: string
     pressId?: number
@@ -30,6 +31,7 @@ export async function getOrders(filters: OrderFilters) {
     const { data } = await api.get("/api/orders", {
         params: {
             page: filters.page,
+            limit: filters.limit,
             status: filters.status,
             search: filters.search || undefined,
             pressId: filters.pressId,

@@ -9,6 +9,7 @@ import { api } from "./api"
 
 type GetPartNumbersOptions = {
     page: number
+    limit?: number
     includeInactive: boolean
     search?: string
     sort?: ListSort
@@ -16,6 +17,7 @@ type GetPartNumbersOptions = {
 
 export async function getPartNumbers({
     page,
+    limit,
     includeInactive,
     search,
     sort
@@ -23,6 +25,7 @@ export async function getPartNumbers({
     const { data } = await api.get("/api/part-numbers", {
         params: {
             page,
+            limit,
             includeInactive: includeInactive ? "true" : undefined,
             search: search || undefined,
             ...sortQuery(sort)

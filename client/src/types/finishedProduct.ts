@@ -84,6 +84,7 @@ export const FinishedProductResponseSchema = object({ data: FinishedProductDetai
 // The list's filters, as they live in the address
 export type FinishedProductFilters = {
     page: number
+    limit?: number
     search: string
     stock?: "with" | "without"
     includeInactive: boolean

@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getFinishedProduct, getFinishedProducts } from "../services/FinishedProductService"
 import type { FinishedProductFilters } from "../types/finishedProduct"
-import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
+import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import { finishedProductSortColumns, readSort } from "../utils/sort"
 
 // Reads the filters from the address. A value the API would reject is left out instead
@@ -10,6 +10,7 @@ function readFilters(url: URL): FinishedProductFilters {
     const stock = params.get("existencia")
     return {
         page: pageFrom(url),
+        limit: pageSizeFrom(url),
         search: (params.get("buscar") ?? "").trim().slice(0, 50),
         stock: stock === "con" ? "with" : stock === "sin" ? "without" : undefined,
         includeInactive: params.get("inactivos") === "1",
