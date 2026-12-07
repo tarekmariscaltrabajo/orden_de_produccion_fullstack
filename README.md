@@ -174,7 +174,7 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/catalogos/troqueles/:id/editar`        | Editar un troquel, y activarlo o desactivarlo                                                                         |
 | `/catalogos/prensas`                     | Prensas en cartas                                                                                                     |
 | `/catalogos/prensas/nueva`               | Las mismas cartas, con el modal de nueva prensa                                                                       |
-| `/catalogos/prensas/:id/editar`          | Las mismas cartas, con el modal para editar una prensa y ver sus troqueles                                            |
+| `/catalogos/prensas/:id/editar`          | Las mismas cartas, con el modal para editar una prensa y ver sus troqueles; con órdenes, su número va con candado     |
 | `/aceros`                                | Lleva a `/aceros/rollos`                                                                                              |
 | `/aceros/rollos`                         | Lista de rollos con sus filtros                                                                                       |
 | `/aceros/rollos/nuevo`                   | Registrar un rollo                                                                                                    |
@@ -364,8 +364,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
-- [ ] **Candado en el número de una prensa usada en órdenes**, en el modal de editar prensa, con `orderCount` de la API.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Candado en el número de una prensa usada en órdenes:** en el modal de editar prensa, el número se ve en gris con candado y dice en cuántas órdenes está; las notas y si está activa siguen editables.
 - [x] **API del bloqueo del número de una prensa:** con órdenes abiertas o cerradas el número queda fijo (`409`), porque sus lotes lo llevan; una orden dada de baja no bloquea. La lista y el detalle traen `orderCount`. Con pruebas y Swagger.
 - [x] **Pantalla del Inicio:** los atajos, las prensas con orden abierta y su avance con el aviso en ámbar, los pendientes y lo último que pasó, al día cada minuto.
 - [x] **API del Inicio:** `GET /api/home` con las órdenes abiertas por prensa y su avance, el aviso a las 2 horas sin captura, los pendientes de órdenes y catálogos, y lo último que pasó. Con pruebas y Swagger.
