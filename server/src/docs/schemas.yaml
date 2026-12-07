@@ -992,12 +992,22 @@ components:
                           minimum: 0
                           description: Active dies that can run on this press
                           example: 2
+                      orderCount:
+                          type: integer
+                          minimum: 0
+                          description: Open or closed orders that use it; a deactivated one does not count. While it has any, its number cannot change
+                          example: 3
         PressDetail:
             description: A press with the dies that can run on it
             allOf:
                 - $ref: "#/components/schemas/Press"
                 - type: object
                   properties:
+                      orderCount:
+                          type: integer
+                          minimum: 0
+                          description: Open or closed orders that use it; a deactivated one does not count. While it has any, its number cannot change
+                          example: 3
                       dies:
                           type: array
                           description: In name order, inactive ones too

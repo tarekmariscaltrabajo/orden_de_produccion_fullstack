@@ -101,7 +101,10 @@ paths:
                                 $ref: "#/components/schemas/ErrorResponse"
         put:
             summary: Replace the number, notes and status of a press
-            description: Presses are never deleted. To retire one, send isActive false.
+            description: >-
+                Presses are never deleted. To retire one, send isActive false. A press that open or
+                closed orders use keeps its number, since their lots carry it; its notes and status
+                can still change.
             tags:
                 - Presses
             requestBody:
@@ -133,7 +136,7 @@ paths:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
-                    description: The number belongs to another press
+                    description: The number belongs to another press, or the press is in orders and the number changes
                     content:
                         application/json:
                             schema:
