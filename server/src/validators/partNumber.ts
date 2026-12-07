@@ -1,25 +1,12 @@
 import { body, query } from "express-validator"
 import { PART_POSITIONS } from "../models/PartNumber.model"
+import { codeField } from "./code"
 
 const MAX_INT = 2147483647
 
 // Each validator builds new chains: a chain is mutable, so sharing one between
 // routes would leak .optional() from one route into the other
-const code = () =>
-    body("code")
-        .exists()
-        .withMessage("Code is required")
-        .bail()
-        .isString()
-        .withMessage("Code must be a string")
-        .bail()
-        .trim()
-        .toUpperCase()
-        .notEmpty()
-        .withMessage("Code cannot be empty")
-        .bail()
-        .isLength({ max: 50 })
-        .withMessage("Code must be up to 50 characters")
+const code = () => codeField("code", "Code", 50)
 
 const name = () =>
     body("name")

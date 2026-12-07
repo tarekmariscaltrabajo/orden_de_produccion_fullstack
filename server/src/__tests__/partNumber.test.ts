@@ -94,6 +94,17 @@ describe("POST /api/part-numbers", () => {
         expect(res.body.data.name).toBe("Soporte izquierdo")
     })
 
+    it("keeps one space for each run in the code and rejects other characters", async () => {
+        const saved = await createPart({ code: "4001800_00037   28001277", name: "Soporte" })
+        const emoji = await createPart({ code: "52011-LH ✓", name: "Soporte" })
+
+        expect(saved.body.data.code).toBe("4001800_00037 28001277")
+        expect(emoji.status).toBe(400)
+        expect(emoji.body.errors).toEqual([
+            { msg: "Code can only have letters, numbers, spaces and _ . - /", path: "code" }
+        ])
+    })
+
     it("keeps the case of the name", async () => {
         const res = await createPart({ ...validPart, name: "Soporte IZQ de lámina" })
 
@@ -266,13 +277,15 @@ describe("GET /api/part-numbers?search=", () => {
     })
 
     it("treats % and _ as plain characters, not wildcards", async () => {
-        await createPart({ code: "P_50%", name: "Pieza" })
+        // A code cannot carry %, but a name can
+        await createPart({ code: "P_50", name: "Pieza al 50%" })
+        await createPart({ code: "P-60", name: "Pieza" })
 
         const percent = await search("search=%25")
         const underscore = await search("search=_")
 
-        expect(codes(percent)).toEqual(["P_50%"])
-        expect(codes(underscore)).toEqual(["P_50%"])
+        expect(codes(percent)).toEqual(["P_50"])
+        expect(codes(underscore)).toEqual(["P_50"])
     })
 
     it("finds part numbers by part of the die name", async () => {

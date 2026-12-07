@@ -83,6 +83,17 @@ describe("POST /api/dies", () => {
         expect(res.body.data.name).toBe("TRP-LW-NCA-225_226-LR")
     })
 
+    it("keeps one space for each run in the name and rejects other characters", async () => {
+        const saved = await createDie({ ...validDie, name: "trp-ed-vol  501_601-lr" })
+        const star = await createDie({ ...validDie, name: "TRP ★" })
+
+        expect(saved.body.data.name).toBe("TRP-ED-VOL 501_601-LR")
+        expect(star.status).toBe(400)
+        expect(star.body.errors).toEqual([
+            { msg: "Name can only have letters, numbers, spaces and _ . - /", path: "name" }
+        ])
+    })
+
     it("returns 409 when the name already exists, ignoring case", async () => {
         await createDie(validDie)
 

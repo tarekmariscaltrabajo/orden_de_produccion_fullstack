@@ -68,6 +68,46 @@ describe("POST /api/materials", () => {
         expect(res.body.data.code).toBe("AC-CMAL3004LR")
     })
 
+    it("keeps the signs real codes bring, with one space for each run", async () => {
+        const res = await createMaterial({ code: "ac 4001800_00037   28.1/2-b" })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.code).toBe("AC 4001800_00037 28.1/2-B")
+    })
+
+    it("counts the length once the spaces are one", async () => {
+        const res = await createMaterial({ code: `A${" ".repeat(60)}B` })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.code).toBe("A B")
+    })
+
+    it.each([
+        ["an emoji", "AC-CMAL😀"],
+        ["an accent", "ÁCERO"],
+        ["an Ñ", "AÑO"],
+        ["an invisible space", "AC\u200BCMAL"],
+        ["a tab", "AC\tCMAL"],
+        ["another sign", "AC#1"],
+        ["a letter the uppercase would change", "straße"]
+    ])("rejects a code with %s", async (_, code) => {
+        const res = await createMaterial({ code })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Code can only have letters, numbers, spaces and _ . - /", path: "code" }
+        ])
+    })
+
+    it("rejects a code with only signs", async () => {
+        const res = await createMaterial({ code: "-_./" })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Code must have a letter or a number", path: "code" }
+        ])
+    })
+
     it("returns 409 when the code already exists, ignoring case", async () => {
         await createMaterial(validMaterial)
         const res = await createMaterial({ code: "ac-cmal3004lr" })
@@ -326,13 +366,15 @@ describe("GET /api/materials?search=", () => {
     })
 
     it("treats % and _ as plain characters, not wildcards", async () => {
-        await createMaterial({ code: "AC_50%" })
+        // A code cannot carry %, but a description can
+        await createMaterial({ code: "AC_50", description: "50% más duro" })
+        await createMaterial({ code: "AC-60" })
 
         const percent = await search("search=%25")
         const underscore = await search("search=_")
 
-        expect(codes(percent)).toEqual(["AC_50%"])
-        expect(codes(underscore)).toEqual(["AC_50%"])
+        expect(codes(percent)).toEqual(["AC_50"])
+        expect(codes(underscore)).toEqual(["AC_50"])
     })
 
     it("returns 400 for a search longer than 50 characters", async () => {
