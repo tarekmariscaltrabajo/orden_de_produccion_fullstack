@@ -5,6 +5,7 @@ import { useFieldErrors } from "../hooks/useFieldErrors"
 import { DeactivateFormSchema } from "../types/coil"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
+import { formatNumber } from "../utils/format"
 
 type DeactivateOrderDialogProps = {
     orderId: number
@@ -12,6 +13,10 @@ type DeactivateOrderDialogProps = {
     coilFolio: number
     // The subfolio the coil's next order will take: this one keeps its own
     nextSubfolio: string
+    // What its hours made: a deactivated order counts none of it
+    hourCount: number
+    goodPieces: number
+    steelUsedKg: number
     open: boolean
     onClose: () => void
 }
@@ -22,6 +27,9 @@ export default function DeactivateOrderDialog({
     number,
     coilFolio,
     nextSubfolio,
+    hourCount,
+    goodPieces,
+    steelUsedKg,
     open,
     onClose
 }: DeactivateOrderDialogProps) {
@@ -75,6 +83,28 @@ export default function DeactivateOrderDialog({
                         otra orden, que será la{" "}
                         <span className="font-mono text-ink">{nextSubfolio}</span>.
                     </p>
+                    {/* A deactivation is for an order created by mistake. One that already ran
+                        loses its steel and its pieces: it should be closed */}
+                    {hourCount > 0 && (
+                        <div
+                            role="alert"
+                            className="flex flex-col gap-1.5 rounded-lg border border-warning bg-warning-bg px-3.5 py-3 text-sm leading-relaxed text-warning-text"
+                        >
+                            <p className="font-semibold">
+                                Esta orden ya tiene{" "}
+                                {hourCount === 1
+                                    ? "1 hora capturada"
+                                    : `${hourCount} horas capturadas`}
+                                : {formatNumber(goodPieces)} piezas buenas y unos{" "}
+                                {formatNumber(steelUsedKg, 2)} kg de acero.
+                            </p>
+                            <p>
+                                Al darla de baja, ese acero no se descuenta del rollo y esas piezas
+                                no entran a producto terminado. Si la orden sí corrió en la prensa,
+                                ciérrala en lugar de darla de baja.
+                            </p>
+                        </div>
+                    )}
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="reason" className="text-sm font-semibold">
                             Motivo{" "}
