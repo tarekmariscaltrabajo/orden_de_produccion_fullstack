@@ -10,7 +10,7 @@ import ProductionOrder from "../models/ProductionOrder.model"
 import Press from "../models/Press.model"
 import { startWeightOf } from "./orderPlan"
 import { historyOf } from "./coilHistory"
-import { column, rank, sortOrder, SortColumns, text } from "./sort"
+import { column, groupFirst, rank, sortOrder, SortColumns, text } from "./sort"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -65,9 +65,13 @@ const registeredDay = Sequelize.cast(
 // The orders that used a coil: all but the deactivated ones, which were a mistake
 const ordersOfCoil = `FROM "production_orders" o WHERE o."coilId" = "SteelCoil"."id" AND o."status" <> 'inactive'`
 
-// The columns the list can be sorted by. Available follows availableKg: nothing for an
-// inactive coil or one on a press, so they go last; 0 when consumed; else the leftover of its
-// last order or its whole weight
+// Whether a coil is on a press now: an open order has it
+const onPress = `EXISTS (SELECT 1 ${ordersOfCoil} AND o."status" = 'open')`
+
+// The columns the list can be sorted by. Available follows availableKg, in three groups
+// whichever way it goes: first the coils on a press, whose steel is known only when their
+// order closes; then the ones with a figure, 0 when consumed, else the leftover of their last
+// order or their whole weight; and last the inactive ones, which no order can take
 export const coilSorts: SortColumns = {
     folio: [column("SteelCoil.folio")],
     material: [text("material.code")],
@@ -75,8 +79,13 @@ export const coilSorts: SortColumns = {
     coilNumber: [text("SteelCoil.coilNumber")],
     weight: [column("SteelCoil.weightKg")],
     available: [
+        groupFirst(
+            Sequelize.literal(
+                `(CASE WHEN "SteelCoil"."status" = 'inactive' THEN 2 WHEN ${onPress} THEN 0 ELSE 1 END)`
+            )
+        ),
         Sequelize.literal(
-            `(CASE WHEN "SteelCoil"."status" = 'inactive' OR EXISTS (SELECT 1 ${ordersOfCoil} AND o."status" = 'open') THEN NULL WHEN "SteelCoil"."status" = 'consumed' THEN 0 ELSE COALESCE((SELECT o."leftoverKg" ${ordersOfCoil} ORDER BY o."coilSequence" DESC LIMIT 1), "SteelCoil"."weightKg") END)`
+            `(CASE WHEN "SteelCoil"."status" = 'inactive' OR ${onPress} THEN NULL WHEN "SteelCoil"."status" = 'consumed' THEN 0 ELSE COALESCE((SELECT o."leftoverKg" ${ordersOfCoil} ORDER BY o."coilSequence" DESC LIMIT 1), "SteelCoil"."weightKg") END)`
         )
     ],
     grossWeight: [column("SteelCoil.grossWeightKg")],
