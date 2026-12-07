@@ -111,6 +111,10 @@ export const listDiesValidator = [
         .optional()
         .isIn(["true", "false"])
         .withMessage("includeInactive must be true or false"),
+    query("inRepair")
+        .optional()
+        .isIn(["true", "false"])
+        .withMessage("inRepair must be true or false"),
     query("search")
         .optional()
         .isString()

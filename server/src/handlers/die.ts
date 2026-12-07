@@ -7,6 +7,7 @@ import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import { partNumbersInclude, pressesInclude } from "../models/includes"
 import { likeContains } from "./search"
+import { withRepair } from "./dieCard"
 import { activeFirst, column, rank, sortOrder, SortColumns, text } from "./sort"
 
 // What is wrong with the presses picked for a die, if anything. Each press must exist and
@@ -36,13 +37,23 @@ export const dieSorts: SortColumns = {
 }
 
 export const getDies: RequestHandler = async (req, res) => {
-    const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
+    const {
+        page = 1,
+        limit = 20,
+        includeInactive,
+        search,
+        inRepair,
+        sort,
+        direction
+    } = matchedData(req)
     const offset = (page - 1) * limit
 
     const where: WhereOptions<Die> = {}
     if (includeInactive !== "true") {
         where.isActive = true
     }
+    // Only the dies in repair, or only those that are not
+    if (inRepair) where.inRepair = inRepair === "true"
     // A search matches the die name or the code of one of its part numbers
     if (search) {
         const pattern = { [Op.iLike]: likeContains(search) }
@@ -65,7 +76,7 @@ export const getDies: RequestHandler = async (req, res) => {
         offset
     })
     res.json({
-        data: rows,
+        data: await withRepair(rows),
         meta: {
             page,
             limit,
@@ -76,7 +87,7 @@ export const getDies: RequestHandler = async (req, res) => {
 }
 
 export const getDieById: RequestHandler<{ id: string }> = async (req, res) => {
-    res.json({ data: req.die })
+    res.json({ data: (await withRepair([req.die!]))[0] })
 }
 
 export const createDie: RequestHandler = async (req, res) => {
@@ -110,7 +121,7 @@ export const createDie: RequestHandler = async (req, res) => {
         return created
     })
     await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
-    res.status(201).json({ data: die })
+    res.status(201).json({ data: (await withRepair([die]))[0] })
 }
 
 // A die with part numbers keeps its type, kind and pieces per stroke together (a C2 stays a
@@ -162,5 +173,5 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
         }
     })
     await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
-    res.json({ data: die })
+    res.json({ data: (await withRepair([die]))[0] })
 }
