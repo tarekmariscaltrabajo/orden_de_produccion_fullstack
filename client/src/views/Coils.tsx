@@ -1,10 +1,10 @@
 import { MagnifyingGlassIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
-import type { MouseEvent } from "react"
-import { Form, Link, useLoaderData, useNavigate } from "react-router"
+import { Form, Link, useLoaderData } from "react-router"
 import CoilStatusBadge from "../components/CoilStatusBadge"
 import Pagination from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
+import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { coilsLoader } from "../loaders/coilLoaders"
 import { COIL_STATUSES, coilStatusLabels, type CoilListItem } from "../types/coil"
 import { formatGrossWeight, formatNumber } from "../utils/format"
@@ -33,21 +33,8 @@ function Available({ coil }: { coil: CoilListItem }) {
 
 export default function Coils() {
     const { coils, materials, filters } = useLoaderData<typeof coilsLoader>()
-    const navigate = useNavigate()
-
-    // A click anywhere on a row opens the coil. A link or button in it does its own thing, and
-    // selecting text is not a click. Ctrl, Cmd or the wheel open it in another tab, as a link would
-    function openRow(event: MouseEvent, id: number) {
-        if (event.button !== 0 && event.button !== 1) return
-        if ((event.target as HTMLElement).closest("a, button")) return
-        if (window.getSelection()?.toString()) return
-        const to = `/aceros/rollos/${id}`
-        if (event.button === 1 || event.ctrlKey || event.metaKey) {
-            window.open(to, "_blank", "noopener")
-        } else {
-            navigate(to)
-        }
-    }
+    // A click anywhere on a row opens the coil
+    const rowLink = useRowLink()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
         filters.search
     )
@@ -316,9 +303,8 @@ export default function Coils() {
                                     return (
                                         <tr
                                             key={coil.id}
-                                            onClick={(event) => openRow(event, coil.id)}
-                                            onAuxClick={(event) => openRow(event, coil.id)}
-                                            className={`cursor-pointer border-b border-line last:border-b-0 hover:bg-page ${isInactive ? "text-ink-soft" : ""}`}
+                                            {...rowLink(`/aceros/rollos/${coil.id}`)}
+                                            className={`border-b border-line last:border-b-0 ${rowLinkClass} ${isInactive ? "text-ink-soft" : ""}`}
                                         >
                                             <td className="truncate px-2 py-3 font-mono font-semibold">
                                                 {/* The row opens the coil too; the folio is the link a
