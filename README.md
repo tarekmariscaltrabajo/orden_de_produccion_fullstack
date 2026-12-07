@@ -97,6 +97,15 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `GET`    | `/api/finished-products/:id`             | La existencia de un número de parte, sus totales, sus órdenes abiertas y sus movimientos con la existencia que dejó cada uno                                                                                                                                         | `200` |
 | `POST`   | `/api/finished-products/:id/exits`       | Registra una salida: `quantity`, `day` y `reference`; no más de la existencia (`409`)                                                                                                                                                                                | `201` |
 | `POST`   | `/api/finished-products/:id/adjustments` | Registra un ajuste: `quantity` (+ o −), `day` y `reason`; no deja la existencia abajo de 0 (`409`)                                                                                                                                                                   | `201` |
+| `GET`    | `/api/home`                              | Lo que muestra el Inicio: las órdenes abiertas por prensa con las piezas de cada lado contra su meta y si sus horas van atrasadas, los pendientes y lo último que pasó                                                                                               | `200` |
+
+`GET /api/home` junta lo que necesita el Inicio en una sola llamada (`server/src/handlers/home.ts`):
+
+- **Órdenes abiertas**, por número de prensa: orden, subfolio, troquel, turno, las piezas buenas de cada lado contra su meta, cuántas horas tiene, la última en el día de la planta (que empieza a las 7:00) y cuándo se capturó una hora por última vez.
+- **Atrasada** (`stale`): sin capturar una hora en más de 2 horas (`STALE_AFTER_HOURS`), contadas desde la última captura o, si no tiene horas, desde que se abrió la orden.
+- **Pendientes:** las órdenes atrasadas, los troqueles activos a los que les falta un número de parte activo en alguna posición (no pueden entrar en una orden) y los números de parte activos sin troquel.
+- **Lo último que pasó:** las 8 más recientes entre órdenes abiertas y cerradas, rollos registrados y horas capturadas. Una orden dada de baja no aparece.
+- **Sin cifras de acero:** un rollo mal registrado daría un número que no es real.
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
@@ -343,12 +352,14 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
+- [ ] **Pantalla del Inicio**, con el sketch del canvas (propuesta A): los atajos, las prensas con orden abierta, los pendientes y lo último que pasó.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. La disposición del material espera a saber si la planta la usa.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **API del Inicio:** `GET /api/home` con las órdenes abiertas por prensa y su avance, el aviso a las 2 horas sin captura, los pendientes de órdenes y catálogos, y lo último que pasó. Con pruebas y Swagger.
 - [x] **Títulos ordenables en las seis listas:** las dos flechas, el 1er clic según el dato, el 2do al revés y el 3ro al orden de siempre, el aviso de cómo está ordenada y el orden en la dirección, que se conserva con los filtros y las páginas.
 - [x] **API para ordenar las listas por columna:** `sort` y `direction` en rollos, órdenes, producto terminado, materiales, números de parte y troqueles, con los vacíos al final y el estado en su orden lógico. Con pruebas y Swagger.
 - [x] **Pantallas de producto terminado:** la lista con su existencia y las piezas en órdenes abiertas, el detalle con sus movimientos por fecha, registrar salida y ajustar, y la columna Existencia en el catálogo de números de parte.
