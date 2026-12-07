@@ -221,7 +221,7 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
                                                 onClick={() => onEdit(hour)}
                                                 title="Corregir esta hora"
                                                 aria-label={`Corregir la hora ${hourLabel(hour.hour)}`}
-                                                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
+                                                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent transition-colors active:bg-stock"
                                             >
                                                 <PencilIcon
                                                     className="size-4"

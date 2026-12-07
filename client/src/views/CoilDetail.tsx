@@ -86,7 +86,7 @@ export default function CoilDetail() {
                         </button>
                         <Link
                             to={`/aceros/rollos/${coil.id}/editar`}
-                            className="flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
                             <PencilSquareIcon
                                 className="size-4.5 text-accent"
@@ -102,7 +102,7 @@ export default function CoilDetail() {
                                     name="intent"
                                     value="reactivate"
                                     disabled={reactivator.state !== "idle"}
-                                    className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="btn-secondary flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     <ArrowUturnLeftIcon
                                         className="size-4.5 text-success"
@@ -122,7 +122,7 @@ export default function CoilDetail() {
                                         ? undefined
                                         : "Solo se puede dar de baja un rollo disponible o parcial"
                                 }
-                                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                                className="btn-secondary flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <ArchiveBoxXMarkIcon
                                     className="size-4.5 text-warning"

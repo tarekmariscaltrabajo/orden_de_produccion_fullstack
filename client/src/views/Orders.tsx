@@ -92,7 +92,7 @@ export default function Orders() {
                     <h1 className="text-3xl font-bold">Órdenes</h1>
                     <Link
                         to="/ordenes/nueva"
-                        className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
                     >
                         <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
                         Nueva orden
@@ -199,7 +199,7 @@ export default function Orders() {
                                     onChange={(event) => submitFilters(event.currentTarget.form!)}
                                     className="peer sr-only"
                                 />
-                                <span className="flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
+                                <span className="btn-chip flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
                                     {statusChips[status]}
                                 </span>
                             </label>
@@ -210,7 +210,7 @@ export default function Orders() {
                             <button
                                 type="button"
                                 onClick={(event) => clearFilters(event.currentTarget.form!)}
-                                className="cursor-pointer text-sm font-semibold text-accent"
+                                className="cursor-pointer text-sm font-semibold text-accent hover:underline active:opacity-70"
                             >
                                 Quitar filtros
                             </button>

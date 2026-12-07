@@ -106,7 +106,7 @@ export default function FinishedProductDetail() {
                     <button
                         type="button"
                         onClick={() => setDialog("adjustment")}
-                        className="flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Ajustar existencia
                     </button>
@@ -115,7 +115,7 @@ export default function FinishedProductDetail() {
                         onClick={() => setDialog("exit")}
                         disabled={product.stockPieces === 0}
                         title={product.stockPieces === 0 ? "No hay existencia" : undefined}
-                        className="flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         Registrar salida
                     </button>

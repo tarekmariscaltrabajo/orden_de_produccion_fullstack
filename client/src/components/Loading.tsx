@@ -83,7 +83,7 @@ export default function Loading({ startSlow = false }: { startSlow?: boolean }) 
                         <button
                             type="button"
                             onClick={() => window.location.reload()}
-                            className="ml-auto h-10 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-white px-3.5 text-[13px] font-semibold"
+                            className="btn-secondary ml-auto h-10 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-white px-3.5 text-[13px] font-semibold"
                         >
                             Recargar la página
                         </button>

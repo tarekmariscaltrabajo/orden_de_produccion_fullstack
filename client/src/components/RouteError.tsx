@@ -131,7 +131,7 @@ export default function RouteError({ bare = false }: { bare?: boolean }) {
                             onClick={retry}
                             disabled={isRetryPressed}
                             aria-busy={isRetryPressed}
-                            className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             Reintentar
                         </button>

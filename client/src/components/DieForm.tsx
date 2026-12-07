@@ -165,7 +165,7 @@ export default function DieForm({
                         {DIE_KINDS.map((option) => (
                             <label
                                 key={option}
-                                className={`flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-center text-sm leading-tight font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                className={`btn-option flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-center text-sm leading-tight font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
                                     errors?.kind ? "border-error" : "border-line-strong"
                                 } ${kindLocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
                             >
@@ -290,7 +290,7 @@ export default function DieForm({
                             <label
                                 key={press.id}
                                 title={press.isActive ? undefined : "Prensa inactiva"}
-                                className={`flex aspect-square min-w-0 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+                                className={`btn-option flex aspect-square min-w-0 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                                     errors?.pressIds ? "border-error" : "border-line-strong"
                                 } ${press.isActive ? "" : "text-ink-soft line-through"}`}
                             >
@@ -373,7 +373,7 @@ export default function DieForm({
                 {cancelTo && (
                     <Link
                         to={cancelTo}
-                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
                     </Link>
@@ -381,7 +381,7 @@ export default function DieForm({
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
+                    className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
                 >
                     {isSubmitting ? "Guardando..." : submitLabel}
                 </button>

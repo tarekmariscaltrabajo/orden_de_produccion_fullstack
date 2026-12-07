@@ -23,7 +23,7 @@ const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px
 
 // A choice that turns blue when picked, like the die's type and presses
 const choiceClass =
-    "flex cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+    "btn-option flex cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
 
 // The folio is checked once the user stops typing for a moment
 const CHECK_AFTER_MS = 300
@@ -356,7 +356,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                 <div className="flex justify-end gap-2.5">
                     <Link
                         to="/ordenes"
-                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
                     </Link>
@@ -364,7 +364,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                         type="submit"
                         form="new-order"
                         disabled={isSubmitting}
-                        className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         Crear orden
                     </button>

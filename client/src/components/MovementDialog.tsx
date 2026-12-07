@@ -156,7 +156,7 @@ function MovementForm({ kind, partNumber, choices = [], onClose }: MovementDialo
                     type="button"
                     onClick={onClose}
                     aria-label="Cerrar"
-                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page"
+                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page transition-colors active:bg-line"
                 >
                     <XMarkIcon className="size-5" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -317,14 +317,14 @@ function MovementForm({ kind, partNumber, choices = [], onClose }: MovementDialo
                 <button
                     type="button"
                     onClick={onClose}
-                    className="h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    className="btn-secondary h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {copy.submit}
                 </button>

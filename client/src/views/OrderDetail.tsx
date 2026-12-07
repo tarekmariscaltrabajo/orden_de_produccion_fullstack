@@ -104,7 +104,7 @@ export default function OrderDetail() {
                                 onClick={() => setHourDialog({})}
                                 disabled={allHoursTaken}
                                 title={allHoursTaken ? "La orden ya tiene las 24 horas" : undefined}
-                                className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                className="btn-primary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <PlusIcon
                                     className="size-4.5"
@@ -118,7 +118,7 @@ export default function OrderDetail() {
                                 onClick={() => setIsCloseOpen(true)}
                                 disabled={!canClose}
                                 aria-describedby={canClose ? undefined : "close-order-hint"}
-                                className="flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                                className="btn-secondary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <CheckIcon
                                     className="size-4.5"
@@ -130,7 +130,7 @@ export default function OrderDetail() {
                             <button
                                 type="button"
                                 onClick={() => setIsDeactivateOpen(true)}
-                                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
+                                className="btn-secondary flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
                             >
                                 <ArchiveBoxXMarkIcon
                                     className="size-4.5"

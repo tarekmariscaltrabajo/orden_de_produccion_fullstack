@@ -42,7 +42,7 @@ const fieldSchemas: Partial<Record<keyof CloseFormErrors, GenericSchema>> = {
 }
 
 const choiceClass =
-    "flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+    "btn-option flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
 
 const kg = (value: number) => `${formatNumber(value, 2)} kg`
 
@@ -203,7 +203,7 @@ function CloseForm({ order, onClose }: Omit<CloseOrderDialogProps, "open">) {
                     type="button"
                     onClick={onClose}
                     aria-label="Cerrar"
-                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page"
+                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page transition-colors active:bg-line"
                 >
                     <XMarkIcon className="size-5" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -386,14 +386,14 @@ function CloseForm({ order, onClose }: Omit<CloseOrderDialogProps, "open">) {
                 <button
                     type="button"
                     onClick={onClose}
-                    className="h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    className="btn-secondary h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     Cerrar orden
                 </button>

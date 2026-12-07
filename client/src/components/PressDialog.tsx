@@ -42,7 +42,7 @@ export default function PressDialog({ title, closeTo, children }: PressDialogPro
                         to={closeTo}
                         aria-label="Cerrar"
                         title="Cerrar"
-                        className="-my-2 -mr-2 inline-flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-page"
+                        className="-my-2 -mr-2 inline-flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-page transition-colors active:bg-line"
                     >
                         <XMarkIcon className="size-5" strokeWidth={2} aria-hidden="true" />
                     </Link>

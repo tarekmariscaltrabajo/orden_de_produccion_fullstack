@@ -269,7 +269,7 @@ export default function Dies() {
                                                         to={`/catalogos/troqueles/${die.id}/editar`}
                                                         aria-label={`Editar ${die.name}`}
                                                         title="Editar"
-                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
                                                     >
                                                         <PencilSquareIcon
                                                             className="size-5"

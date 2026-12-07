@@ -272,7 +272,7 @@ export default function CoilForm({
                                     <button
                                         type="button"
                                         onClick={() => setIsMaterialDialogOpen(true)}
-                                        className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                        className="btn-secondary flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
                                     >
                                         <PlusIcon
                                             className="size-3.5"
@@ -463,14 +463,14 @@ export default function CoilForm({
                     <div className="flex gap-2.5">
                         <Link
                             to={cancelTo}
-                            className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
                             Cancelar
                         </Link>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {submitLabel}
                         </button>
