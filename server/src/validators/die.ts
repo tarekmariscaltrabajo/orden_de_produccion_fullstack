@@ -1,5 +1,6 @@
 import { body, query } from "express-validator"
 import { DIE_KINDS } from "../models/Die.model"
+import { codeField } from "./code"
 
 // The pieces per stroke a C die can make, for now: C1, C2 and C4
 export const PIECES_PER_STROKE = [1, 2, 4]
@@ -7,21 +8,7 @@ export const MAX_SPEED_GPM = 2000
 
 // Each validator builds new chains: a chain is mutable, so sharing one between
 // routes would leak .optional() from one route into the other
-const name = () =>
-    body("name")
-        .exists()
-        .withMessage("Name is required")
-        .bail()
-        .isString()
-        .withMessage("Name must be a string")
-        .bail()
-        .trim()
-        .toUpperCase()
-        .notEmpty()
-        .withMessage("Name cannot be empty")
-        .bail()
-        .isLength({ max: 80 })
-        .withMessage("Name must be up to 80 characters")
+const name = () => codeField("name", "Name", 80)
 
 const kind = () =>
     body("kind")
