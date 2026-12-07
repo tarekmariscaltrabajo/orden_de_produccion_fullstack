@@ -187,6 +187,8 @@ Al editar un rollo con órdenes abiertas o cerradas, folio, material, peso, medi
 
 En las listas de rollos, órdenes y producto terminado, un clic en cualquier parte de una fila abre su detalle; con Ctrl o con la rueda del mouse, en otra pestaña (`client/src/hooks/useRowLink.ts`). Los enlaces de la fila ("En prensa N") llevan a lo suyo, seleccionar texto no abre nada, y el folio, el número de orden o el código es el enlace que alcanza el teclado. En rollos, el lápiz al final abre Editar.
 
+Los botones responden al cursor y al presionarlos, con las utilidades `btn-primary`, `btn-secondary`, `btn-danger`, `btn-option` y `btn-chip` de `client/src/index.css`: cambian de tono con el cursor encima y se oscurecen al presionarlos (los botones, además, se hunden un pixel). Uno deshabilitado, una opción ya elegida o bloqueada, y el chip elegido se quedan como están.
+
 La lista de rollos muestra, además, el acero disponible para su siguiente orden ("En prensa N", con enlace a esa orden, mientras una lo tiene) y cuántas órdenes lo usaron ("2 · 1 abierta"). Desde 1024 px cabe el gross weight más grande, 7065.0000000000; más angosta, la tabla se desliza de lado.
 
 El gross weight y los golpes del formulario de rollos son una vista previa con la misma fórmula del servidor; lo que se guarda lo calcula el servidor. Las fechas se muestran en la hora de la planta (`client/src/config.ts`).
