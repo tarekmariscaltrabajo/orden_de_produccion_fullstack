@@ -110,7 +110,17 @@ export const coilSortColumns: SortColumn[] = [
     { param: "factura", api: "invoice", label: "Factura", kind: "text" },
     { param: "rollo", api: "coilNumber", label: "Número de rollo", kind: "text" },
     { param: "peso", api: "weight", label: "Peso (kg)", kind: "number" },
-    { param: "disponible", api: "available", label: "Disponible (kg)", kind: "number" },
+    // The coils on a press come first either way, and the inactive ones last
+    {
+        param: "disponible",
+        api: "available",
+        label: "Disponible (kg)",
+        kind: "number",
+        words: [
+            "en prensa primero, luego de menor a mayor",
+            "en prensa primero, luego de mayor a menor"
+        ]
+    },
     { param: "gross", api: "grossWeight", label: "Gross weight", kind: "number" },
     { param: "ordenes", api: "orders", label: "Órdenes", kind: "number" },
     {
