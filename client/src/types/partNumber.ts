@@ -13,11 +13,11 @@ import {
     picklist,
     pipe,
     string,
-    toUpperCase,
     transform,
     trim,
     type InferOutput
 } from "valibot"
+import { codeSchema } from "./code"
 import { PaginationSchema } from "."
 import { DIE_KINDS, PART_POSITIONS } from "./die"
 
@@ -63,13 +63,7 @@ export const PartNumberResponseSchema = object({
 
 // The fields of the part number form, each with its own rules
 export const PartNumberFieldsSchema = object({
-    code: pipe(
-        string(),
-        trim(),
-        toUpperCase(),
-        nonEmpty("Escribe el código."),
-        maxLength(50, "El código puede tener hasta 50 caracteres.")
-    ),
+    code: codeSchema("código", 50),
     name: pipe(
         string(),
         trim(),

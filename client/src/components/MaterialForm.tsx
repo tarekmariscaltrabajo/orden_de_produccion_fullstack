@@ -3,6 +3,7 @@ import { useFieldErrors } from "../hooks/useFieldErrors"
 import { MaterialFieldsSchema, type Material } from "../types"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
+import { CODE_HELP } from "../types/code"
 
 export type MaterialFormErrors = {
     code?: string[]
@@ -57,7 +58,7 @@ export default function MaterialForm({
                 <FieldError
                     id="code-error"
                     messages={errors?.code}
-                    help="Único. Se guarda en mayúsculas."
+                    help={`Único, se guarda en mayúsculas. ${CODE_HELP}.`}
                     helpId="code-help"
                 />
             </div>

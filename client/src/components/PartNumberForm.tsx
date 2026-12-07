@@ -10,6 +10,7 @@ import {
 } from "../types/partNumber"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
+import { CODE_HELP } from "../types/code"
 
 export type PartNumberFormErrors = {
     code?: string[]
@@ -121,7 +122,7 @@ export default function PartNumberForm({
                 <FieldError
                     id="code-error"
                     messages={errors?.code}
-                    help="El que ya usa la planta. Único, se guarda en mayúsculas."
+                    help={`El que ya usa la planta. Único, en mayúsculas. ${CODE_HELP}.`}
                     helpId="code-help"
                 />
             </div>

@@ -14,6 +14,7 @@ import {
 } from "../types/die"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
+import { CODE_HELP } from "../types/code"
 
 export type DieFormErrors = {
     name?: string[]
@@ -143,7 +144,7 @@ export default function DieForm({
                 <FieldError
                     id="name-error"
                     messages={errors?.name}
-                    help="El que ya usa la planta. Único, se guarda en mayúsculas."
+                    help={`El que ya usa la planta. Único, en mayúsculas. ${CODE_HELP}.`}
                     helpId="name-help"
                 />
             </div>
