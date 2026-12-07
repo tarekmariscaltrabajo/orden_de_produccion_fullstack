@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
-import { Form, Link, useLoaderData } from "react-router"
+import { Form, Link, useLoaderData, useSearchParams } from "react-router"
 import MovementDialog from "../components/MovementDialog"
 import Pagination from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
@@ -33,7 +33,19 @@ export default function FinishedProducts() {
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
         filters.search
     )
-    const [dialog, setDialog] = useState<MovementKindToRecord | null>(null)
+    // The home page's shortcut comes with ?registrar=salida: the exit dialog opens at once
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [dialog, setDialog] = useState<MovementKindToRecord | null>(() =>
+        searchParams.get("registrar") === "salida" ? "exit" : null
+    )
+    // Once opened, the address forgets it, so a reload or Back does not open it again
+    useEffect(() => {
+        if (searchParams.has("registrar")) {
+            const next = new URLSearchParams(searchParams)
+            next.delete("registrar")
+            setSearchParams(next, { replace: true, preventScrollReset: true })
+        }
+    }, [searchParams, setSearchParams])
     const closeDialog = useCallback(() => setDialog(null), [])
 
     const stockParam = filters.stock === "with" ? "con" : filters.stock === "without" ? "sin" : ""
