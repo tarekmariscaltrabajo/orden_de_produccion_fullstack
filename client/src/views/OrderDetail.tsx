@@ -315,6 +315,12 @@ export default function OrderDetail() {
                     number={order.number}
                     coilFolio={coil.folio}
                     nextSubfolio={`${coil.folio}.${order.coilSequence + 1}`}
+                    hourCount={order.hours.length}
+                    goodPieces={order.hours.reduce(
+                        (sum, hour) => sum + hour.parts.reduce((all, part) => all + part.pieces, 0),
+                        0
+                    )}
+                    steelUsedKg={order.steelUsedKg}
                     open={isDeactivateOpen}
                     onClose={closeDeactivate}
                 />
