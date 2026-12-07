@@ -8,6 +8,7 @@ import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import { pressOrderCount } from "../handlers/press"
 import {
     dieInclude,
     diesInclude,
@@ -107,6 +108,7 @@ export const validateDieExists: RequestHandler<{ id: string }> = async (req, res
 
 export const validatePressExists: RequestHandler<{ id: string }> = async (req, res, next) => {
     const press = await Press.findByPk(req.params.id, {
+        attributes: { include: [[pressOrderCount, "orderCount"]] },
         include: [diesInclude],
         order: [[{ model: Die, as: "dies" }, "name", "ASC"]]
     })
