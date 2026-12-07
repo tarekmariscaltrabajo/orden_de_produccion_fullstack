@@ -9,9 +9,9 @@ import { Form, Link, useActionData, useLoaderData } from "react-router"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newDieAction } from "../actions/dieActions"
 import DieForm from "../components/DieForm"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
-import { dieSortColumns, columnOf, withSort } from "../utils/sort"
+import { dieSortColumns, columnOf } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { diesLoader } from "../loaders/dieLoaders"
 import { dieType, dieTypeDescription } from "../types/die"
@@ -29,19 +29,6 @@ export default function Dies() {
     if (created && created.id !== lastCreatedId) {
         setLastCreatedId(created.id)
         setFormKey(formKey + 1)
-    }
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (includeInactive) {
-            params.set("inactivos", "1")
-        }
-        if (search) {
-            params.set("buscar", search)
-        }
-        withSort(params, sort)
-        params.set("pagina", String(page))
-        return `?${params}`
     }
 
     const total = dies.meta.total
@@ -64,6 +51,7 @@ export default function Dies() {
                     className="flex flex-col gap-4"
                 >
                     <SortInputs sort={sort} />
+                    <PageSizeInput limit={dies.meta.limit} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Troqueles</h2>
@@ -286,11 +274,7 @@ export default function Dies() {
                         </div>
                     )}
 
-                    <Pagination
-                        page={dies.meta.page}
-                        totalPages={dies.meta.totalPages}
-                        pageUrl={pageUrl}
-                    />
+                    <Pagination meta={dies.meta} noun="troqueles" />
                 </div>
 
                 <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">

@@ -9,9 +9,9 @@ import { Form, Link, useActionData, useLoaderData } from "react-router"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newPartNumberAction } from "../actions/partNumberActions"
 import PartNumberForm from "../components/PartNumberForm"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
-import { partNumberSortColumns, columnOf, withSort } from "../utils/sort"
+import { partNumberSortColumns, columnOf } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { partNumbersLoader } from "../loaders/partNumberLoaders"
 import { positionLabels } from "../types/partNumber"
@@ -31,19 +31,6 @@ export default function PartNumbers() {
     if (created && created.id !== lastCreatedId) {
         setLastCreatedId(created.id)
         setFormKey(formKey + 1)
-    }
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (includeInactive) {
-            params.set("inactivos", "1")
-        }
-        if (search) {
-            params.set("buscar", search)
-        }
-        withSort(params, sort)
-        params.set("pagina", String(page))
-        return `?${params}`
     }
 
     const total = partNumbers.meta.total
@@ -66,6 +53,7 @@ export default function PartNumbers() {
                     className="flex flex-col gap-4"
                 >
                     <SortInputs sort={sort} />
+                    <PageSizeInput limit={partNumbers.meta.limit} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Números de parte</h2>
@@ -248,11 +236,7 @@ export default function PartNumbers() {
                         </div>
                     )}
 
-                    <Pagination
-                        page={partNumbers.meta.page}
-                        totalPages={partNumbers.meta.totalPages}
-                        pageUrl={pageUrl}
-                    />
+                    <Pagination meta={partNumbers.meta} noun="números de parte" />
                 </div>
             </div>
 

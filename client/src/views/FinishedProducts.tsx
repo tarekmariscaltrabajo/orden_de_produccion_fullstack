@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from "react"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData, useSearchParams } from "react-router"
 import MovementDialog from "../components/MovementDialog"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
-import { finishedProductSortColumns, columnOf, withSort } from "../utils/sort"
+import { finishedProductSortColumns, columnOf } from "../utils/sort"
 import { useFilterForm } from "../hooks/useFilterForm"
 import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { finishedProductsLoader } from "../loaders/finishedProductLoaders"
@@ -50,16 +50,6 @@ export default function FinishedProducts() {
 
     const stockParam = filters.stock === "with" ? "con" : filters.stock === "without" ? "sin" : ""
     const isFiltered = Boolean(filters.search || filters.stock)
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (filters.search) params.set("buscar", filters.search)
-        if (stockParam) params.set("existencia", stockParam)
-        if (filters.includeInactive) params.set("inactivos", "1")
-        withSort(params, filters.sort)
-        params.set("pagina", String(page))
-        return `?${params}`
-    }
 
     const total = list.meta.total
     const countText = isFiltered
@@ -115,6 +105,7 @@ export default function FinishedProducts() {
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
                 <SortInputs sort={filters.sort} />
+                <PageSizeInput limit={list.meta.limit} />
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -289,11 +280,7 @@ export default function FinishedProducts() {
                     </div>
                 )}
 
-                <Pagination
-                    page={list.meta.page}
-                    totalPages={list.meta.totalPages}
-                    pageUrl={pageUrl}
-                />
+                <Pagination meta={list.meta} noun="números de parte" />
                 <p className="text-[13px] text-ink-soft">
                     “En órdenes abiertas” son las piezas buenas que ya se capturaron pero todavía no
                     entran: entran al cerrar la orden.
