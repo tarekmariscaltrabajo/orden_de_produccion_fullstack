@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y una pantalla de inicio. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y un Inicio con las prensas que están corriendo, los pendientes y lo último que pasó. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes.
 
 ## Qué hace
 
@@ -164,7 +164,7 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 
 | Ruta                                     | Pantalla                                                                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `/`                                      | Inicio                                                                                                                |
+| `/`                                      | Inicio: atajos, las prensas con orden abierta y su avance, los pendientes y lo último que pasó                        |
 | `/catalogos`                             | Lleva a `/catalogos/materiales`                                                                                       |
 | `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo                                                                               |
 | `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo                                                                        |
@@ -209,6 +209,14 @@ En el detalle de una orden abierta, "Capturar hora" abre un modal que propone la
 "Cerrar orden" se habilita con al menos una hora y abre un modal con lo que se produjo (piezas y scrap por lado, golpes y acero usados), las puntas y colas, opcionales, y si terminó el acero. Si no terminó, se teclea el sobrante pesado y al lado sale el esperado: peso de inicio − acero usado − puntas y colas. Si difieren más de 3% del peso de inicio, o si se dice que terminó y se esperaba acero, avisa en ámbar sin impedir el cierre; también avisa si las horas usan más acero del que tenía la orden. Los pesos aceptan comas de miles y hasta 2 decimales. Una orden cerrada muestra la tarjeta Cierre: cuándo, puntas y colas, termina acero, sobrante contra esperado, acero usado y cómo quedó el rollo.
 
 En **Producto terminado**, la lista muestra la existencia de cada número de parte, las piezas que esperan en órdenes abiertas (entran al cerrarlas) y su último movimiento. Filtra por código o nombre y por con o sin existencia, y acepta `?buscar=`, `?existencia=con|sin`, `?inactivos=1` y `?pagina=`. El detalle suma lo que entró por producción, lo que salió y los ajustes, y lista los movimientos de lo más nuevo a lo más viejo por fecha (en el mismo día, en el orden en que se registraron) con la existencia que dejó cada uno; los de producción llevan a su orden. "Registrar salida" pide cantidad, fecha y la remisión o factura, y no deja sacar más de lo que hay; "Ajustar existencia" acepta positivo o negativo (`−5`) con su motivo. Desde la lista se elige el número de parte, y para una salida solo salen los que tienen existencia. Antes de guardar dice cuántas piezas quedarán, y un doble clic lo registra una sola vez. Un movimiento no se edita ni se borra: un error se corrige con un ajuste. El catálogo de números de parte tiene la columna Existencia, con enlace a su detalle.
+
+El **Inicio** está pensado para el líder y los operadores en planta:
+
+- **Atajos:** Nueva orden, Registrar rollo y Registrar salida de PT. Este último abre producto terminado con el diálogo de salida ya abierto (`?registrar=salida`, que la dirección olvida en cuanto se abre).
+- **Prensas ahora:** solo las prensas con una orden abierta, una fila cada una: orden, rollo, troquel, cada lado contra su meta y la última hora. Toda la fila lleva a la orden. En ámbar, la que lleva más de 2 horas sin capturar o no tiene horas: "Sin capturar desde las 18:05", con el día si no fue hoy.
+- **Pendientes** y **Lo último que pasó**, cada uno con su enlace.
+- Se vuelve a pedir cada minuto mientras la pestaña está a la vista, así que una orden se pone en ámbar sola. No muestra prensas libres ni cifras de acero.
+- Desde 1280 px cada prensa cabe en una línea; más angosto, los lados bajan a una segunda línea, y en teléfono todo se apila.
 
 Las direcciones que solo usan los formularios (`/ordenes/nueva/rollos`, `/rollo`, `/calculo`, `/ordenes/:id/horas`, `/ordenes/:id/cerrar` y `/producto-terminado/movimientos`) no tienen pantalla: abiertas a mano llevan a la nueva orden, a la orden o a producto terminado.
 
@@ -352,13 +360,13 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Pantalla del Inicio**, con el sketch del canvas (propuesta A): los atajos, las prensas con orden abierta, los pendientes y lo último que pasó.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. La disposición del material espera a saber si la planta la usa.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Bloquear el número de una prensa usada en una orden**, en cuanto existan las órdenes: el lote ya lo lleva.
 - [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Pantalla del Inicio:** los atajos, las prensas con orden abierta y su avance con el aviso en ámbar, los pendientes y lo último que pasó, al día cada minuto.
 - [x] **API del Inicio:** `GET /api/home` con las órdenes abiertas por prensa y su avance, el aviso a las 2 horas sin captura, los pendientes de órdenes y catálogos, y lo último que pasó. Con pruebas y Swagger.
 - [x] **Títulos ordenables en las seis listas:** las dos flechas, el 1er clic según el dato, el 2do al revés y el 3ro al orden de siempre, el aviso de cómo está ordenada y el orden en la dirección, que se conserva con los filtros y las páginas.
 - [x] **API para ordenar las listas por columna:** `sort` y `direction` en rollos, órdenes, producto terminado, materiales, números de parte y troqueles, con los vacíos al final y el estado en su orden lógico. Con pruebas y Swagger.
