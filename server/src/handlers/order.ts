@@ -10,6 +10,9 @@ import { orderDetailIncludes, orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { lockedStatus } from "./orderLock"
 import { enterProduction } from "./finishedProduct"
+import { plantDay } from "./orderMath"
+import Die from "../models/Die.model"
+import DieCard from "../models/DieCard.model"
 import { likeContains, likeStartsWith } from "./search"
 import { column, rank, sortOrder, SortColumns, text } from "./sort"
 
@@ -265,9 +268,14 @@ function closingWeightError(start: number, tips: number | null, leftover: number
 // if the steel ran out, or partial if not: then the coil's next order starts with the leftover
 export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
     const order = req.order!
-    const { steelFinished } = matchedData(req) as { steelFinished: boolean }
+    const { steelFinished, dieCard } = matchedData(req) as {
+        steelFinished: boolean
+        dieCard: "green" | "red"
+    }
     const tips: number | null = req.body.tipsAndTailsKg ?? null
     const leftover: number | null = steelFinished ? null : req.body.leftoverKg
+    const red = dieCard === "red"
+    const folio: string | null = red ? req.body.maintenanceFolio?.trim() || null : null
 
     const weightError = closingWeightError(order.startWeightKg, tips, leftover)
     if (weightError) {
@@ -298,6 +306,20 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
             { status: steelFinished ? "consumed" : "partial" },
             { where: { id: order.coilId }, transaction }
         )
+        // How the die was left goes in its history; a red card puts it in repair. A green one
+        // does not take it out: only a release does
+        await DieCard.create(
+            {
+                dieId: order.dieId,
+                kind: dieCard,
+                orderId: order.id,
+                day: plantDay(closedAt),
+                reason: red ? req.body.dieIssue.trim() : null,
+                maintenanceFolio: folio
+            },
+            { transaction }
+        )
+        if (red) await Die.update({ inRepair: true }, { where: { id: order.dieId }, transaction })
         return null
     })
 

@@ -130,7 +130,7 @@ async function threeOrders() {
         .expect(201)
     await request(server)
         .patch("/api/orders/1/close")
-        .send({ steelFinished: false, leftoverKg: 100 })
+        .send({ dieCard: "green", steelFinished: false, leftoverKg: 100 })
         .expect(200)
 }
 

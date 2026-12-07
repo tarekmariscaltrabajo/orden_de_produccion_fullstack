@@ -2,6 +2,7 @@ import { body, param, query } from "express-validator"
 import { ORDER_STATUSES, SHIFTS } from "../models/ProductionOrder.model"
 import { dayRange } from "./days"
 import { isMeasure, MAX_COIL_KG } from "./coil"
+import { MAX_MAINTENANCE_FOLIO } from "../models/DieCard.model"
 
 const MAX_INT = 2147483647
 
@@ -125,6 +126,36 @@ export const closeOrderValidator = [
             throw new Error(
                 `Leftover must be a number over 0 up to ${MAX_COIL_KG}, with up to 2 decimals`
             )
+        }
+        return true
+    }),
+    // How the die was left: green, or red with what is wrong and the maintenance folio if any
+    body("dieCard")
+        .exists()
+        .withMessage("Die card is required")
+        .bail()
+        .isIn(["green", "red"])
+        .withMessage("Die card must be green or red"),
+    body("dieIssue").custom((value, { req }) => {
+        const red = req.body?.dieCard === "red"
+        const given = value !== undefined && value !== null
+        if (!red && given) throw new Error("Die issue goes only with a red card")
+        if (red && (typeof value !== "string" || value.trim() === "")) {
+            throw new Error("Die issue is required with a red card")
+        }
+        if (red && value.trim().length > 255) {
+            throw new Error("Die issue must be up to 255 characters")
+        }
+        return true
+    }),
+    body("maintenanceFolio").custom((value, { req }) => {
+        if (value === undefined || value === null) return true
+        if (req.body?.dieCard !== "red") {
+            throw new Error("Maintenance folio goes only with a red card")
+        }
+        if (typeof value !== "string") throw new Error("Maintenance folio must be a string")
+        if (value.trim().length > MAX_MAINTENANCE_FOLIO) {
+            throw new Error(`Maintenance folio must be up to ${MAX_MAINTENANCE_FOLIO} characters`)
         }
         return true
     })

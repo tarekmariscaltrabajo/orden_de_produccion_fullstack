@@ -145,7 +145,7 @@ describe("GET /api/home", () => {
         await captureHour(1, 1, 7, 300)
         await request(server)
             .patch("/api/orders/1/close")
-            .send({ steelFinished: false, leftoverKg: 100 })
+            .send({ dieCard: "green", steelFinished: false, leftoverKg: 100 })
             .expect(200)
         await request(server)
             .patch("/api/orders/2/deactivate")
@@ -222,7 +222,7 @@ describe("GET /api/home", () => {
         at(80)
         await request(server)
             .patch("/api/orders/1/close")
-            .send({ steelFinished: false, leftoverKg: 100 })
+            .send({ dieCard: "green", steelFinished: false, leftoverKg: 100 })
             .expect(200)
 
         const { recent } = await home()

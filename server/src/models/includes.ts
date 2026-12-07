@@ -1,4 +1,5 @@
 import Die from "./Die.model"
+import DieCard from "./DieCard.model"
 import PartNumber from "./PartNumber.model"
 import Press from "./Press.model"
 import SteelCoil, { materialInclude } from "./SteelCoil.model"
@@ -78,4 +79,10 @@ export const hoursInclude = {
 }
 
 // The detail of an order brings its hours too; the list does not
-export const orderDetailIncludes = [...orderIncludes, hoursInclude]
+// The die's card the order closed with: none while open, or for one closed before the cards
+export const dieCardInclude = {
+    model: DieCard,
+    attributes: ["id", "kind", "day", "reason", "maintenanceFolio", "createdAt"]
+}
+
+export const orderDetailIncludes = [...orderIncludes, hoursInclude, dieCardInclude]

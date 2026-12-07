@@ -92,6 +92,8 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
     })
     if (!die) return fail({ status: 400, msg: "Die does not exist", path: "dieId" })
     if (!die.isActive) return fail({ status: 400, msg: "Die is inactive", path: "dieId" })
+    // A red card sent it to repair: no new order until it is released
+    if (die.inRepair) return fail({ status: 409, msg: "Die is in repair", path: "dieId" })
     const parts = POSITIONS_BY_KIND[die.kind].map((position) =>
         (die.partNumbers ?? []).find((part) => part.position === position && part.isActive)
     )

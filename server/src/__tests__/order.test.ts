@@ -897,7 +897,9 @@ describe("PATCH /api/orders/:id/close", () => {
                 ]
             })
     const close = (body: object, orderId = 1) =>
-        request(server).patch(`/api/orders/${orderId}/close`).send(body)
+        request(server)
+            .patch(`/api/orders/${orderId}/close`)
+            .send({ dieCard: "green", ...body })
     const leftSteel = { tipsAndTailsKg: 20.5, steelFinished: false, leftoverKg: 150.25 }
 
     it("closes an order with steel left: the coil is partial", async () => {
@@ -1173,7 +1175,10 @@ describe("GET /api/coils with what their orders say", () => {
                     { orderPartId: 2, pieces: 478, scrapPieces: 8 }
                 ]
             })
-    const closeOrder = (body: object) => request(server).patch("/api/orders/1/close").send(body)
+    const closeOrder = (body: object) =>
+        request(server)
+            .patch("/api/orders/1/close")
+            .send({ dieCard: "green", ...body })
     const coilInList = async (folio: number) => {
         const res = await request(server).get("/api/coils")
         return res.body.data.find((coil: { folio: number }) => coil.folio === folio)
@@ -1275,7 +1280,9 @@ describe("GET /api/coils/:id with its consumptions", () => {
                 ]
             })
     const close = (orderId: number, body: object) =>
-        request(server).patch(`/api/orders/${orderId}/close`).send(body)
+        request(server)
+            .patch(`/api/orders/${orderId}/close`)
+            .send({ dieCard: "green", ...body })
     const detail = async () => (await request(server).get("/api/coils/1")).body.data
     const events = (log: { event: string; order?: { subfolio: string } }[]) =>
         log.map((entry) => `${entry.event}${entry.order ? ` ${entry.order.subfolio}` : ""}`)
@@ -1519,7 +1526,7 @@ describe("PUT /api/coils/:id once it has orders", () => {
             })
         await request(server)
             .patch("/api/orders/1/close")
-            .send({ steelFinished: false, leftoverKg: 800 })
+            .send({ dieCard: "green", steelFinished: false, leftoverKg: 800 })
         const res = await edit({ weightKg: 1100 })
 
         expect(res.status).toBe(409)
@@ -1553,7 +1560,7 @@ describe("PATCH /api/coils/:id/reactivate after its orders", () => {
             })
         await request(server)
             .patch("/api/orders/1/close")
-            .send({ steelFinished: false, leftoverKg: 800 })
+            .send({ dieCard: "green", steelFinished: false, leftoverKg: 800 })
         await request(server).patch("/api/coils/1/deactivate").send({ reason: "Golpeado" })
 
         const res = await request(server).patch("/api/coils/1/reactivate")

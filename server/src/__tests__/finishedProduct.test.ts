@@ -107,7 +107,9 @@ const captureHour = (hour = 7, left = [480, 6], right = [478, 8]) =>
             ]
         })
 const closeOrder = () =>
-    request(server).patch("/api/orders/1/close").send({ steelFinished: false, leftoverKg: 100 })
+    request(server)
+        .patch("/api/orders/1/close")
+        .send({ dieCard: "green", steelFinished: false, leftoverKg: 100 })
 const detail = async (id: number) =>
     (await request(server).get(`/api/finished-products/${id}`)).body.data
 const exit = (id: number, body: object) =>
