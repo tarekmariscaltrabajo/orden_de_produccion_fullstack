@@ -12,11 +12,11 @@ import {
     pipe,
     regex,
     string,
-    toUpperCase,
     transform,
     trim,
     type InferOutput
 } from "valibot"
+import { codeSchema } from "./code"
 import { PaginationSchema } from "."
 
 // LR makes a left and a right piece per stroke: two part numbers.
@@ -104,13 +104,7 @@ export function typeFromName(name: string): { kind: DieKind; piecesPerStroke: nu
 
 // The fields of the die form, each with its own rules. The same limits as the server
 export const DieFieldsSchema = object({
-    name: pipe(
-        string(),
-        trim(),
-        toUpperCase(),
-        nonEmpty("Escribe el nombre."),
-        maxLength(80, "El nombre puede tener hasta 80 caracteres.")
-    ),
+    name: codeSchema("nombre", 80),
     kind: pipe(
         optional(string(), ""),
         nonEmpty("Elige el tipo."),

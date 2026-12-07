@@ -2,18 +2,17 @@ import {
     array,
     boolean,
     maxLength,
-    nonEmpty,
     nullable,
     number,
     object,
     optional,
     pipe,
     string,
-    toUpperCase,
     transform,
     trim,
     type InferOutput
 } from "valibot"
+import { codeSchema } from "./code"
 
 export const PaginationSchema = object({
     page: number(),
@@ -50,13 +49,7 @@ export const MaterialResponseSchema = object({
 
 // The fields of the material form, each with its own rules
 export const MaterialFieldsSchema = object({
-    code: pipe(
-        string(),
-        trim(),
-        toUpperCase(),
-        nonEmpty("Escribe el código."),
-        maxLength(50, "El código puede tener hasta 50 caracteres.")
-    ),
+    code: codeSchema("código", 50),
     description: pipe(
         string(),
         trim(),
