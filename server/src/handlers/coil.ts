@@ -11,6 +11,7 @@ import Press from "../models/Press.model"
 import { startWeightOf } from "./orderPlan"
 import { historyOf } from "./coilHistory"
 import { column, groupFirst, rank, sortOrder, SortColumns, text } from "./sort"
+import { findPage } from "./pagination"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -105,7 +106,6 @@ export const getCoils: RequestHandler = async (req, res) => {
         sort,
         direction
     } = matchedData(req)
-    const offset = (page - 1) * limit
 
     const conditions: WhereOptions<SteelCoil>[] = []
     if (status) conditions.push({ status })
@@ -126,22 +126,18 @@ export const getCoils: RequestHandler = async (req, res) => {
     if (registeredFrom) conditions.push(Sequelize.where(registeredDay, Op.gte, registeredFrom))
     if (registeredTo) conditions.push(Sequelize.where(registeredDay, Op.lte, registeredTo))
 
-    const { count, rows } = await SteelCoil.findAndCountAll({
-        where: { [Op.and]: conditions },
-        include: [materialInclude],
-        order: sortOrder(coilSorts, [["folio", "DESC"]], sort, direction),
-        limit,
-        offset
-    })
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        SteelCoil.findAndCountAll({
+            where: { [Op.and]: conditions },
+            include: [materialInclude],
+            order: sortOrder(coilSorts, [["folio", "DESC"]], sort, direction),
+            ...window
+        })
+    )
     const usage = await usageOf(rows)
     res.json({
         data: rows.map((coil) => ({ ...coil.toJSON(), ...usage(coil) })),
-        meta: {
-            page,
-            limit,
-            total: count,
-            totalPages: Math.ceil(count / limit)
-        }
+        meta
     })
 }
 

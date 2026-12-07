@@ -596,6 +596,13 @@ describe("GET /api/orders", () => {
         expect(await numbers("status=inactive")).toEqual([9980])
     })
 
+    it("gives the last page for a page past it", async () => {
+        const res = await request(server).get("/api/orders?page=5&limit=1")
+
+        expect(res.body.data.map((order: { number: number }) => order.number)).toEqual([9973])
+        expect(res.body.meta).toEqual({ page: 2, limit: 1, total: 2, totalPages: 2 })
+    })
+
     it("filters by status", async () => {
         await ProductionOrder.update({ status: "closed" }, { where: { id: 1 } })
 

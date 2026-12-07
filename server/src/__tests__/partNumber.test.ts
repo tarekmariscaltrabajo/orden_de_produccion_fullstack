@@ -204,6 +204,17 @@ describe("GET /api/part-numbers", () => {
         expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3 })
     })
 
+    it("gives the last page for a page past it", async () => {
+        for (let i = 1; i <= 5; i++) {
+            await createPart({ code: `P-${i}`, name: `Pieza ${i}` })
+        }
+
+        const res = await request(server).get("/api/part-numbers?page=9&limit=2")
+
+        expect(codes(res)).toEqual(["P-5"])
+        expect(res.body.meta).toEqual({ page: 3, limit: 2, total: 5, totalPages: 3 })
+    })
+
     it("returns 400 for an invalid page or includeInactive", async () => {
         const page = await request(server).get("/api/part-numbers?page=0")
         const inactive = await request(server).get("/api/part-numbers?includeInactive=yes")

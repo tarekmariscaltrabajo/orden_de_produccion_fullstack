@@ -5,6 +5,7 @@ import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 import { likeContains } from "./search"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
+import { findPage } from "./pagination"
 
 // How many coils of each material are in use: every status but inactive. Counted in the same
 // query as the page of materials
@@ -22,7 +23,6 @@ export const materialSorts: SortColumns = {
 
 export const getMaterials: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
-    const offset = (page - 1) * limit
 
     const where: WhereOptions<Material> = {}
     if (includeInactive !== "true") {
@@ -35,21 +35,17 @@ export const getMaterials: RequestHandler = async (req, res) => {
         })
     }
 
-    const { count, rows } = await Material.findAndCountAll({
-        where,
-        attributes: { include: [[activeCoilCount, "coilCount"]] },
-        order: sortOrder(materialSorts, [["code", "ASC"]], sort, direction),
-        limit,
-        offset
-    })
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        Material.findAndCountAll({
+            where,
+            attributes: { include: [[activeCoilCount, "coilCount"]] },
+            order: sortOrder(materialSorts, [["code", "ASC"]], sort, direction),
+            ...window
+        })
+    )
     res.json({
         data: rows,
-        meta: {
-            page,
-            limit,
-            total: count,
-            totalPages: Math.ceil(count / limit)
-        }
+        meta
     })
 }
 

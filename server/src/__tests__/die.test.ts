@@ -229,6 +229,17 @@ describe("GET /api/dies", () => {
         expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3 })
     })
 
+    it("gives the last page for a page past it", async () => {
+        for (let i = 1; i <= 5; i++) {
+            await createDie({ ...validDie, name: `TRP-${i}` })
+        }
+
+        const res = await request(server).get("/api/dies?page=9&limit=2")
+
+        expect(names(res)).toEqual(["TRP-5"])
+        expect(res.body.meta).toEqual({ page: 3, limit: 2, total: 5, totalPages: 3 })
+    })
+
     it("returns 400 for an invalid page or includeInactive", async () => {
         const page = await request(server).get("/api/dies?page=0")
         const inactive = await request(server).get("/api/dies?includeInactive=yes")
