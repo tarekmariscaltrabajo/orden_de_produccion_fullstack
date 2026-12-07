@@ -67,14 +67,14 @@ export default function FinishedProducts() {
                         <button
                             type="button"
                             onClick={() => setDialog("adjustment")}
-                            className="flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
                             Ajustar existencia
                         </button>
                         <button
                             type="button"
                             onClick={() => setDialog("exit")}
-                            className="flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                            className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
                         >
                             Registrar salida
                         </button>
@@ -153,7 +153,7 @@ export default function FinishedProducts() {
                                     onChange={(event) => submitFilters(event.currentTarget.form!)}
                                     className="peer sr-only"
                                 />
-                                <span className="flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
+                                <span className="btn-chip flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
                                     {stockChips[value]}
                                 </span>
                             </label>

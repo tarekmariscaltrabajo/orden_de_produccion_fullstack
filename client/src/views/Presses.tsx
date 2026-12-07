@@ -36,7 +36,7 @@ function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) 
                     to={editTo}
                     aria-label={`Editar prensa ${press.number}`}
                     title="Editar"
-                    className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                    className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
                 >
                     <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
                 </Link>
@@ -115,7 +115,7 @@ export default function Presses() {
                     </Form>
                     <Link
                         to={`/catalogos/prensas/nueva${search}`}
-                        className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
+                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
                     >
                         <PlusIcon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
                         Nueva prensa

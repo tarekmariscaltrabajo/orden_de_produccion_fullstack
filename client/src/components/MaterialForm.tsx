@@ -97,7 +97,7 @@ export default function MaterialForm({
                 {cancelTo && (
                     <Link
                         to={cancelTo}
-                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
                     </Link>
@@ -105,7 +105,7 @@ export default function MaterialForm({
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
+                    className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
                 >
                     {isSubmitting ? "Guardando..." : submitLabel}
                 </button>

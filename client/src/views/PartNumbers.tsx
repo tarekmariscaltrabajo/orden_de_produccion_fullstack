@@ -232,7 +232,7 @@ export default function PartNumbers() {
                                                     to={`/catalogos/numeros-de-parte/${partNumber.id}/editar`}
                                                     aria-label={`Editar ${partNumber.code}`}
                                                     title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
                                                 >
                                                     <PencilSquareIcon
                                                         className="size-5"

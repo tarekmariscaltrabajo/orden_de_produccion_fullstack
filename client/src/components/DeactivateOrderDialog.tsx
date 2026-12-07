@@ -109,14 +109,14 @@ export default function DeactivateOrderDialog({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            className="btn-secondary h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
                             Cancelar
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="h-11 cursor-pointer rounded-lg bg-error px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-danger h-11 cursor-pointer rounded-lg bg-error px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             Dar de baja
                         </button>

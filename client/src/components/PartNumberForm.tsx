@@ -208,7 +208,7 @@ export default function PartNumberForm({
                                 return (
                                     <label
                                         key={side}
-                                        className={`flex min-h-11 flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
+                                        className={`btn-option flex min-h-11 flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent ${
                                             errors?.position ? "border-error" : "border-line-strong"
                                         } ${takenBy ? "cursor-not-allowed text-ink-soft" : "cursor-pointer"}`}
                                     >
@@ -285,7 +285,7 @@ export default function PartNumberForm({
                 {cancelTo && (
                     <Link
                         to={cancelTo}
-                        className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
                     </Link>
@@ -293,7 +293,7 @@ export default function PartNumberForm({
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
+                    className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-60"
                 >
                     {isSubmitting ? "Guardando..." : submitLabel}
                 </button>

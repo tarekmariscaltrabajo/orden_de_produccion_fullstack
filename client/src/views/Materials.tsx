@@ -202,7 +202,7 @@ export default function Materials() {
                                                     to={`/catalogos/materiales/${material.id}/editar`}
                                                     aria-label={`Editar ${material.code}`}
                                                     title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
                                                 >
                                                     <PencilSquareIcon
                                                         className="size-5"

@@ -50,7 +50,7 @@ export function MessageCardLink({ to, children }: { to: string; children: ReactN
     return (
         <Link
             to={to}
-            className="flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+            className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
         >
             {children}
         </Link>

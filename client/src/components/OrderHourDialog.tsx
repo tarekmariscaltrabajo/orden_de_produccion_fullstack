@@ -21,7 +21,7 @@ type OrderHourDialogProps = {
 const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 disabled:bg-page disabled:text-ink-soft focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none ${invalidField}`
 
 const choiceClass =
-    "flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+    "btn-option flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line-strong text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
 
 const countSchema = (label: "las piezas" | "el scrap") =>
     pipe(
@@ -146,7 +146,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                     type="button"
                     onClick={onClose}
                     aria-label="Cerrar"
-                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page"
+                    className="-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-page transition-colors active:bg-line"
                 >
                     <XMarkIcon className="size-5" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -302,7 +302,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                         <button
                             type="button"
                             onClick={() => setIsConfirmingDelete(false)}
-                            className="h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            className="btn-secondary h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
                             No, dejarla
                         </button>
@@ -312,7 +312,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                             value="delete"
                             autoFocus
                             disabled={isSubmitting}
-                            className="h-11 cursor-pointer rounded-lg bg-error px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                            className="btn-danger h-11 cursor-pointer rounded-lg bg-error px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             Sí, borrarla
                         </button>
@@ -324,7 +324,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                         <button
                             type="button"
                             onClick={() => setIsConfirmingDelete(true)}
-                            className="mr-auto h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-error hover:underline"
+                            className="mr-auto h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-error hover:underline active:opacity-70"
                         >
                             Borrar esta hora
                         </button>
@@ -332,7 +332,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        className="btn-secondary h-11 cursor-pointer rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                     >
                         Cancelar
                     </button>
@@ -341,7 +341,7 @@ function HourForm({ order, hour, onClose }: Omit<OrderHourDialogProps, "open">) 
                         name="intent"
                         value={hour ? "update" : "create"}
                         disabled={isSubmitting}
-                        className="h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        className="btn-primary h-11 cursor-pointer rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {hour ? "Guardar cambios" : "Guardar hora"}
                     </button>

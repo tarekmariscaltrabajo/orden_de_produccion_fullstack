@@ -96,7 +96,7 @@ export default function Coils() {
                     </div>
                     <Link
                         to="/aceros/rollos/nuevo"
-                        className="flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
                     >
                         <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
                         Registrar rollo
@@ -201,7 +201,7 @@ export default function Coils() {
                                     onChange={(event) => submitFilters(event.currentTarget.form!)}
                                     className="peer sr-only"
                                 />
-                                <span className="flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
+                                <span className="btn-chip flex h-9 items-center rounded-full border border-line-strong bg-white px-3.5 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
                                     {status
                                         ? coilStatusLabels[status as keyof typeof coilStatusLabels]
                                         : "Todos"}
@@ -214,7 +214,7 @@ export default function Coils() {
                             <button
                                 type="button"
                                 onClick={(event) => clearFilters(event.currentTarget.form!)}
-                                className="cursor-pointer text-sm font-semibold text-accent"
+                                className="cursor-pointer text-sm font-semibold text-accent hover:underline active:opacity-70"
                             >
                                 Quitar filtros
                             </button>
@@ -361,7 +361,7 @@ export default function Coils() {
                                                     to={`/aceros/rollos/${coil.id}/editar`}
                                                     aria-label={`Editar rollo ${coil.folio}`}
                                                     title="Editar"
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                                                    className="inline-flex size-8 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
                                                 >
                                                     <PencilSquareIcon
                                                         className="size-5"
