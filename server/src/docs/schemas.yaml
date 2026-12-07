@@ -810,10 +810,59 @@ components:
                     description: The presses it can run on, in number order
                     items:
                         $ref: "#/components/schemas/DiePress"
+                inRepair:
+                    type: boolean
+                    description: A red card sent it to repair. No new order can use it until it is released
+                    example: false
+                repair:
+                    description: The red card that sent it to repair, while it is in it
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/DieCard"
                 createdAt:
                     type: string
                     format: date-time
                 updatedAt:
+                    type: string
+                    format: date-time
+        DieCard:
+            type: object
+            description: A card in a die's history. Never edited
+            properties:
+                id:
+                    type: integer
+                kind:
+                    type: string
+                    enum: [green, red, released]
+                    description: green, an order left it fine; red, it needs repair (from a closing or from the catalog); released, back from repair
+                day:
+                    type: string
+                    format: date
+                    description: The plant's day
+                    example: "2026-12-04"
+                reason:
+                    type: string
+                    nullable: true
+                    description: A red card, what is wrong; a release, what was repaired; a green card, none
+                    example: Punzón IZQ despostillado
+                maintenanceFolio:
+                    type: string
+                    nullable: true
+                    example: MT-1182
+                order:
+                    type: object
+                    nullable: true
+                    description: The order that closed with it. Not in the detail of an order
+                    properties:
+                        id:
+                            type: integer
+                        number:
+                            type: integer
+                            example: 9973
+                        subfolio:
+                            type: string
+                            example: "9172.0"
+                createdAt:
                     type: string
                     format: date-time
         DieSummary:
@@ -1278,6 +1327,11 @@ components:
                     description: Only in the detail of an order. Its hours in the plant's day, from 07:00 to 06:00
                     items:
                         $ref: "#/components/schemas/OrderHour"
+                dieCard:
+                    description: Only in the detail of an order. The die's card it closed with; null while open, or for one closed before the cards
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/DieCard"
                 strokesUsed:
                     type: integer
                     description: >-

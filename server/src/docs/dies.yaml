@@ -23,6 +23,14 @@ paths:
                           - "true"
                           - "false"
                       default: "false"
+                - name: inRepair
+                  in: query
+                  description: true, only the dies in repair; false, only those that are not
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
                 - name: search
                   in: query
                   description: Text the name or a part number code must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
@@ -152,6 +160,167 @@ paths:
                                 $ref: "#/components/schemas/ErrorResponse"
                 409:
                     description: The name belongs to another die, or the kind or the pieces per stroke change and the die has part numbers
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/dies/{id}/cards:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: The die's history of cards, newest first
+            description: Each closing's card, each trip to repair and each release. Orders closed before the cards existed are not in it.
+            tags:
+                - Dies
+            responses:
+                200:
+                    description: Its cards, by day and then as they were recorded
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/DieCard"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Die not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/dies/{id}/repair:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        post:
+            summary: Send a die to repair with no order closing
+            description: A red card from the catalog, as maintenance sees the damage. The die goes into repair.
+            tags:
+                - Dies
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [day, reason]
+                            properties:
+                                day:
+                                    type: string
+                                    format: date
+                                    description: The plant's day; not in the future
+                                    example: "2026-12-04"
+                                reason:
+                                    type: string
+                                    maxLength: 255
+                                    description: What is wrong with the die. Trimmed
+                                    example: Punzón IZQ despostillado
+                                maintenanceFolio:
+                                    type: string
+                                    nullable: true
+                                    maxLength: 30
+                                    description: Optional. Empty means none
+                                    example: MT-1182
+            responses:
+                201:
+                    description: The new card
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/DieCard"
+                400:
+                    description: Invalid id, day, reason or folio
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Die not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The die is inactive, or already in repair
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/dies/{id}/release:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        post:
+            summary: Release a die back from repair
+            description: It can go in a new order again. Not on a day before the red card that sent it.
+            tags:
+                - Dies
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [day, reason]
+                            properties:
+                                day:
+                                    type: string
+                                    format: date
+                                    description: The plant's day; not in the future, nor before the repair
+                                    example: "2026-12-05"
+                                reason:
+                                    type: string
+                                    maxLength: 255
+                                    description: What was repaired. Trimmed
+                                    example: Se cambió el punzón IZQ
+            responses:
+                201:
+                    description: The new card
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/DieCard"
+                400:
+                    description: Invalid id, day or reason, or a day before the repair
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Die not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The die is not in repair
                     content:
                         application/json:
                             schema:
