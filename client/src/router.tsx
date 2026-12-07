@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, redirect } from "react-router"
 import Layout from "./layouts/Layout"
 import CatalogLayout from "./layouts/CatalogLayout"
 import Home from "./views/Home"
+import { homeLoader } from "./loaders/homeLoader"
 import NotFound from "./views/NotFound"
 import Materials from "./views/Materials"
 import EditMaterial from "./views/EditMaterial"
@@ -79,7 +80,7 @@ export const router = createBrowserRouter([
         hydrateFallbackElement: <Loading />,
         errorElement: <RouteError />,
         children: [
-            { index: true, element: <Home /> },
+            { index: true, loader: homeLoader, element: <Home /> },
             { path: "aceros", loader: () => redirect("/aceros/rollos") },
             {
                 path: "aceros/rollos",
