@@ -191,12 +191,13 @@ describe("sorting a list by a column", () => {
         expect(await numbers("sort=number&limit=2&page=2")).toEqual([9973])
     })
 
-    it("puts coils with nothing available last both ways, and ties in the usual order", async () => {
+    it("puts coils on a press first and inactive ones last both ways, by available", async () => {
         await threeOrders()
-        // 9054 has its leftover; 9055 and 9056 are on a press; 9058 is inactive
-        expect(await folios("sort=available")).toEqual([9054, 9057, 9058, 9056, 9055])
+        // 9055 and 9056 are on a press; 9054 has its leftover of 100 kg and 9057 its 1000 kg;
+        // 9058 is inactive. The coils on a press tie, in the usual order
+        expect(await folios("sort=available")).toEqual([9056, 9055, 9054, 9057, 9058])
         expect(await folios("sort=available&direction=desc")).toEqual([
-            9057, 9054, 9058, 9056, 9055
+            9056, 9055, 9057, 9054, 9058
         ])
     })
 
