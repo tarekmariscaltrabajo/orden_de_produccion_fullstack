@@ -13,7 +13,7 @@ export async function getFinishedProducts(filters: FinishedProductFilters, limit
     const { data } = await api.get("/api/finished-products", {
         params: {
             page: filters.page,
-            limit,
+            limit: limit ?? filters.limit,
             search: filters.search || undefined,
             stock: filters.stock,
             includeInactive: filters.includeInactive ? "true" : undefined,

@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from "react-router"
 import { getCoilDetail, getCoils } from "../services/CoilService"
 import { getAllMaterials } from "../services/MaterialService"
 import { COIL_STATUSES, type CoilStatus } from "../types/coil"
-import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
+import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import { coilSortColumns, readSort } from "../utils/sort"
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -23,6 +23,7 @@ function readFilters(url: URL) {
 
     return {
         page: pageFrom(url),
+        limit: pageSizeFrom(url),
         status: (COIL_STATUSES as readonly string[]).includes(status)
             ? (status as CoilStatus)
             : undefined,

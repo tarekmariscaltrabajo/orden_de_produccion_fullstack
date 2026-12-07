@@ -12,6 +12,7 @@ import { api } from "./api"
 
 export type CoilFilters = {
     page: number
+    limit?: number
     status?: CoilStatus
     materialId?: number
     search?: string
@@ -24,6 +25,7 @@ export async function getCoils(filters: CoilFilters) {
     const { data } = await api.get("/api/coils", {
         params: {
             page: filters.page,
+            limit: filters.limit,
             status: filters.status,
             materialId: filters.materialId,
             search: filters.search || undefined,

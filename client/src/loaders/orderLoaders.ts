@@ -9,7 +9,7 @@ import {
     getOrders,
     previewOrder
 } from "../services/OrderService"
-import { idFrom, pageFrom, redirectPastLastPage } from "../utils/address"
+import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import type { Die } from "../types/die"
 import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
 import { is } from "valibot"
@@ -47,6 +47,7 @@ function readFilters(url: URL) {
 
     return {
         page: pageFrom(url),
+        limit: pageSizeFrom(url),
         status: (ORDER_STATUSES as readonly string[]).includes(status)
             ? (status as OrderStatus)
             : undefined,
