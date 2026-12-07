@@ -102,7 +102,7 @@ Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { p
 
 Las seis listas con páginas se ordenan por una de sus columnas con `sort` y `direction` (`asc`, el de omisión, o `desc`). Sin `sort` quedan en su orden de siempre, aunque llegue `direction`; una columna que la lista no tiene es `400`. Los vacíos van al final en los dos sentidos y los empates en el orden de siempre, y el texto no distingue mayúsculas. Ordena el servidor, así que el orden vale para todas las páginas. Las columnas, de `server/src/handlers/sort.ts` y de cada handler:
 
-- **Rollos:** `folio`, `material`, `invoice`, `coilNumber`, `weight`, `available` (sin disponible, dado de baja o en prensa, al final), `grossWeight`, `orders` y `status` (disponible, en proceso, parcial, consumido, dado de baja).
+- **Rollos:** `folio`, `material`, `invoice`, `coilNumber`, `weight`, `available` (en los dos sentidos, primero los que están en prensa y al final los dados de baja), `grossWeight`, `orders` y `status` (disponible, en proceso, parcial, consumido, dado de baja).
 - **Órdenes:** `number`, `date`, `lot`, `coil` (por subfolio), `die`, `press` (prensa y luego turno), `goal` (las piezas meta de todos sus números de parte) y `status` (abierta, cerrada, dada de baja).
 - **Producto terminado:** `code`, `die`, `stock`, `openPieces` y `lastMovement` (el día del último movimiento).
 - **Materiales:** `code`, `description`, `coils` y `status`; **números de parte:** `code`, `name`, `die`, `stock` y `status`; **troqueles:** `name`, `type` (LR, C1, C2, C4) y `status`. En los catálogos, `status` pone primero los activos.
