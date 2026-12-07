@@ -6,9 +6,19 @@ import { createPress, updatePress } from "../services/PressService"
 import { PressFormSchema } from "../types/press"
 import { idFrom } from "../utils/address"
 
-function duplicateNumberErrors(error: unknown): { errors: PressFormErrors } {
+// The API answers in English: a number in use, or one that orders already carry in their lots
+function numberErrors(error: unknown): { errors: PressFormErrors } {
     if (isAxiosError(error) && error.response?.status === 409) {
-        return { errors: { number: ["Ya existe una prensa con ese número."] } }
+        const msg = error.response.data?.errors?.[0]?.msg
+        return {
+            errors: {
+                number: [
+                    msg === "Number cannot change: the press is in orders"
+                        ? "Ya no se puede cambiar: la prensa está en órdenes y sus lotes lo llevan."
+                        : "Ya existe una prensa con ese número."
+                ]
+            }
+        }
     }
     throw error
 }
@@ -32,7 +42,7 @@ export async function newPressAction({ request }: ActionFunctionArgs) {
     try {
         await createPress(result.output)
     } catch (error) {
-        return duplicateNumberErrors(error)
+        return numberErrors(error)
     }
     return backToCards(request)
 }
@@ -46,7 +56,7 @@ export async function editPressAction({ request, params }: ActionFunctionArgs) {
     try {
         await updatePress(idFrom(params.id), result.output)
     } catch (error) {
-        return duplicateNumberErrors(error)
+        return numberErrors(error)
     }
     return backToCards(request)
 }

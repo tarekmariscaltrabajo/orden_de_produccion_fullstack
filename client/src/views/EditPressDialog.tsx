@@ -15,6 +15,7 @@ export default function EditPressDialog() {
         <PressDialog title={`Editar prensa ${press.number}`} closeTo={backTo}>
             <PressForm
                 press={press}
+                orderCount={press.orderCount}
                 errors={actionData?.errors}
                 submitLabel="Guardar cambios"
                 cancelTo={backTo}

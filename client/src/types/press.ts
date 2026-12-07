@@ -30,10 +30,12 @@ export const PressSchema = object({
 
 export type Press = InferOutput<typeof PressSchema>
 
-// The list also says how many active dies can run on each press
+// The list also says how many active dies can run on each press, and how many open or closed
+// orders use it: while it has any, its number stays
 export const PressListItemSchema = object({
     ...PressSchema.entries,
-    dieCount: number()
+    dieCount: number(),
+    orderCount: number()
 })
 
 export type PressListItem = InferOutput<typeof PressListItemSchema>
@@ -55,6 +57,7 @@ export const PressDieSchema = object({
 export const PressDetailResponseSchema = object({
     data: object({
         ...PressSchema.entries,
+        orderCount: number(),
         dies: array(PressDieSchema)
     })
 })
