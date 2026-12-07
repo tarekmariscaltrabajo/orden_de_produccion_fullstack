@@ -185,7 +185,7 @@ El detalle de un rollo muestra su peso (recibido, disponible o "En prensa N", y 
 
 Al editar un rollo con órdenes abiertas o cerradas, folio, material, peso, medidas y scrap se ven en gris con candado, de solo lectura: viajan con el formulario sin cambiar, y el material va en un campo oculto. Arriba, un aviso dice qué órdenes lo usan, con enlace, y por qué quedan fijos. Si una orden lo toma mientras el formulario está abierto, el servidor responde con un error por campo y la pantalla pide recargar.
 
-En la lista de rollos, un clic en cualquier parte de una fila abre el detalle del rollo; con Ctrl o con la rueda del mouse, en otra pestaña. Los enlaces de la fila ("En prensa N") llevan a lo suyo, seleccionar texto no abre nada, y el folio es el enlace que alcanza el teclado. El lápiz al final abre Editar.
+En las listas de rollos, órdenes y producto terminado, un clic en cualquier parte de una fila abre su detalle; con Ctrl o con la rueda del mouse, en otra pestaña (`client/src/hooks/useRowLink.ts`). Los enlaces de la fila ("En prensa N") llevan a lo suyo, seleccionar texto no abre nada, y el folio, el número de orden o el código es el enlace que alcanza el teclado. En rollos, el lápiz al final abre Editar.
 
 La lista de rollos muestra, además, el acero disponible para su siguiente orden ("En prensa N", con enlace a esa orden, mientras una lo tiene) y cuántas órdenes lo usaron ("2 · 1 abierta"). Desde 1024 px cabe el gross weight más grande, 7065.0000000000; más angosta, la tabla se desliza de lado.
 
