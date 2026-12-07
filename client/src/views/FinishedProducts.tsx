@@ -6,6 +6,7 @@ import Pagination from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { finishedProductSortColumns, columnOf, withSort } from "../utils/sort"
 import { useFilterForm } from "../hooks/useFilterForm"
+import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { finishedProductsLoader } from "../loaders/finishedProductLoaders"
 import type { MovementKindToRecord } from "../actions/finishedProductActions"
 import { movementKindLabels, type FinishedProductListItem } from "../types/finishedProduct"
@@ -26,6 +27,8 @@ function lastMovementText(item: FinishedProductListItem) {
 }
 
 export default function FinishedProducts() {
+    // A click anywhere on a row opens the part number's finished product
+    const rowLink = useRowLink()
     const { list, filters, choices } = useLoaderData<typeof finishedProductsLoader>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
         filters.search
@@ -210,7 +213,8 @@ export default function FinishedProducts() {
                                 {list.data.map((item) => (
                                     <tr
                                         key={item.id}
-                                        className={`border-b border-line last:border-b-0 ${item.isActive ? "" : "text-ink-soft"}`}
+                                        {...rowLink(`/producto-terminado/${item.id}`)}
+                                        className={`border-b border-line last:border-b-0 ${rowLinkClass} ${item.isActive ? "" : "text-ink-soft"}`}
                                     >
                                         <td className="py-2.5 pr-2 pl-4">
                                             <Link

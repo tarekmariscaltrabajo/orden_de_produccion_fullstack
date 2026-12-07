@@ -4,6 +4,7 @@ import OrderStatusBadge from "../components/OrderStatusBadge"
 import Pagination from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
+import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { ordersLoader } from "../loaders/orderLoaders"
 import { ORDER_STATUSES, type OrderStatus } from "../types/order"
 import { positionLabels } from "../types/partNumber"
@@ -34,6 +35,8 @@ const orderWidths = [
 ]
 
 export default function Orders() {
+    // A click anywhere on a row opens the order
+    const rowLink = useRowLink()
     const { orders, presses, filters } = useLoaderData<typeof ordersLoader>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
         filters.search
@@ -256,7 +259,8 @@ export default function Orders() {
                                 {orders.data.map((order) => (
                                     <tr
                                         key={order.id}
-                                        className={`border-b border-line last:border-b-0 ${
+                                        {...rowLink(`/ordenes/${order.id}`)}
+                                        className={`border-b border-line last:border-b-0 ${rowLinkClass} ${
                                             order.status === "inactive" ? "text-ink-soft" : ""
                                         }`}
                                     >
