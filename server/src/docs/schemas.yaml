@@ -43,7 +43,8 @@ components:
                 code:
                     type: string
                     maxLength: 50
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: ac-cmal3004lr
                 description:
                     type: string
@@ -62,7 +63,8 @@ components:
                 code:
                     type: string
                     maxLength: 50
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: AC-CMAL3004LR
                 description:
                     type: string
@@ -692,7 +694,8 @@ components:
                 code:
                     type: string
                     maxLength: 50
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: 52011-lh
                 name:
                     type: string
@@ -731,7 +734,8 @@ components:
                 code:
                     type: string
                     maxLength: 50
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: 52011-LH
                 name:
                     type: string
@@ -880,7 +884,8 @@ components:
                 name:
                     type: string
                     maxLength: 80
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: trp-ti-p42-104-c2
                 kind:
                     $ref: "#/components/schemas/DieKind"
@@ -923,7 +928,8 @@ components:
                 name:
                     type: string
                     maxLength: 80
-                    description: Saved trimmed and in uppercase
+                    pattern: "^[A-Za-z0-9 _./-]+$"
+                    description: Letters A to Z, digits, spaces and _ . - /, with at least one letter or digit. Saved trimmed, in uppercase and with each run of spaces as one; the length counts once saved
                     example: TRP-TI-P42-104-C2
                 kind:
                     $ref: "#/components/schemas/DieKind"
