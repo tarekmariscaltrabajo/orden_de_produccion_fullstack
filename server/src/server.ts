@@ -8,6 +8,7 @@ import diesRouter from "./routes/dies.router"
 import pressesRouter from "./routes/presses.router"
 import ordersRouter from "./routes/orders.router"
 import finishedProductsRouter from "./routes/finishedProducts.router"
+import homeRouter from "./routes/home.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import colors from "colors"
@@ -31,6 +32,7 @@ server.use("/api/dies", diesRouter)
 server.use("/api/presses", pressesRouter)
 server.use("/api/orders", ordersRouter)
 server.use("/api/finished-products", finishedProductsRouter)
+server.use("/api/home", homeRouter)
 server.use("/api", notFound)
 
 if (process.env.NODE_ENV !== "production") {
