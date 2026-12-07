@@ -1,3 +1,4 @@
+import { LockClosedIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useNavigation } from "react-router"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import { MAX_PRESS_NUMBER, PressFieldsSchema, type Press } from "../types/press"
@@ -11,6 +12,8 @@ export type PressFormErrors = {
 
 type PressFormProps = {
     press?: Press
+    // How many open or closed orders use it: with any, its number stays, as their lots carry it
+    orderCount?: number
     errors?: PressFormErrors
     submitLabel: string
     cancelTo?: string
@@ -22,6 +25,7 @@ const fieldClass = `rounded-lg border border-line-strong bg-white px-3 text-sm f
 
 export default function PressForm({
     press,
+    orderCount = 0,
     errors: actionErrors,
     submitLabel,
     cancelTo,
@@ -30,6 +34,7 @@ export default function PressForm({
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
     const { errors, onChange, onBlur } = useFieldErrors(PressFieldsSchema.entries, actionErrors)
+    const numberLocked = orderCount > 0
 
     return (
         <Form
@@ -40,11 +45,19 @@ export default function PressForm({
             className="flex flex-col gap-4"
         >
             <div className="flex flex-col gap-1.5">
-                <label htmlFor="number" className="text-sm font-semibold">
-                    Número{" "}
-                    <span aria-hidden="true" className="text-required">
-                        *
-                    </span>
+                <label htmlFor="number" className="flex items-center gap-1.5 text-sm font-semibold">
+                    Número
+                    {numberLocked ? (
+                        <LockClosedIcon
+                            className="size-3.5 text-ink-soft"
+                            strokeWidth={2}
+                            aria-label="fijo"
+                        />
+                    ) : (
+                        <span aria-hidden="true" className="text-required">
+                            *
+                        </span>
+                    )}
                 </label>
                 <input
                     id="number"
@@ -53,16 +66,22 @@ export default function PressForm({
                     defaultValue={press?.number}
                     placeholder={suggestedNumber ? `Ej. ${suggestedNumber}` : undefined}
                     autoComplete="off"
-                    data-autofocus
+                    // Read-only, not disabled: it still goes with the form
+                    readOnly={numberLocked}
+                    data-autofocus={numberLocked ? undefined : true}
                     aria-required="true"
                     aria-invalid={Boolean(errors?.number)}
                     aria-describedby="number-help number-error"
-                    className={`h-11 ${fieldClass}`}
+                    className={`h-11 read-only:cursor-not-allowed read-only:border-line read-only:bg-page read-only:text-ink-soft read-only:focus:ring-0 ${fieldClass}`}
                 />
                 <FieldError
                     id="number-error"
                     messages={errors?.number}
-                    help={`Del 1 al ${MAX_PRESS_NUMBER}. Único.`}
+                    help={
+                        numberLocked
+                            ? `Fijo: la prensa está en ${orderCount === 1 ? "1 orden" : `${orderCount} órdenes`} y sus lotes lo llevan.`
+                            : `Del 1 al ${MAX_PRESS_NUMBER}. Único.`
+                    }
                     helpId="number-help"
                 />
             </div>
@@ -76,6 +95,8 @@ export default function PressForm({
                     name="notes"
                     rows={2}
                     defaultValue={press?.notes ?? ""}
+                    // With the number locked, typing starts here
+                    data-autofocus={numberLocked ? true : undefined}
                     aria-invalid={Boolean(errors?.notes)}
                     aria-describedby="notes-help notes-error"
                     className={`resize-y py-2.5 ${fieldClass}`}
