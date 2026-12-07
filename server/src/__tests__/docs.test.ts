@@ -29,6 +29,7 @@ describe("API docs", () => {
             "/api/finished-products/{id}",
             "/api/finished-products/{id}/adjustments",
             "/api/finished-products/{id}/exits",
+            "/api/home",
             "/api/materials",
             "/api/materials/{id}",
             "/api/orders",

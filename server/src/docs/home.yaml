@@ -1,0 +1,207 @@
+paths:
+    /api/home:
+        get:
+            summary: What the home page shows
+            description: >-
+                The open orders on their presses, with each side's good pieces against its goal and
+                whether their hours are behind (no hour captured in staleAfterHours, counted from
+                the last capture or, without hours, from when the order was opened); what is
+                pending; and the latest things that happened. No steel figures: a coil registered
+                wrong would show one that is not real.
+            tags:
+                - Home
+            responses:
+                200:
+                    description: The home page's data
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Home"
+components:
+    schemas:
+        Home:
+            type: object
+            properties:
+                staleAfterHours:
+                    type: integer
+                    example: 2
+                openOrders:
+                    type: array
+                    description: By press number
+                    items:
+                        $ref: "#/components/schemas/HomeOpenOrder"
+                pending:
+                    type: object
+                    properties:
+                        staleOrders:
+                            type: array
+                            description: The open orders whose hours are behind
+                            items:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    number:
+                                        type: integer
+                                        example: 9906
+                                    pressNumber:
+                                        type: integer
+                                        example: 6
+                                    hourCount:
+                                        type: integer
+                                        example: 0
+                                    since:
+                                        type: string
+                                        format: date-time
+                                        description: The last capture, or when the order was opened
+                        diesMissingPartNumbers:
+                            type: array
+                            description: Active dies missing an active part number in a position, so no order can use them
+                            items:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    name:
+                                        type: string
+                                        example: TRP-TI-L21-737-C2
+                                    missing:
+                                        type: array
+                                        items:
+                                            type: string
+                                            enum: [left, right, center]
+                        partNumbersWithoutDie:
+                            type: array
+                            description: Active part numbers with no die
+                            items:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    code:
+                                        type: string
+                                        example: 4001800_00037 28001277
+                                    name:
+                                        type: string
+                recent:
+                    type: array
+                    description: >-
+                        The latest eight, newest first: orders opened and closed, coils registered and
+                        hours captured. Deactivated orders do not show.
+                    items:
+                        $ref: "#/components/schemas/HomeEvent"
+        HomeOpenOrder:
+            type: object
+            properties:
+                id:
+                    type: integer
+                number:
+                    type: integer
+                    example: 9910
+                shift:
+                    type: integer
+                    enum: [1, 2]
+                subfolio:
+                    type: string
+                    example: "9171.1"
+                press:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                        number:
+                            type: integer
+                            example: 5
+                die:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                        name:
+                            type: string
+                            example: TRP-CO-ALB-3004-LR
+                openedAt:
+                    type: string
+                    format: date-time
+                parts:
+                    type: array
+                    items:
+                        type: object
+                        properties:
+                            id:
+                                type: integer
+                            position:
+                                type: string
+                                enum: [left, right, center]
+                            goalPieces:
+                                type: integer
+                                example: 977
+                            pieces:
+                                type: integer
+                                description: Good pieces captured so far
+                                example: 736
+                            partNumber:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    code:
+                                        type: string
+                                        example: ESB3004I-AA
+                                    name:
+                                        type: string
+                hourCount:
+                    type: integer
+                lastHour:
+                    type: integer
+                    nullable: true
+                    description: The last captured hour in the plant's day, which starts at 7:00
+                    example: 17
+                lastCaptureAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                stale:
+                    type: boolean
+                    description: No hour captured in staleAfterHours
+        HomeEvent:
+            type: object
+            properties:
+                kind:
+                    type: string
+                    enum: [order_opened, order_closed, coil_registered, hour_captured]
+                at:
+                    type: string
+                    format: date-time
+                order:
+                    type: object
+                    description: For the order events and hour_captured
+                    properties:
+                        id:
+                            type: integer
+                        number:
+                            type: integer
+                        subfolio:
+                            type: string
+                            example: "9171.1"
+                        pressNumber:
+                            type: integer
+                coil:
+                    type: object
+                    description: For coil_registered
+                    properties:
+                        id:
+                            type: integer
+                        folio:
+                            type: integer
+                            example: 9194
+                        materialCode:
+                            type: string
+                            example: AC-CMAL3004LR
+                hour:
+                    type: integer
+                    description: For hour_captured
+                    example: 17
