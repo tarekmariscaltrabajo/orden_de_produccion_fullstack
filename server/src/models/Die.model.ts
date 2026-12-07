@@ -52,6 +52,22 @@ class Die extends Model {
     })
     declare isActive: boolean
 
+    // Declared here, and not left to Sequelize, so they keep the place they have in the table:
+    // a migration adds each new column after them
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare createdAt: Date
+
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare updatedAt: Date
+
+    // A red card put it in repair: no new order can use it until it is released
+    @Column({
+        type: DataType.BOOLEAN(),
+        allowNull: false,
+        defaultValue: false
+    })
+    declare inRepair: boolean
+
     @HasMany(() => PartNumber)
     declare partNumbers?: PartNumber[]
 

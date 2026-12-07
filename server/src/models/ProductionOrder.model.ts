@@ -4,10 +4,12 @@ import {
     DataType,
     ForeignKey,
     HasMany,
+    HasOne,
     Model,
     Table
 } from "sequelize-typescript"
 import SteelCoil from "./SteelCoil.model"
+import DieCard from "./DieCard.model"
 import Die from "./Die.model"
 import Press from "./Press.model"
 import ProductionOrderPart from "./ProductionOrderPart.model"
@@ -186,6 +188,10 @@ class ProductionOrder extends Model {
     // What it gave, hour by hour
     @HasMany(() => ProductionOrderHour)
     declare hours?: ProductionOrderHour[]
+
+    // The die's card it closed with. None for an open order, or one closed before the cards
+    @HasOne(() => DieCard, { onUpdate: "CASCADE", onDelete: "RESTRICT" })
+    declare dieCard?: DieCard
 }
 
 export default ProductionOrder
