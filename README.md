@@ -360,7 +360,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 
 ## Pendientes
 
-- [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. La disposición del material espera a saber si la planta la usa.
+- [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
