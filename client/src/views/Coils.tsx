@@ -1,5 +1,6 @@
-import { ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline"
-import { Form, Link, useLoaderData } from "react-router"
+import { MagnifyingGlassIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
+import type { MouseEvent } from "react"
+import { Form, Link, useLoaderData, useNavigate } from "react-router"
 import CoilStatusBadge from "../components/CoilStatusBadge"
 import Pagination from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
@@ -32,6 +33,21 @@ function Available({ coil }: { coil: CoilListItem }) {
 
 export default function Coils() {
     const { coils, materials, filters } = useLoaderData<typeof coilsLoader>()
+    const navigate = useNavigate()
+
+    // A click anywhere on a row opens the coil. A link or button in it does its own thing, and
+    // selecting text is not a click. Ctrl, Cmd or the wheel open it in another tab, as a link would
+    function openRow(event: MouseEvent, id: number) {
+        if (event.button !== 0 && event.button !== 1) return
+        if ((event.target as HTMLElement).closest("a, button")) return
+        if (window.getSelection()?.toString()) return
+        const to = `/aceros/rollos/${id}`
+        if (event.button === 1 || event.ctrlKey || event.metaKey) {
+            window.open(to, "_blank", "noopener")
+        } else {
+            navigate(to)
+        }
+    }
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
         filters.search
     )
@@ -290,7 +306,7 @@ export default function Coils() {
                                         className="w-[10%] border-b border-line px-2 py-2.5"
                                     />
                                     <th className="w-[4%] border-b border-line py-3">
-                                        <span className="sr-only">Ver</span>
+                                        <span className="sr-only">Editar</span>
                                     </th>
                                 </tr>
                             </thead>
@@ -300,13 +316,19 @@ export default function Coils() {
                                     return (
                                         <tr
                                             key={coil.id}
-                                            className={`border-b border-line last:border-b-0 ${isInactive ? "text-ink-soft" : ""}`}
+                                            onClick={(event) => openRow(event, coil.id)}
+                                            onAuxClick={(event) => openRow(event, coil.id)}
+                                            className={`cursor-pointer border-b border-line last:border-b-0 hover:bg-page ${isInactive ? "text-ink-soft" : ""}`}
                                         >
-                                            <td
-                                                title={String(coil.folio)}
-                                                className="truncate px-2 py-3 font-mono font-semibold"
-                                            >
-                                                {coil.folio}
+                                            <td className="truncate px-2 py-3 font-mono font-semibold">
+                                                {/* The row opens the coil too; the folio is the link a
+                                                    keyboard reaches */}
+                                                <Link
+                                                    to={`/aceros/rollos/${coil.id}`}
+                                                    className="text-accent hover:underline"
+                                                >
+                                                    {coil.folio}
+                                                </Link>
                                             </td>
                                             <td
                                                 title={coil.material.code}
@@ -350,12 +372,12 @@ export default function Coils() {
                                             </td>
                                             <td className="py-1 pr-1 text-right">
                                                 <Link
-                                                    to={`/aceros/rollos/${coil.id}`}
-                                                    aria-label={`Ver rollo ${coil.folio}`}
-                                                    title="Ver"
+                                                    to={`/aceros/rollos/${coil.id}/editar`}
+                                                    aria-label={`Editar rollo ${coil.folio}`}
+                                                    title="Editar"
                                                     className="inline-flex size-8 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
                                                 >
-                                                    <ChevronRightIcon
+                                                    <PencilSquareIcon
                                                         className="size-5"
                                                         strokeWidth={2}
                                                         aria-hidden="true"
