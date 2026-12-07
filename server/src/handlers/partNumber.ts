@@ -8,6 +8,7 @@ import { likeContains } from "./search"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import { stockOf } from "./finishedProduct"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
+import { findPage } from "./pagination"
 
 // A part number can only be put on a die that exists and is active, in a position
 // the die has: left or right on an LR die, center on a C die
@@ -35,7 +36,6 @@ export const partNumberSorts: SortColumns = {
 
 export const getPartNumbers: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
-    const offset = (page - 1) * limit
 
     const where: WhereOptions<PartNumber> = {}
     if (includeInactive !== "true") {
@@ -54,22 +54,18 @@ export const getPartNumbers: RequestHandler = async (req, res) => {
     }
 
     // Each one with its finished product stock, which the catalog shows but never takes
-    const { count, rows } = await PartNumber.findAndCountAll({
-        attributes: { include: [[stockOf('"PartNumber"."id"'), "stockPieces"]] },
-        where,
-        include: [dieInclude],
-        order: sortOrder(partNumberSorts, [["code", "ASC"]], sort, direction),
-        limit,
-        offset
-    })
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        PartNumber.findAndCountAll({
+            attributes: { include: [[stockOf('"PartNumber"."id"'), "stockPieces"]] },
+            where,
+            include: [dieInclude],
+            order: sortOrder(partNumberSorts, [["code", "ASC"]], sort, direction),
+            ...window
+        })
+    )
     res.json({
         data: rows,
-        meta: {
-            page,
-            limit,
-            total: count,
-            totalPages: Math.ceil(count / limit)
-        }
+        meta
     })
 }
 

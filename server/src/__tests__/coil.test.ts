@@ -245,6 +245,13 @@ describe("GET /api/coils", () => {
         expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 })
     })
 
+    it("gives the last page for a page past it", async () => {
+        const res = await request(server).get("/api/coils?page=9&limit=2")
+
+        expect(folios(res)).toEqual([9054])
+        expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 })
+    })
+
     it("returns 400 for an unknown status", async () => {
         const res = await request(server).get("/api/coils?status=lost")
 

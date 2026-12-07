@@ -10,6 +10,7 @@ import { dieInclude } from "../models/includes"
 import { plantDay } from "./orderMath"
 import { likeContains } from "./search"
 import { sortOrder, SortColumns, text } from "./sort"
+import { findPage } from "./pagination"
 
 // The good pieces of a closed order enter its part numbers' stock, once each, on the plant's
 // day it closed. Read again inside the closing, under the order's lock, so they are the hours
@@ -117,7 +118,6 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
         sort,
         direction
     } = matchedData(req)
-    const offset = (page - 1) * limit
     const stockColumn = stockOf('"PartNumber"."id"')
 
     const conditions: WhereOptions<PartNumber>[] = []
@@ -131,14 +131,22 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
     if (stock === "with") conditions.push(Sequelize.where(stockColumn, Op.gt, 0))
     if (stock === "without") conditions.push(Sequelize.where(stockColumn, Op.lte, 0))
 
-    const { count, rows } = await PartNumber.findAndCountAll({
-        attributes: ["id", "code", "name", "position", "isActive", [stockColumn, "stockPieces"]],
-        where: { [Op.and]: conditions },
-        include: [dieInclude],
-        order: sortOrder(finishedProductSorts, [["code", "ASC"]], sort, direction),
-        limit,
-        offset
-    })
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        PartNumber.findAndCountAll({
+            attributes: [
+                "id",
+                "code",
+                "name",
+                "position",
+                "isActive",
+                [stockColumn, "stockPieces"]
+            ],
+            where: { [Op.and]: conditions },
+            include: [dieInclude],
+            order: sortOrder(finishedProductSorts, [["code", "ASC"]], sort, direction),
+            ...window
+        })
+    )
     const ids = rows.map((row) => row.id)
     const [open, lastMovements] = await Promise.all([
         openPiecesOf(ids),
@@ -172,7 +180,7 @@ export const getFinishedProducts: RequestHandler = async (req, res) => {
                 lastMovement: last ? movementBody(last) : null
             }
         }),
-        meta: { page, limit, total: count, totalPages: Math.ceil(count / limit) }
+        meta
     })
 }
 

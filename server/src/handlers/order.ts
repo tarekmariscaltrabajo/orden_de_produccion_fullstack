@@ -12,6 +12,7 @@ import { lockedStatus } from "./orderLock"
 import { enterProduction } from "./finishedProduct"
 import { likeContains, likeStartsWith } from "./search"
 import { column, rank, sortOrder, SortColumns, text } from "./sort"
+import { findPage } from "./pagination"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
 
@@ -44,7 +45,6 @@ export const getOrders: RequestHandler = async (req, res) => {
         sort,
         direction
     } = matchedData(req)
-    const offset = (page - 1) * limit
 
     const conditions: WhereOptions<ProductionOrder>[] = []
     // An inactive order was created by mistake: it only shows when asked for
@@ -66,22 +66,18 @@ export const getOrders: RequestHandler = async (req, res) => {
         })
     }
 
-    const { count, rows } = await ProductionOrder.findAndCountAll({
-        where: { [Op.and]: conditions },
-        include: orderIncludes,
-        order: sortOrder(orderSorts, [["number", "DESC"]], sort, direction),
-        distinct: true,
-        limit,
-        offset
-    })
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        ProductionOrder.findAndCountAll({
+            where: { [Op.and]: conditions },
+            include: orderIncludes,
+            order: sortOrder(orderSorts, [["number", "DESC"]], sort, direction),
+            distinct: true,
+            ...window
+        })
+    )
     res.json({
         data: rows,
-        meta: {
-            page,
-            limit,
-            total: count,
-            totalPages: Math.ceil(count / limit)
-        }
+        meta
     })
 }
 

@@ -341,6 +341,13 @@ describe("GET /api/finished-products", () => {
         expect(codes(await list("?includeInactive=true"))).toContain("308009504000")
     })
 
+    it("gives the last page for a page past it", async () => {
+        const body = await list("?page=9&limit=3")
+
+        expect(codes(body)).toEqual(["T15-DC-0104"])
+        expect(body.meta).toEqual({ page: 2, limit: 3, total: 4, totalPages: 2 })
+    })
+
     it("returns 400 for an unknown stock filter", async () => {
         const res = await request(server).get("/api/finished-products?stock=some")
 

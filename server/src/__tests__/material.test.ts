@@ -171,6 +171,26 @@ describe("GET /api/materials", () => {
         expect(res.body.meta).toEqual({ page: 2, limit: 2, total: 5, totalPages: 3 })
     })
 
+    it("gives the last page for a page past it", async () => {
+        for (let i = 1; i <= 5; i++) {
+            await createMaterial({ code: `M-${i}` })
+        }
+
+        const res = await request(server).get("/api/materials?page=9&limit=2")
+
+        expect(res.body.data.map((m: { code: string }) => m.code)).toEqual(["M-5"])
+        expect(res.body.meta).toEqual({ page: 3, limit: 2, total: 5, totalPages: 3 })
+    })
+
+    it("answers page 1 for an empty list asked for a later page", async () => {
+        const res = await request(server).get("/api/materials?page=4")
+
+        expect(res.body).toEqual({
+            data: [],
+            meta: { page: 1, limit: 20, total: 0, totalPages: 0 }
+        })
+    })
+
     it("returns 400 for an invalid page", async () => {
         const res = await request(server).get("/api/materials?page=0")
 
