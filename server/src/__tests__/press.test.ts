@@ -2,6 +2,11 @@ import request from "supertest"
 import server from "../server"
 import db from "../config/db"
 import Press from "../models/Press.model"
+import Material from "../models/Material.model"
+import SteelCoil, { grossWeight } from "../models/SteelCoil.model"
+import Die from "../models/Die.model"
+import PartNumber from "../models/PartNumber.model"
+import ProductionOrder from "../models/ProductionOrder.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
@@ -286,5 +291,102 @@ describe("PUT /api/presses/:id", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+    })
+})
+
+describe("the number of a press in orders", () => {
+    // Press 4 (1) runs die 1, with its left and right part numbers; coils 9054 (1) and 9055 (2)
+    beforeEach(async () => {
+        await SteelCoil.truncate({ cascade: true, restartIdentity: true })
+        await Material.truncate({ cascade: true, restartIdentity: true })
+        await PartNumber.truncate({ cascade: true, restartIdentity: true })
+        await Die.truncate({ cascade: true, restartIdentity: true })
+
+        const press = await Press.create({ number: 4 })
+        const material = await Material.create({ code: "AC-CMAL3004LR" })
+        const die = await Die.create({ name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 })
+        await die.$set("presses", [press])
+        await PartNumber.create({
+            code: "ESB3004I-AA",
+            name: "Izq",
+            dieId: die.id,
+            position: "left"
+        })
+        await PartNumber.create({
+            code: "ESB3004D-AA",
+            name: "Der",
+            dieId: die.id,
+            position: "right"
+        })
+        for (const folio of [9054, 9055]) {
+            await SteelCoil.create({
+                folio,
+                materialId: material.id,
+                invoice: "F-1",
+                coilNumber: `R-${folio}`,
+                weightKg: 1000,
+                widthMm: 475,
+                thicknessMm: 1.75,
+                feedMm: 260,
+                grossWeightKg: grossWeight(475, 1.75, 260)
+            })
+        }
+    })
+
+    const createOrder = (number: number, coilFolio: number) =>
+        request(server)
+            .post("/api/orders")
+            .send({ number, dieId: 1, pressId: 1, shift: 1, coilFolio })
+            .expect(201)
+    const edit = (body: object) =>
+        request(server)
+            .put("/api/presses/1")
+            .send({ number: 4, isActive: true, ...body })
+
+    it("says how many open or closed orders use the press", async () => {
+        await createOrder(9973, 9054)
+        await createOrder(9974, 9055)
+        await ProductionOrder.update({ status: "closed" }, { where: { id: 2 } })
+
+        const list = await request(server).get("/api/presses")
+        expect(list.body.data[0]).toMatchObject({ number: 4, orderCount: 2 })
+        const detail = await request(server).get("/api/presses/1")
+        expect(detail.body.data.orderCount).toBe(2)
+    })
+
+    it("keeps the number of a press in orders: their lots carry it", async () => {
+        await createOrder(9973, 9054)
+
+        const res = await edit({ number: 5 })
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            { msg: "Number cannot change: the press is in orders", path: "number" }
+        ])
+        expect((await request(server).get("/api/presses/1")).body.data.number).toBe(4)
+    })
+
+    it("still changes its notes and whether it is active", async () => {
+        await createOrder(9973, 9054)
+
+        const res = await edit({ notes: "300 toneladas", isActive: false })
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({
+            number: 4,
+            notes: "300 toneladas",
+            isActive: false,
+            orderCount: 1
+        })
+    })
+
+    it("lets a press whose only order was deactivated change its number", async () => {
+        await createOrder(9973, 9054)
+        await request(server)
+            .patch("/api/orders/1/deactivate")
+            .send({ reason: "Prensa equivocada" })
+            .expect(200)
+
+        const res = await edit({ number: 5 })
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ number: 5, orderCount: 0 })
     })
 })
