@@ -12,6 +12,7 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 
 - **Catálogo de materiales:** los tipos de acero (por ejemplo `AC-CMAL3004LR`) que se eligen al registrar un rollo. Cada material tiene código, descripción opcional y si está activo.
 - **El código no se repite:** se guarda sin espacios a los lados y en mayúsculas, así que `ac-cmal3004lr` y `AC-CMAL3004LR` son el mismo.
+- **Caracteres del código:** el código de un material o de un número de parte y el nombre de un troquel aceptan letras de la A a la Z, números, espacio y `_ . - /`, con al menos una letra o un número; no aceptan acentos, Ñ, emoji ni caracteres invisibles. Dos o más espacios seguidos se guardan como uno, así que `4001800_00037  28001277` queda `4001800_00037 28001277` (`server/src/validators/code.ts`).
 - **Un material no se borra, se desactiva.** La lista muestra solo los activos, a menos que se marque **Mostrar inactivos**.
 - **Búsqueda:** el campo arriba de la lista busca en el código y la descripción, sin distinguir mayúsculas, mientras se escribe. Se combina con **Mostrar inactivos**, y cada búsqueda nueva empieza en la página 1.
 - **Un material con rollos no cambia de código**, para que la trazabilidad de esos rollos no cambie. Su descripción y si está activo sí se pueden cambiar.
@@ -372,7 +373,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
-- [ ] **Limitar los caracteres del código** a letras, números y unos pocos signos: hoy acepta emoji y caracteres invisibles. Hay que dejar los espacios, `_`, `.` y `-`, que sí traen los códigos reales (`4001800_00037 28001277`).
+- [x] **Caracteres del código en pantalla:** los formularios de material, número de parte y troquel dicen qué caracteres acepta el código y marcan el que sobra mientras se escribe ("El código no puede llevar «ñ»").
+- [x] **API de los caracteres del código:** el código de materiales y números de parte y el nombre de los troqueles aceptan letras A–Z, números, espacio y `_ . - /`, con al menos una letra o un número, y guardan un solo espacio por cada grupo. Con pruebas y Swagger.
 - [x] **Páginas con número en las seis listas:** "Mostrando 101–120 de 456", filas por página (20, 50 o 100) y las páginas con la primera, la última y las vecinas de la actual, todo en la dirección; en pantallas angostas, "Página 6 de 23".
 - [x] **API de la última página:** una página después de la última responde con la última, y una lista vacía con la página 1, en las seis listas. Con pruebas y Swagger.
 - [x] **Candado en el número de una prensa usada en órdenes:** en el modal de editar prensa, el número se ve en gris con candado y dice en cuántas órdenes está; las notas y si está activa siguen editables.
