@@ -1,14 +1,14 @@
 import { MagnifyingGlassIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
 import CoilStatusBadge from "../components/CoilStatusBadge"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
 import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { coilsLoader } from "../loaders/coilLoaders"
 import { COIL_STATUSES, coilStatusLabels, type CoilListItem } from "../types/coil"
 import { formatGrossWeight, formatNumber } from "../utils/format"
-import { coilSortColumns, columnOf, withSort } from "../utils/sort"
+import { coilSortColumns, columnOf } from "../utils/sort"
 
 const fieldClass =
     "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
@@ -46,18 +46,6 @@ export default function Coils() {
         filters.registeredFrom ||
         filters.registeredTo
     )
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (filters.search) params.set("buscar", filters.search)
-        if (filters.materialId) params.set("material", String(filters.materialId))
-        if (filters.registeredFrom) params.set("desde", filters.registeredFrom)
-        if (filters.registeredTo) params.set("hasta", filters.registeredTo)
-        if (filters.status) params.set("estado", filters.status)
-        withSort(params, filters.sort)
-        params.set("pagina", String(page))
-        return `?${params}`
-    }
 
     const total = coils.meta.total
     const countText = isFiltered
@@ -119,6 +107,7 @@ export default function Coils() {
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
                 <SortInputs sort={filters.sort} />
+                <PageSizeInput limit={coils.meta.limit} />
                 <div className="flex flex-wrap gap-3">
                     <div className="flex min-w-0 flex-[2_1_260px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -378,11 +367,7 @@ export default function Coils() {
                     </div>
                 )}
 
-                <Pagination
-                    page={coils.meta.page}
-                    totalPages={coils.meta.totalPages}
-                    pageUrl={pageUrl}
-                />
+                <Pagination meta={coils.meta} noun="rollos" />
             </div>
         </section>
     )

@@ -4,9 +4,9 @@ import { Form, Link, useActionData, useLoaderData } from "react-router"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newMaterialAction } from "../actions/materialActions"
 import MaterialForm from "../components/MaterialForm"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
-import { materialSortColumns, columnOf, withSort } from "../utils/sort"
+import { materialSortColumns, columnOf } from "../utils/sort"
 import StatusBadge from "../components/StatusBadge"
 import type { materialsLoader } from "../loaders/materialLoaders"
 
@@ -23,19 +23,6 @@ export default function Materials() {
     if (created && created.id !== lastCreatedId) {
         setLastCreatedId(created.id)
         setFormKey(formKey + 1)
-    }
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (includeInactive) {
-            params.set("inactivos", "1")
-        }
-        if (search) {
-            params.set("buscar", search)
-        }
-        withSort(params, sort)
-        params.set("pagina", String(page))
-        return `?${params}`
     }
 
     const total = materials.meta.total
@@ -58,6 +45,7 @@ export default function Materials() {
                     className="flex flex-col gap-4"
                 >
                     <SortInputs sort={sort} />
+                    <PageSizeInput limit={materials.meta.limit} />
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-bold">Materiales</h2>
@@ -218,11 +206,7 @@ export default function Materials() {
                         </div>
                     )}
 
-                    <Pagination
-                        page={materials.meta.page}
-                        totalPages={materials.meta.totalPages}
-                        pageUrl={pageUrl}
-                    />
+                    <Pagination meta={materials.meta} noun="materiales" />
                 </div>
             </div>
 

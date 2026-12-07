@@ -1,7 +1,7 @@
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
 import OrderStatusBadge from "../components/OrderStatusBadge"
-import Pagination from "../components/Pagination"
+import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
 import { useFilterForm } from "../hooks/useFilterForm"
 import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
@@ -9,7 +9,7 @@ import type { ordersLoader } from "../loaders/orderLoaders"
 import { ORDER_STATUSES, type OrderStatus } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { formatDay, formatNumber } from "../utils/format"
-import { orderSortColumns, withSort } from "../utils/sort"
+import { orderSortColumns } from "../utils/sort"
 
 const fieldClass =
     "h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
@@ -45,18 +45,6 @@ export default function Orders() {
     const isFiltered = Boolean(
         filters.search || filters.status || filters.pressId || filters.dateFrom || filters.dateTo
     )
-
-    function pageUrl(page: number) {
-        const params = new URLSearchParams()
-        if (filters.search) params.set("buscar", filters.search)
-        if (filters.pressId) params.set("prensa", String(filters.pressId))
-        if (filters.dateFrom) params.set("desde", filters.dateFrom)
-        if (filters.dateTo) params.set("hasta", filters.dateTo)
-        if (filters.status) params.set("estado", filters.status)
-        withSort(params, filters.sort)
-        params.set("pagina", String(page))
-        return `?${params}`
-    }
 
     const total = orders.meta.total
     const countText = isFiltered
@@ -117,6 +105,7 @@ export default function Orders() {
                 className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
             >
                 <SortInputs sort={filters.sort} />
+                <PageSizeInput limit={orders.meta.limit} />
                 <div className="flex flex-wrap gap-3">
                     <div className="flex min-w-0 flex-[2_1_260px] flex-col gap-1.5">
                         <label htmlFor="buscar" className="text-sm font-semibold">
@@ -336,11 +325,7 @@ export default function Orders() {
                     </div>
                 )}
 
-                <Pagination
-                    page={orders.meta.page}
-                    totalPages={orders.meta.totalPages}
-                    pageUrl={pageUrl}
-                />
+                <Pagination meta={orders.meta} noun="órdenes" />
             </div>
         </section>
     )
