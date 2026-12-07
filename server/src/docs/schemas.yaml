@@ -1546,6 +1546,7 @@ components:
             properties:
                 page:
                     type: integer
+                    description: The page answered, which is the last one when a later page was asked for
                     example: 1
                 limit:
                     type: integer
@@ -1575,6 +1576,7 @@ components:
         Page:
             name: page
             in: query
+            description: A page past the last one gives the last page; an empty list gives page 1. The page answered is in meta.page.
             schema:
                 type: integer
                 minimum: 1
