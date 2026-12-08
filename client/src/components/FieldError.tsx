@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 type FieldErrorProps = {
     id: string
-    messages?: string[]
+    messages?: ReactNode[]
     help?: ReactNode
     helpId?: string
 }
@@ -18,7 +18,7 @@ export default function FieldError({ id, messages, help, helpId }: FieldErrorPro
                 className="flex items-start gap-1.5 text-[13px] leading-snug font-semibold text-error"
             >
                 <ExclamationCircleIcon className="mt-px size-4 shrink-0" aria-hidden="true" />
-                {messages[0]}
+                <span>{messages[0]}</span>
             </p>
         )
     }

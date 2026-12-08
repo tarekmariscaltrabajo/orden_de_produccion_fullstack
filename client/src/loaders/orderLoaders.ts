@@ -6,6 +6,7 @@ import {
     getCoilForOrder,
     getCoilOptions,
     getOrderById,
+    getOrderByNumber,
     getOrders,
     previewOrder
 } from "../services/OrderService"
@@ -89,6 +90,20 @@ export async function coilOptionsLoader({ request }: LoaderFunctionArgs) {
         return { search, options: await getCoilOptions(search, wholeNumber(params.get("dieId"))) }
     } catch {
         return { search, options: [] }
+    }
+}
+
+// Whether the number typed in the form is free, or the order that has it. Never throws, as below
+export async function orderNumberLoader({ request }: LoaderFunctionArgs) {
+    const number = wholeNumber(new URL(request.url).searchParams.get("numero"))
+    if (number === undefined) return { state: "invalid" as const }
+    try {
+        const order = await getOrderByNumber(number)
+        return order
+            ? { state: "taken" as const, number, order }
+            : { state: "free" as const, number }
+    } catch {
+        return { state: "failed" as const, number }
     }
 }
 
