@@ -142,6 +142,42 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/orders/number/{number}:
+        get:
+            summary: Which order has a number, if any
+            description: >-
+                For the number field of the order form while it is typed, so a repeated number
+                shows before creating. Any order counts, a deactivated one too: its number cannot be
+                used again. A free number is not an error, it answers order null. Creating still
+                checks it.
+            tags:
+                - Orders
+            parameters:
+                - name: number
+                  in: path
+                  required: true
+                  description: The number on the paper
+                  schema:
+                      type: integer
+                      minimum: 1
+                      maximum: 2147483647
+                  example: 9914
+            responses:
+                200:
+                    description: The number, and the order that has it or null when it is free
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/OrderNumberCheck"
+                400:
+                    description: The number is not a whole number from 1
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/orders/coils:
         get:
             summary: Suggest the coils a new order can take

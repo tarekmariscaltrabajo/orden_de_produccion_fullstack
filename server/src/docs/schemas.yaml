@@ -1491,6 +1491,31 @@ components:
                         code:
                             type: string
                             example: AC-CMAL3004LR
+        OrderNumberCheck:
+            type: object
+            properties:
+                number:
+                    type: integer
+                    example: 9914
+                order:
+                    type: object
+                    nullable: true
+                    description: The order with that number, or null when it is free
+                    properties:
+                        id:
+                            type: integer
+                            example: 16
+                        number:
+                            type: integer
+                            example: 9914
+                        status:
+                            $ref: "#/components/schemas/OrderStatus"
+                        subfolio:
+                            type: string
+                            example: "9171.2"
+                        pressNumber:
+                            type: integer
+                            example: 7
         CoilForOrder:
             type: object
             properties:

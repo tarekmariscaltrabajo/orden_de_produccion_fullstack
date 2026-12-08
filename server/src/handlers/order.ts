@@ -3,6 +3,7 @@ import { matchedData } from "express-validator"
 import { Op, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
+import Press from "../models/Press.model"
 import ProductionOrder, { ORDER_STATUSES } from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
@@ -103,6 +104,35 @@ export const getCoilForOrder: RequestHandler<{ folio: string }> = async (req, re
             subfolio: `${coil.folio}.${usage.coilSequence}`,
             startWeightKg: usage.startWeightKg,
             strokes: usage.strokes
+        }
+    })
+}
+
+// The order that has a number, if any, for the form to say so while the number is typed.
+// A deactivated order counts too: its number stays with it. Free is not an error: 200 with
+// no order
+export const getOrderByNumber: RequestHandler<{ number: string }> = async (req, res) => {
+    const { number } = matchedData(req)
+    const order = await ProductionOrder.findOne({
+        where: { number },
+        attributes: ["id", "number", "status", "coilSequence"],
+        include: [
+            { model: SteelCoil, attributes: ["id", "folio"] },
+            { model: Press, attributes: ["id", "number"] }
+        ]
+    })
+    res.json({
+        data: {
+            number,
+            order: order
+                ? {
+                      id: order.id,
+                      number: order.number,
+                      status: order.status,
+                      subfolio: order.subfolio,
+                      pressNumber: order.press!.number
+                  }
+                : null
         }
     })
 }

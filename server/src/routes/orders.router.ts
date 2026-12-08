@@ -6,6 +6,7 @@ import {
     getCoilForOrder,
     getCoilOptions,
     getOrderById,
+    getOrderByNumber,
     getOrders,
     previewOrder,
     orderSorts
@@ -23,6 +24,7 @@ import {
     createOrderValidator,
     deactivateOrderValidator,
     listOrdersValidator,
+    orderNumberValidator,
     previewOrderValidator
 } from "../validators/order"
 
@@ -36,6 +38,9 @@ router.get(
     handleInputErrors,
     getOrders
 )
+
+// Whether a number is taken, while the form is typed
+router.get("/number/:number", orderNumberValidator, handleInputErrors, getOrderByNumber)
 
 router.get("/coils", coilOptionsValidator, handleInputErrors, getCoilOptions)
 

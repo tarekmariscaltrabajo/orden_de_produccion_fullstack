@@ -409,6 +409,46 @@ describe("PATCH /api/orders/:id/deactivate", () => {
     })
 })
 
+describe("GET /api/orders/number/:number", () => {
+    const byNumber = (number: number | string) =>
+        request(server).get(`/api/orders/number/${number}`)
+
+    it("says a number is free", async () => {
+        const res = await byNumber(9973)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toEqual({ number: 9973, order: null })
+    })
+
+    it("gives the order that has the number", async () => {
+        await createOrder()
+        const res = await byNumber(9973)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toEqual({
+            number: 9973,
+            order: { id: 1, number: 9973, status: "open", subfolio: "9054.0", pressNumber: 7 }
+        })
+    })
+
+    it("counts a deactivated order, whose number cannot be used again", async () => {
+        await createOrder()
+        await request(server).patch("/api/orders/1/deactivate").send({ reason: "Equivocada" })
+        const res = await byNumber(9973)
+
+        expect(res.body.data.order).toMatchObject({ number: 9973, status: "inactive" })
+    })
+
+    it.each(["abc", "0", "2147483648", "99.5"])("returns 400 for %s", async (number) => {
+        const res = await byNumber(number)
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Number must be a whole number from 1", path: "number" }
+        ])
+    })
+})
+
 describe("GET /api/orders/coil/:folio", () => {
     it("says a coil can go in a new order, and with what", async () => {
         const res = await request(server).get("/api/orders/coil/9054")
