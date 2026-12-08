@@ -50,6 +50,13 @@ export const createOrderValidator = [
     ...planFields()
 ]
 
+export const orderNumberValidator = [
+    param("number")
+        .isInt({ min: 1, max: MAX_INT })
+        .withMessage("Number must be a whole number from 1")
+        .toInt()
+]
+
 export const coilForOrderValidator = [
     param("folio")
         .isInt({ min: 1, max: MAX_INT })
