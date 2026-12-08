@@ -2,6 +2,7 @@ import { parse } from "valibot"
 import {
     CoilForOrderResponseSchema,
     CoilOptionsResponseSchema,
+    OrderNumberCheckResponseSchema,
     OrderPlanResponseSchema,
     OrderResponseSchema,
     OrderDetailResponseSchema,
@@ -69,6 +70,12 @@ export async function updateOrderHour(orderId: number, hourId: number, hour: Ord
 
 export async function deleteOrderHour(orderId: number, hourId: number) {
     await api.delete(`/api/orders/${orderId}/hours/${hourId}`)
+}
+
+// The order that already has a number, or null when it is free. A deactivated one counts too
+export async function getOrderByNumber(orderNumber: number) {
+    const { data } = await api.get(`/api/orders/number/${orderNumber}`)
+    return parse(OrderNumberCheckResponseSchema, data).data.order
 }
 
 // Whether the coil with that folio can go in a new order, with the picked die if there is one

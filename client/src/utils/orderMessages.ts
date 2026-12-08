@@ -1,4 +1,13 @@
-import type { CoilProblem } from "../types/order"
+import { orderStatusLabels, type CoilProblem, type TakenNumber } from "../types/order"
+
+// The order that already has the number typed, in the plant's words. A deactivated one keeps
+// its number too, which surprises: it says so
+export function takenNumberMessage({ number, status, pressNumber }: TakenNumber) {
+    if (status === "inactive") {
+        return `Ya existe la orden ${number}, dada de baja (prensa ${pressNumber}). Su número no se puede volver a usar.`
+    }
+    return `Ya existe la orden ${number} (${orderStatusLabels[status].toLowerCase()}, prensa ${pressNumber}).`
+}
 
 // Why a coil cannot go in a new order, in the plant's words. The API answers in English
 export function coilProblemMessage({ msg, details }: CoilProblem) {

@@ -281,6 +281,21 @@ export type CoilOption = InferOutput<typeof CoilOptionSchema>
 
 export const CoilOptionsResponseSchema = object({ data: array(CoilOptionSchema) })
 
+// The order that already has a number, for the number field while it is typed
+export const TakenNumberSchema = object({
+    id: number(),
+    number: number(),
+    status: picklist(ORDER_STATUSES),
+    subfolio: string(),
+    pressNumber: number()
+})
+
+export type TakenNumber = InferOutput<typeof TakenNumberSchema>
+
+export const OrderNumberCheckResponseSchema = object({
+    data: object({ number: number(), order: nullable(TakenNumberSchema) })
+})
+
 const id = (message: string) =>
     pipe(string(), nonEmpty(message), transform(Number), integer(message), minValue(1, message))
 

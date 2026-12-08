@@ -2,11 +2,16 @@ import { useEffect, useState } from "react"
 import { Form, Link, useFetcher, useNavigation } from "react-router"
 import type { OrderFormErrors } from "../actions/orderActions"
 import { useFieldErrors } from "../hooks/useFieldErrors"
-import type { coilForOrderLoader, orderPreviewLoader } from "../loaders/orderLoaders"
+import type {
+    coilForOrderLoader,
+    orderNumberLoader,
+    orderPreviewLoader
+} from "../loaders/orderLoaders"
 import { centerPieces, dieType } from "../types/die"
 import type { Die } from "../types/die"
 import { NewOrderFormSchema, SHIFTS, type Shift } from "../types/order"
 import { positionLabels } from "../types/partNumber"
+import { takenNumberMessage } from "../utils/orderMessages"
 import { plantToday, SHIFT_1_END, SHIFT_1_START, suggestedShift } from "../utils/shift"
 import CoilCard from "./CoilCard"
 import CoilFolioField from "./CoilFolioField"
@@ -25,7 +30,7 @@ const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px
 const choiceClass =
     "btn-option flex cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
 
-// The folio is checked once the user stops typing for a moment
+// The number and the folio are checked once the user stops typing for a moment
 const CHECK_AFTER_MS = 300
 
 const shiftHours: Record<Shift, string> = {
@@ -58,6 +63,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
     const [today] = useState(() => plantToday())
     const [suggested] = useState(() => suggestedShift())
     const [shift, setShift] = useState<Shift>(suggested)
+    const [number, setNumber] = useState("")
     const [dieId, setDieId] = useState("")
     const [pressId, setPressId] = useState("")
     const [folio, setFolio] = useState("")
@@ -79,6 +85,39 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
             setPressId("")
         }
     }
+
+    // The order that already has the number, once the user stops typing: the warning shows
+    // before saving. Saving still checks it, in case someone takes the number meanwhile
+    const numberFetcher = useFetcher<typeof orderNumberLoader>()
+    const loadNumber = numberFetcher.load
+    const typedNumber = number.trim()
+    useEffect(() => {
+        if (!/^\d+$/.test(typedNumber)) return
+        const timer = setTimeout(
+            () => loadNumber(`/ordenes/nueva/numero?numero=${typedNumber}`),
+            CHECK_AFTER_MS
+        )
+        return () => clearTimeout(timer)
+    }, [typedNumber, loadNumber])
+
+    // Only the answer for the number on screen counts
+    const takenBy =
+        numberFetcher.data?.state === "taken" && String(numberFetcher.data.number) === typedNumber
+            ? numberFetcher.data.order
+            : undefined
+    const numberErrors = takenBy
+        ? [
+              <>
+                  {takenNumberMessage(takenBy)}{" "}
+                  <Link
+                      to={`/ordenes/${takenBy.id}`}
+                      className="whitespace-nowrap underline underline-offset-2"
+                  >
+                      Ver orden
+                  </Link>
+              </>
+          ]
+        : errors.number
 
     // The coil the folio names, checked against the picked die
     const coilFetcher = useFetcher<typeof coilForOrderLoader>()
@@ -152,14 +191,16 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                                 name="number"
                                 inputMode="numeric"
                                 autoComplete="off"
+                                value={number}
+                                onChange={(event) => setNumber(event.target.value)}
                                 aria-required="true"
-                                aria-invalid={Boolean(errors.number)}
+                                aria-invalid={Boolean(numberErrors)}
                                 aria-describedby="number-help number-error"
                                 className={`${inputClass} font-mono text-[15px] font-semibold`}
                             />
                             <FieldError
                                 id="number-error"
-                                messages={errors.number}
+                                messages={numberErrors}
                                 help="El del papel. No se puede repetir."
                                 helpId="number-help"
                             />

@@ -41,6 +41,7 @@ import { finishedProductLoader, finishedProductsLoader } from "./loaders/finishe
 import { movementAction } from "./actions/finishedProductActions"
 import {
     coilForOrderLoader,
+    orderNumberLoader,
     coilOptionsLoader,
     newOrderLoader,
     orderLoader,
@@ -56,9 +57,10 @@ export const router = createBrowserRouter([
     // still, and /dev/cargando?lento with the slow notice. It sits apart from the layout because
     // the loading screen brings its own menu
     ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
-    // Data for the new order form while it is filled in: the coils to suggest, the coil a folio
-    // names, and the order as the server would save it. No screen of their own: opened by hand,
-    // they go to the form. Their loaders never throw
+    // Data for the new order form while it is filled in: the order that has the number typed, the
+    // coils to suggest, the coil a folio names, and the order as the server would save it. No
+    // screen of their own: opened by hand, they go to the form. Their loaders never throw
+    { path: "ordenes/nueva/numero", loader: orderNumberLoader, element: <ToOrder /> },
     { path: "ordenes/nueva/rollos", loader: coilOptionsLoader, element: <ToOrder /> },
     { path: "ordenes/nueva/rollo", loader: coilForOrderLoader, element: <ToOrder /> },
     { path: "ordenes/nueva/calculo", loader: orderPreviewLoader, element: <ToOrder /> },
