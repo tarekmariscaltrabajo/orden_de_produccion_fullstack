@@ -16,6 +16,7 @@ paths:
                           [
                               folio,
                               material,
+                              supplier,
                               invoice,
                               coilNumber,
                               weight,
@@ -30,6 +31,11 @@ paths:
                   schema:
                       $ref: "#/components/schemas/CoilStatus"
                 - name: materialId
+                  in: query
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: supplierId
                   in: query
                   schema:
                       type: integer

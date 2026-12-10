@@ -88,6 +88,80 @@ components:
                 isActive:
                     type: boolean
                     example: true
+        Supplier:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    maxLength: 100
+                    example: Ternium
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    example: Rolado en frío
+                isActive:
+                    type: boolean
+                    example: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        SupplierListItem:
+            description: A supplier as the list returns it, with its coils in use
+            allOf:
+                - $ref: "#/components/schemas/Supplier"
+                - type: object
+                  properties:
+                      coilCount:
+                          type: integer
+                          minimum: 0
+                          description: Coils of this supplier in any status but inactive
+                          example: 14
+        SupplierInput:
+            type: object
+            required:
+                - name
+            properties:
+                name:
+                    type: string
+                    maxLength: 100
+                    description: As it comes on the invoice. Saved trimmed, each run of spaces as one. Unique without minding capitals
+                    example: Ternium
+                notes:
+                    type: string
+                    nullable: true
+                    maxLength: 255
+                    description: Optional. Saved trimmed. Empty or missing is saved as null
+                isActive:
+                    type: boolean
+                    default: true
+        SupplierUpdate:
+            description: The same fields as SupplierInput, with isActive required. The name can change even when coils have it
+            allOf:
+                - $ref: "#/components/schemas/SupplierInput"
+                - type: object
+                  required:
+                      - isActive
+        CoilSupplier:
+            type: object
+            nullable: true
+            description: Who sold the coil. Null for a coil without one
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                name:
+                    type: string
+                    example: Ternium
+                isActive:
+                    type: boolean
+                    example: true
         CoilStatus:
             type: string
             enum:
@@ -346,6 +420,12 @@ components:
                 materialId:
                     type: integer
                     example: 1
+                supplierId:
+                    type: integer
+                    minimum: 1
+                    nullable: true
+                    description: Who sold it. Null for a coil without one
+                    example: 1
                 invoice:
                     type: string
                     maxLength: 50
@@ -404,6 +484,8 @@ components:
                         isActive:
                             type: boolean
                             example: true
+                supplier:
+                    $ref: "#/components/schemas/CoilSupplier"
                 createdAt:
                     type: string
                     format: date-time
@@ -431,6 +513,12 @@ components:
                     type: integer
                     minimum: 1
                     description: An active material
+                    example: 1
+                supplierId:
+                    type: integer
+                    minimum: 1
+                    nullable: true
+                    description: Optional. An active supplier, or null for none
                     example: 1
                 invoice:
                     type: string
@@ -498,6 +586,12 @@ components:
                     type: integer
                     minimum: 1
                     description: A new material must be active; the one it has can stay
+                    example: 1
+                supplierId:
+                    type: integer
+                    minimum: 1
+                    nullable: true
+                    description: Optional; null or missing leaves the coil without one. A new supplier must be active; the one it has can stay. It can change even when the coil has orders
                     example: 1
                 invoice:
                     type: string

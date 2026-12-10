@@ -1,5 +1,6 @@
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
+import Supplier from "../models/Supplier.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
@@ -10,6 +11,7 @@ declare global {
     namespace Express {
         interface Request {
             material?: Material
+            supplier?: Supplier
             coil?: SteelCoil
             partNumber?: PartNumber
             die?: Die

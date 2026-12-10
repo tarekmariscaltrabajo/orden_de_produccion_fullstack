@@ -3,7 +3,13 @@ import { matchedData } from "express-validator"
 import { Op, Sequelize, Transaction, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Material from "../models/Material.model"
-import SteelCoil, { COIL_STATUSES, grossWeight, materialInclude } from "../models/SteelCoil.model"
+import Supplier from "../models/Supplier.model"
+import SteelCoil, {
+    COIL_STATUSES,
+    grossWeight,
+    materialInclude,
+    supplierInclude
+} from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
 import { likeContains } from "./search"
 import ProductionOrder from "../models/ProductionOrder.model"
@@ -18,6 +24,15 @@ async function materialError(materialId: number) {
     const material = await Material.findByPk(materialId)
     if (!material) return "Material does not exist"
     if (!material.isActive) return "Material is inactive"
+    return null
+}
+
+// The same for its supplier. None is fine: it is optional while the coils of before get theirs
+async function supplierError(supplierId: number | null | undefined) {
+    if (!supplierId) return null
+    const supplier = await Supplier.findByPk(supplierId)
+    if (!supplier) return "Supplier does not exist"
+    if (!supplier.isActive) return "Supplier is inactive"
     return null
 }
 
@@ -76,6 +91,7 @@ const onPress = `EXISTS (SELECT 1 ${ordersOfCoil} AND o."status" = 'open')`
 export const coilSorts: SortColumns = {
     folio: [column("SteelCoil.folio")],
     material: [text("material.code")],
+    supplier: [text("supplier.name")],
     invoice: [text("SteelCoil.invoice")],
     coilNumber: [text("SteelCoil.coilNumber")],
     weight: [column("SteelCoil.weightKg")],
@@ -100,6 +116,7 @@ export const getCoils: RequestHandler = async (req, res) => {
         limit = 20,
         status,
         materialId,
+        supplierId,
         search,
         registeredFrom,
         registeredTo,
@@ -110,6 +127,7 @@ export const getCoils: RequestHandler = async (req, res) => {
     const conditions: WhereOptions<SteelCoil>[] = []
     if (status) conditions.push({ status })
     if (materialId) conditions.push({ materialId })
+    if (supplierId) conditions.push({ supplierId })
     if (search) {
         const pattern = likeContains(search)
         conditions.push({
@@ -129,7 +147,7 @@ export const getCoils: RequestHandler = async (req, res) => {
     const { rows, meta } = await findPage(page, limit, (window) =>
         SteelCoil.findAndCountAll({
             where: { [Op.and]: conditions },
-            include: [materialInclude],
+            include: [materialInclude, supplierInclude],
             order: sortOrder(coilSorts, [["folio", "DESC"]], sort, direction),
             ...window
         })
@@ -155,10 +173,15 @@ export const createCoil: RequestHandler = async (req, res) => {
     if (error) {
         return res.status(400).json({ errors: [{ msg: error, path: "materialId" }] })
     }
+    const supplierProblem = await supplierError(data.supplierId)
+    if (supplierProblem) {
+        return res.status(400).json({ errors: [{ msg: supplierProblem, path: "supplierId" }] })
+    }
 
     const coil = await SteelCoil.create({
         folio: data.folio,
         materialId: data.materialId,
+        supplierId: data.supplierId ?? null,
         invoice: data.invoice,
         coilNumber: data.coilNumber,
         weightKg: data.weightKg,
@@ -170,7 +193,7 @@ export const createCoil: RequestHandler = async (req, res) => {
         notes: data.notes || null,
         status: "available"
     })
-    await coil.reload({ include: [materialInclude] })
+    await coil.reload({ include: [materialInclude, supplierInclude] })
     res.status(201).json({ data: coil })
 }
 
@@ -222,11 +245,19 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
             const error = await materialError(data.materialId)
             if (error) return { status: 400, errors: [{ msg: error, path: "materialId" }] }
         }
+        // Not locked by its orders: no calculation depends on it. Only a new one is checked, so
+        // a coil keeps a supplier deactivated since
+        const supplierId = data.supplierId ?? null
+        if (supplierId !== coil.supplierId) {
+            const error = await supplierError(supplierId)
+            if (error) return { status: 400, errors: [{ msg: error, path: "supplierId" }] }
+        }
 
         await coil.update(
             {
                 folio: data.folio,
                 materialId: data.materialId,
+                supplierId,
                 invoice: data.invoice,
                 coilNumber: data.coilNumber,
                 weightKg: data.weightKg,
@@ -244,7 +275,7 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
     if ("errors" in result) {
         return res.status(result.status).json({ errors: result.errors })
     }
-    await result.coil.reload({ include: [materialInclude] })
+    await result.coil.reload({ include: [materialInclude, supplierInclude] })
     res.json({ data: result.coil })
 }
 

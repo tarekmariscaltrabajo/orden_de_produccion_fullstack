@@ -272,7 +272,7 @@ describe("sorting a list by a column", () => {
         expect(response.body.errors).toEqual([
             expect.objectContaining({
                 path: "sort",
-                msg: "Sort must be one of: folio, material, invoice, coilNumber, weight, available, grossWeight, orders, status"
+                msg: "Sort must be one of: folio, material, supplier, invoice, coilNumber, weight, available, grossWeight, orders, status"
             }),
             expect.objectContaining({
                 path: "direction",
