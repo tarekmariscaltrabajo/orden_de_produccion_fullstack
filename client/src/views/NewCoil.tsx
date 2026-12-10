@@ -4,7 +4,7 @@ import CoilForm from "../components/CoilForm"
 import type { newCoilLoader } from "../loaders/coilLoaders"
 
 export default function NewCoil() {
-    const { materials } = useLoaderData<typeof newCoilLoader>()
+    const { materials, suppliers } = useLoaderData<typeof newCoilLoader>()
     const actionData = useActionData<typeof newCoilAction>()
 
     return (
@@ -24,6 +24,7 @@ export default function NewCoil() {
             </div>
             <CoilForm
                 materials={materials}
+                suppliers={suppliers}
                 errors={actionData?.errors}
                 submitLabel="Guardar rollo"
                 cancelTo="/aceros/rollos"

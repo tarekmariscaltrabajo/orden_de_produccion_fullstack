@@ -10,11 +10,21 @@ import RouteError, { type ScreenHandle } from "./components/RouteError"
 import Loading from "./components/Loading"
 import { editMaterialLoader, materialsLoader } from "./loaders/materialLoaders"
 import { editMaterialAction, newMaterialAction } from "./actions/materialActions"
+import Suppliers from "./views/Suppliers"
+import EditSupplier from "./views/EditSupplier"
+import { editSupplierLoader, suppliersLoader } from "./loaders/supplierLoaders"
+import { editSupplierAction, newSupplierAction } from "./actions/supplierActions"
 import Coils from "./views/Coils"
 import NewCoil from "./views/NewCoil"
 import CoilDetail from "./views/CoilDetail"
 import EditCoil from "./views/EditCoil"
-import { coilLoader, coilsLoader, editCoilLoader, newCoilLoader } from "./loaders/coilLoaders"
+import {
+    coilLoader,
+    coilsLoader,
+    editCoilLoader,
+    lastSupplierLoader,
+    newCoilLoader
+} from "./loaders/coilLoaders"
 import { coilStatusAction, editCoilAction, newCoilAction } from "./actions/coilActions"
 import PartNumbers from "./views/PartNumbers"
 import EditPartNumber from "./views/EditPartNumber"
@@ -64,6 +74,13 @@ export const router = createBrowserRouter([
     { path: "ordenes/nueva/rollos", loader: coilOptionsLoader, element: <ToOrder /> },
     { path: "ordenes/nueva/rollo", loader: coilForOrderLoader, element: <ToOrder /> },
     { path: "ordenes/nueva/calculo", loader: orderPreviewLoader, element: <ToOrder /> },
+    // The supplier to propose for a new coil of a material. No screen of its own: opened by
+    // hand, it goes to the form. Its loader never throws
+    {
+        path: "aceros/rollos/nuevo/proveedor",
+        loader: lastSupplierLoader,
+        element: <Navigate to="/aceros/rollos/nuevo" replace />
+    },
     // Captures, corrects or takes out an hour of an order, from the dialog of its detail. Opened by
     // hand, it goes to the order
     { path: "ordenes/:id/horas", action: orderHourAction, element: <ToOrder /> },
@@ -178,6 +195,14 @@ export const router = createBrowserRouter([
                         handle: { screen: "Catálogos" } satisfies ScreenHandle
                     },
                     {
+                        path: "catalogos/proveedores",
+                        element: <Suppliers />,
+                        loader: suppliersLoader,
+                        action: newSupplierAction,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Catálogos" } satisfies ScreenHandle
+                    },
+                    {
                         path: "catalogos/numeros-de-parte",
                         element: <PartNumbers />,
                         loader: partNumbersLoader,
@@ -226,6 +251,17 @@ export const router = createBrowserRouter([
                 handle: {
                     screen: "Editar material",
                     list: { to: "/catalogos/materiales", label: "Materiales" }
+                } satisfies ScreenHandle
+            },
+            {
+                path: "catalogos/proveedores/:id/editar",
+                element: <EditSupplier />,
+                loader: editSupplierLoader,
+                action: editSupplierAction,
+                errorElement: <RouteError />,
+                handle: {
+                    screen: "Editar proveedor",
+                    list: { to: "/catalogos/proveedores", label: "Proveedores" }
                 } satisfies ScreenHandle
             },
             {

@@ -8,6 +8,7 @@ export type CatalogTab = {
 // The shifts are not a catalog: an order will take shift 1 or 2, fixed in the code
 export const catalogTabs: CatalogTab[] = [
     { label: "Materiales", to: "/catalogos/materiales" },
+    { label: "Proveedores", to: "/catalogos/proveedores" },
     { label: "Números de parte", to: "/catalogos/numeros-de-parte" },
     { label: "Troqueles", to: "/catalogos/troqueles" },
     { label: "Prensas", to: "/catalogos/prensas", hasDialogs: true }

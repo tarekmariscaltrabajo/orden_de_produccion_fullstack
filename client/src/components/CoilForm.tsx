@@ -1,8 +1,9 @@
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { CheckIcon, LockClosedIcon, PlusIcon } from "@heroicons/react/24/outline"
-import { Form, Link, useNavigation } from "react-router"
+import { Form, Link, useFetcher, useNavigation } from "react-router"
 import { safeParse } from "valibot"
 import type { CoilFormErrors } from "../actions/coilActions"
+import type { lastSupplierLoader } from "../loaders/coilLoaders"
 import type { Material } from "../types"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import { EditCoilFormSchema, grossWeight, NewCoilFormSchema, type Coil } from "../types/coil"
@@ -10,6 +11,8 @@ import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 import NewMaterialDialog from "./NewMaterialDialog"
+import NewSupplierDialog from "./NewSupplierDialog"
+import type { Supplier } from "../types/supplier"
 
 type UsedBy = { id: number; number: number; subfolio: string }
 
@@ -19,6 +22,7 @@ type CoilFormProps = {
     // The open and closed orders that used the coil: they lock what they copied from it
     usedBy?: UsedBy[]
     materials: Material[]
+    suppliers: Supplier[]
     errors?: CoilFormErrors
     submitLabel: string
     cancelTo: string
@@ -129,6 +133,7 @@ export default function CoilForm({
     coil,
     usedBy = [],
     materials,
+    suppliers: initialSuppliers,
     errors: actionErrors,
     submitLabel,
     cancelTo
@@ -153,6 +158,48 @@ export default function CoilForm({
     const [isMaterialDialogOpen, setIsMaterialDialogOpen] = useState(false)
     // The die the chosen material is for: only said, the coil does not change
     const materialDie = materials.find((material) => String(material.id) === materialId)?.die
+
+    // A supplier registered from the dialog joins the list right away
+    const [suppliers, setSuppliers] = useState(initialSuppliers)
+    const [supplierId, setSupplierId] = useState(coil?.supplierId ? String(coil.supplierId) : "")
+    const [isSupplierDialogOpen, setIsSupplierDialogOpen] = useState(false)
+
+    // A new coil proposes the supplier of the last coil of its material, until the user picks
+    // one: then it is theirs, and another material does not change it
+    const [supplierPicked, setSupplierPicked] = useState(false)
+    const [proposedFor, setProposedFor] = useState<string | null>(null)
+    const lastSupplier = useFetcher<typeof lastSupplierLoader>()
+    const loadLastSupplier = lastSupplier.load
+    useEffect(() => {
+        if (!isNew || supplierPicked || !materialId) return
+        loadLastSupplier(`/aceros/rollos/nuevo/proveedor?material=${materialId}`)
+    }, [isNew, supplierPicked, materialId, loadLastSupplier])
+    const proposal = lastSupplier.data
+    if (
+        isNew &&
+        !supplierPicked &&
+        proposal &&
+        proposal.materialId === materialId &&
+        proposedFor !== materialId
+    ) {
+        // Adjusting the state while rendering, as React suggests, instead of in an effect
+        setProposedFor(materialId)
+        const known = proposal.supplier && suppliers.some((s) => s.id === proposal.supplier!.id)
+        setSupplierId(known ? String(proposal.supplier!.id) : "")
+    }
+    const isProposed = isNew && !supplierPicked && supplierId !== "" && proposedFor === materialId
+    const onSupplierCreated = useCallback(
+        (supplier: Supplier) => {
+            setSuppliers((current) =>
+                [...current, supplier].sort((a, b) => a.name.localeCompare(b.name, "es"))
+            )
+            setSupplierId(String(supplier.id))
+            setSupplierPicked(true)
+            clearError("supplierId")
+            setIsSupplierDialogOpen(false)
+        },
+        [clearError]
+    )
 
     const onMaterialCreated = useCallback(
         (material: Material) => {
@@ -296,6 +343,50 @@ export default function CoilForm({
                                 </div>
                             </div>
                         )}
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                            <Field name="supplierId" label="Proveedor" errors={errors}>
+                                {(props) => (
+                                    <select
+                                        {...props}
+                                        value={supplierId}
+                                        onChange={(event) => {
+                                            setSupplierId(event.target.value)
+                                            setSupplierPicked(true)
+                                        }}
+                                        className={fieldClass}
+                                    >
+                                        <option value="">Sin proveedor</option>
+                                        {suppliers.map((supplier) => (
+                                            <option key={supplier.id} value={supplier.id}>
+                                                {supplier.name}
+                                                {supplier.isActive ? "" : " (inactivo)"}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
+                            </Field>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs text-ink-soft">
+                                    {isLocked
+                                        ? "Se puede corregir: no cambia ningún cálculo"
+                                        : isProposed
+                                          ? "El del último rollo de este material. Cámbialo si no es"
+                                          : "El de la factura. Opcional por ahora"}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsSupplierDialogOpen(true)}
+                                    className="btn-secondary flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                >
+                                    <PlusIcon
+                                        className="size-3.5"
+                                        strokeWidth={2.5}
+                                        aria-hidden="true"
+                                    />
+                                    Nuevo proveedor
+                                </button>
+                            </div>
+                        </div>
                         <Field name="invoice" label="Factura" required errors={errors}>
                             {(props) => (
                                 <input
@@ -546,12 +637,17 @@ export default function CoilForm({
                                 strokeWidth={2.5}
                                 aria-label="Se puede corregir:"
                             />
-                            Factura, número de rollo y observaciones
+                            Proveedor, factura, número de rollo y observaciones
                         </li>
                     </ul>
                 </section>
             </aside>
 
+            <NewSupplierDialog
+                open={isSupplierDialogOpen}
+                onClose={() => setIsSupplierDialogOpen(false)}
+                onCreated={onSupplierCreated}
+            />
             <NewMaterialDialog
                 open={isMaterialDialogOpen}
                 onClose={() => setIsMaterialDialogOpen(false)}

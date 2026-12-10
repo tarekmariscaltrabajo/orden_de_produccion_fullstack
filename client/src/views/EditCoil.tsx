@@ -4,7 +4,7 @@ import CoilForm from "../components/CoilForm"
 import type { editCoilLoader } from "../loaders/coilLoaders"
 
 export default function EditCoil() {
-    const { coil, materials } = useLoaderData<typeof editCoilLoader>()
+    const { coil, materials, suppliers } = useLoaderData<typeof editCoilLoader>()
     const actionData = useActionData<typeof editCoilAction>()
     const detailUrl = `/aceros/rollos/${coil.id}`
     // A deactivated order used no steel: only open and closed ones lock the coil
@@ -34,6 +34,7 @@ export default function EditCoil() {
                 coil={coil}
                 usedBy={usedBy}
                 materials={materials}
+                suppliers={suppliers}
                 errors={actionData?.errors}
                 submitLabel="Guardar cambios"
                 cancelTo={detailUrl}
