@@ -52,7 +52,8 @@ describe("API docs", () => {
             "/api/traceability/invoices",
             "/api/traceability/orders/{id}",
             "/api/traceability/part-numbers/{id}",
-            "/api/traceability/search"
+            "/api/traceability/search",
+            "/api/traceability/suggest"
         ])
     })
 

@@ -4,7 +4,8 @@ import {
     getInvoiceTrace,
     getOrderTrace,
     getPartNumberTrace,
-    searchTraceability
+    searchTraceability,
+    suggestTraceability
 } from "../handlers/traceability"
 import { handleInputErrors, validatePartNumberExists } from "../middleware"
 import { idValidator } from "../validators"
@@ -18,6 +19,8 @@ import {
 const router = Router()
 
 router.get("/search", searchTraceabilityValidator, handleInputErrors, searchTraceability)
+
+router.get("/suggest", searchTraceabilityValidator, handleInputErrors, suggestTraceability)
 
 router.get("/orders/:id", idValidator, handleInputErrors, getOrderTrace)
 

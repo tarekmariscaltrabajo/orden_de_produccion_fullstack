@@ -192,6 +192,95 @@ describe("GET /api/traceability/search", () => {
     })
 })
 
+describe("GET /api/traceability/suggest", () => {
+    const suggest = (q: string) => request(server).get("/api/traceability/suggest").query({ q })
+    const labels = (data: TraceMatchLike[]) =>
+        data.map((match) => [
+            match.kind,
+            match.coil?.folio ??
+                (match.kind === "subfolio"
+                    ? match.order?.subfolio
+                    : match.kind === "lot"
+                      ? match.order?.number
+                      : match.order?.number) ??
+                match.invoice ??
+                match.partNumber?.code
+        ])
+
+    it("suggests the folios and order numbers that start like the text", async () => {
+        const res = await suggest("905")
+
+        expect(res.status).toBe(200)
+        expect(labels(res.body.data)).toEqual([
+            ["coil", 9056],
+            ["coil", 9055],
+            ["coil", 9054],
+            ["order", 9054]
+        ])
+    })
+
+    it("suggests the subfolios of a folio", async () => {
+        const res = await suggest("9054.")
+        expect(labels(res.body.data)).toEqual([
+            ["subfolio", "9054.0"],
+            ["subfolio", "9054.1"],
+            ["subfolio", "9054.2"]
+        ])
+    })
+
+    it("suggests the lots that start like the text, the newest orders first", async () => {
+        const res = await suggest("336")
+        expect(labels(res.body.data)).toEqual([
+            ["lot", 9980],
+            ["lot", 9054],
+            ["lot", 9973]
+        ])
+    })
+
+    it("suggests the invoices with part of the text, once for each supplier", async () => {
+        const res = await suggest("12345")
+        expect(res.body.data).toHaveLength(2)
+        expect(res.body.data).toEqual(
+            expect.arrayContaining([
+                {
+                    kind: "invoice",
+                    invoice: "F-12345",
+                    supplier: { id: 1, name: "Ternium", isActive: true },
+                    coilCount: 2
+                },
+                { kind: "invoice", invoice: "f-12345", supplier: null, coilCount: 1 }
+            ])
+        )
+    })
+
+    it("suggests the part numbers by part of their code or name", async () => {
+        const byCode = await suggest("3004i")
+        const byName = await suggest("izq")
+        expect(labels(byCode.body.data)).toEqual([["partNumber", "ESB3004I-AA"]])
+        expect(labels(byName.body.data)).toEqual([["partNumber", "ESB3004I-AA"]])
+    })
+
+    it("takes % and _ as themselves, and suggests nothing when nothing starts like it", async () => {
+        for (const q of ["%", "_", "zzz"]) {
+            const res = await suggest(q)
+            expect(res.body.data).toEqual([])
+        }
+    })
+
+    it("returns 400 without something to look for", async () => {
+        const res = await suggest(" ")
+        expect(res.status).toBe(400)
+    })
+})
+
+type TraceMatchLike = {
+    kind: string
+    coil?: { folio: number }
+    order?: { number: number; subfolio: string }
+    invoice?: string
+    partNumber?: { code: string }
+}
+
 const parts = (left: object, right: object) => [
     expect.objectContaining({
         position: "left",
