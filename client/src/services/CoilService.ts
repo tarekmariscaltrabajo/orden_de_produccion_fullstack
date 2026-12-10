@@ -15,6 +15,7 @@ export type CoilFilters = {
     limit?: number
     status?: CoilStatus
     materialId?: number
+    supplierId?: number
     search?: string
     registeredFrom?: string
     registeredTo?: string
@@ -28,6 +29,7 @@ export async function getCoils(filters: CoilFilters) {
             limit: filters.limit,
             status: filters.status,
             materialId: filters.materialId,
+            supplierId: filters.supplierId,
             search: filters.search || undefined,
             registeredFrom: filters.registeredFrom || undefined,
             registeredTo: filters.registeredTo || undefined,

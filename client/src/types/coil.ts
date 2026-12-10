@@ -19,6 +19,7 @@ import {
     type InferOutput
 } from "valibot"
 import { PaginationSchema } from "."
+import { CoilSupplierSchema } from "./supplier"
 
 export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
 export type CoilStatus = (typeof COIL_STATUSES)[number]
@@ -35,6 +36,8 @@ export const CoilSchema = object({
     id: number(),
     folio: number(),
     materialId: number(),
+    // Who sold it. Null for a coil without one; some answers leave it out
+    supplierId: optional(nullable(number()), null),
     invoice: string(),
     coilNumber: string(),
     weightKg: number(),
@@ -53,7 +56,8 @@ export const CoilSchema = object({
         code: string(),
         description: nullable(string()),
         isActive: boolean()
-    })
+    }),
+    supplier: optional(nullable(CoilSupplierSchema), null)
 })
 
 export type Coil = InferOutput<typeof CoilSchema>
@@ -147,6 +151,11 @@ const coilFields = {
         maxValue(2147483647, "El folio es demasiado grande.")
     ),
     materialId: pipe(string(), nonEmpty("Elige el material."), transform(Number)),
+    // Optional while the coils of before get theirs: empty is none
+    supplierId: pipe(
+        optional(string(), ""),
+        transform((value) => (value === "" ? null : Number(value)))
+    ),
     invoice: text("la factura"),
     coilNumber: text("el número de rollo"),
     weightKg: measure("el peso", "kg", 1, 50000, 2),

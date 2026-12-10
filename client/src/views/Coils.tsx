@@ -32,7 +32,7 @@ function Available({ coil }: { coil: CoilListItem }) {
 }
 
 export default function Coils() {
-    const { coils, materials, filters } = useLoaderData<typeof coilsLoader>()
+    const { coils, materials, suppliers, filters } = useLoaderData<typeof coilsLoader>()
     // A click anywhere on a row opens the coil
     const rowLink = useRowLink()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
@@ -43,6 +43,7 @@ export default function Coils() {
         filters.search ||
         filters.status ||
         filters.materialId ||
+        filters.supplierId ||
         filters.registeredFrom ||
         filters.registeredTo
     )
@@ -149,6 +150,26 @@ export default function Coils() {
                                 <option key={material.id} value={material.id}>
                                     {material.code}
                                     {material.isActive ? "" : " (inactivo)"}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex min-w-0 flex-[1_1_200px] flex-col gap-1.5">
+                        <label htmlFor="proveedor" className="text-sm font-semibold">
+                            Proveedor
+                        </label>
+                        <select
+                            id="proveedor"
+                            name="proveedor"
+                            defaultValue={filters.supplierId ?? ""}
+                            onChange={(event) => submitFilters(event.currentTarget.form!)}
+                            className={fieldClass}
+                        >
+                            <option value="">Todos</option>
+                            {suppliers.map((supplier) => (
+                                <option key={supplier.id} value={supplier.id}>
+                                    {supplier.name}
+                                    {supplier.isActive ? "" : " (inactivo)"}
                                 </option>
                             ))}
                         </select>
@@ -311,7 +332,14 @@ export default function Coils() {
                                             >
                                                 {coil.material.code}
                                             </td>
-                                            <td title={coil.invoice} className="truncate px-2 py-3">
+                                            <td
+                                                title={
+                                                    coil.supplier
+                                                        ? `${coil.invoice} · ${coil.supplier.name}`
+                                                        : coil.invoice
+                                                }
+                                                className="truncate px-2 py-3"
+                                            >
                                                 {coil.invoice}
                                             </td>
                                             <td

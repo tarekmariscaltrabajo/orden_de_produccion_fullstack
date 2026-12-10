@@ -161,7 +161,7 @@ export default function CoilDetail() {
                     aside={
                         coil.orderCount === 0
                             ? "Sin órdenes: se puede corregir todo menos el avance"
-                            : "Con órdenes: solo factura, número de rollo y observaciones"
+                            : "Con órdenes: solo proveedor, factura, número de rollo y observaciones"
                     }
                 />
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-4">
@@ -169,6 +169,21 @@ export default function CoilDetail() {
                         <span className="font-mono" title={coil.material.code}>
                             {coil.material.code}
                         </span>
+                    </Datum>
+                    <Datum label="Proveedor">
+                        {coil.supplier ? (
+                            <span title={coil.supplier.name}>{coil.supplier.name}</span>
+                        ) : (
+                            <span className="font-normal text-warning-text">
+                                Sin proveedor ·{" "}
+                                <Link
+                                    to={`/aceros/rollos/${coil.id}/editar`}
+                                    className="font-semibold text-accent underline-offset-2 hover:underline"
+                                >
+                                    Agregar
+                                </Link>
+                            </span>
+                        )}
                     </Datum>
                     <Datum label="Factura">
                         <span title={coil.invoice}>{coil.invoice}</span>

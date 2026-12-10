@@ -162,6 +162,19 @@ export const materialSortColumns: SortColumn[] = [
     catalogStatus
 ]
 
+export const supplierSortColumns: SortColumn[] = [
+    { param: "nombre", api: "name", label: "Nombre", kind: "text" },
+    { param: "notas", api: "notes", label: "Notas", kind: "text" },
+    {
+        param: "rollos",
+        api: "coils",
+        label: "Rollos",
+        kind: "number",
+        note: "Rollos en uso: todos menos los dados de baja"
+    },
+    catalogStatus
+]
+
 export const partNumberSortColumns: SortColumn[] = [
     { param: "codigo", api: "code", label: "Código", kind: "text" },
     { param: "nombre", api: "name", label: "Nombre", kind: "text" },
