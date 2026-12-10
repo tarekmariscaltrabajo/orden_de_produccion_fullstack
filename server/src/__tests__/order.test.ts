@@ -520,14 +520,16 @@ describe("GET /api/orders/coils", () => {
                 folio: 9055,
                 status: "available",
                 startWeightKg: 1000,
-                material: { id: 1, code: "AC-CMAL3004LR" }
+                material: { id: 1, code: "AC-CMAL3004LR" },
+                otherMaterial: false
             },
             {
                 id: 1,
                 folio: 9054,
                 status: "available",
                 startWeightKg: 1000,
-                material: { id: 1, code: "AC-CMAL3004LR" }
+                material: { id: 1, code: "AC-CMAL3004LR" },
+                otherMaterial: false
             }
         ])
     })
@@ -1327,7 +1329,7 @@ describe("GET /api/coils/:id with its consumptions", () => {
     const events = (log: { event: string; order?: { subfolio: string } }[]) =>
         log.map((entry) => `${entry.event}${entry.order ? ` ${entry.order.subfolio}` : ""}`)
 
-    it("has no consumptions before its first order, and a first order without die", async () => {
+    it("has no consumptions before its first order, and no die when its material has none", async () => {
         const coil = await detail()
 
         expect(coil).toMatchObject({ availableKg: 1000, orderCount: 0, openOrder: null })
@@ -1337,6 +1339,7 @@ describe("GET /api/coils/:id with its consumptions", () => {
             startWeightKg: 1000,
             strokes: 589,
             die: null,
+            dieFrom: null,
             parts: []
         })
         expect(coil.log).toEqual([{ at: expect.any(String), event: "registered", weightKg: 1000 }])
@@ -1405,6 +1408,7 @@ describe("GET /api/coils/:id with its consumptions", () => {
             startWeightKg: 150.25,
             strokes: 88,
             die: { id: 1, name: "TRP-CO-ALB-3004-LR", kind: "LR", piecesPerStroke: 1 },
+            dieFrom: "orders",
             parts: [
                 {
                     position: "left",
@@ -1617,5 +1621,182 @@ describe("PATCH /api/coils/:id/reactivate after its orders", () => {
         const res = await request(server).patch("/api/coils/1/reactivate")
 
         expect(res.body.data.status).toBe("available")
+    })
+})
+
+describe("coil of another material than the die's", () => {
+    const authorized = {
+        coilFolio: 9056,
+        otherMaterialAuthorizedBy: "  Jefe de producción  ",
+        otherMaterialReason: "  No hay rollos del 3004  "
+    }
+    const lookup = (folio: number, dieId?: number) =>
+        request(server).get(`/api/orders/coil/${folio}${dieId ? `?dieId=${dieId}` : ""}`)
+
+    beforeEach(async () => {
+        const other = await Material.create({ code: "AC-CMAL0203LR" })
+        await SteelCoil.create({
+            folio: 9056,
+            materialId: other.id,
+            invoice: "F-12345",
+            coilNumber: "R-7789",
+            weightKg: 1000,
+            widthMm: 475,
+            thicknessMm: 1.75,
+            feedMm: 260,
+            grossWeightKg: grossWeight(475, 1.75, 260)
+        })
+        await Die.update({ materialId: 1 }, { where: { id: 1 } })
+        await Die.update({ materialId: other.id }, { where: { id: 2 } })
+    })
+
+    it("says so when a coil is checked with a die of another material", async () => {
+        const other = await lookup(9056, 1)
+        const same = await lookup(9054, 1)
+        const noDie = await lookup(9056)
+
+        expect(other.body.data).toMatchObject({
+            usable: true,
+            otherMaterial: {
+                dieMaterial: { id: 1, code: "AC-CMAL3004LR" },
+                coilMaterial: { id: 2, code: "AC-CMAL0203LR" },
+                coilMaterialDie: { id: 2, name: "TRP-TI-P42-104-C2" }
+            }
+        })
+        expect(same.body.data.otherMaterial).toBeNull()
+        expect(noDie.body.data.otherMaterial).toBeNull()
+    })
+
+    it("asks nothing when the die has no material yet", async () => {
+        await Die.update({ materialId: null }, { where: { id: 1 } })
+        const res = await lookup(9056, 1)
+
+        expect(res.body.data.otherMaterial).toBeNull()
+    })
+
+    it("shows it in the preview", async () => {
+        const res = await preview({ coilFolio: 9056 })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.otherMaterial).toMatchObject({
+            dieMaterial: { code: "AC-CMAL3004LR" },
+            coilMaterial: { code: "AC-CMAL0203LR" }
+        })
+    })
+
+    it("returns 400 without who authorized it and why, and creates nothing", async () => {
+        const res = await createOrder({ coilFolio: 9056, otherMaterialReason: "  " })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            {
+                msg: "Who authorized is required for a coil of another material",
+                path: "otherMaterialAuthorizedBy"
+            },
+            {
+                msg: "Reason is required for a coil of another material",
+                path: "otherMaterialReason"
+            }
+        ])
+        expect(await ProductionOrder.count()).toBe(0)
+        expect(await coilStatus(9056)).toBe("available")
+    })
+
+    it("creates the order with who authorized it and why, trimmed", async () => {
+        const res = await createOrder(authorized)
+        const detail = await request(server).get("/api/orders/1")
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            otherMaterialAuthorizedBy: "Jefe de producción",
+            otherMaterialReason: "No hay rollos del 3004"
+        })
+        expect(detail.body.data).toMatchObject({
+            otherMaterialAuthorizedBy: "Jefe de producción",
+            die: { material: { id: 1, code: "AC-CMAL3004LR" } },
+            coil: { material: { code: "AC-CMAL0203LR" } }
+        })
+    })
+
+    it("leaves the authorization out when the coil is of the die's material", async () => {
+        const res = await createOrder({ ...authorized, coilFolio: 9054 })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            otherMaterialAuthorizedBy: null,
+            otherMaterialReason: null
+        })
+    })
+
+    it("returns 400 for an authorization too long", async () => {
+        const res = await createOrder({ ...authorized, otherMaterialAuthorizedBy: "x".repeat(81) })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            {
+                msg: "Who authorized must be up to 80 characters",
+                path: "otherMaterialAuthorizedBy"
+            }
+        ])
+    })
+
+    it("does not ask again for a coil that already ran on this die", async () => {
+        await createOrder(authorized)
+        await ProductionOrder.update(
+            { status: "closed", steelFinished: false, leftoverKg: 500 },
+            { where: { id: 1 } }
+        )
+        await SteelCoil.update({ status: "partial" }, { where: { folio: 9056 } })
+
+        const check = await lookup(9056, 1)
+        const res = await createOrder({ number: 9974, coilFolio: 9056 })
+
+        expect(check.body.data.otherMaterial).toBeNull()
+        expect(res.status).toBe(201)
+        expect(res.body.data.otherMaterialAuthorizedBy).toBeNull()
+    })
+
+    it("suggests the coils of the die's material first, and marks the others", async () => {
+        const res = await request(server).get("/api/orders/coils?dieId=1")
+
+        expect(
+            res.body.data.map((coil: { folio: number; otherMaterial: boolean }) => [
+                coil.folio,
+                coil.otherMaterial
+            ])
+        ).toEqual([
+            [9055, false],
+            [9054, false],
+            [9056, true]
+        ])
+    })
+
+    it("puts the authorization in the coil's log", async () => {
+        await createOrder(authorized)
+        const coil = await request(server).get("/api/coils/3")
+
+        expect(coil.body.data.log[0]).toMatchObject({
+            event: "orderCreated",
+            otherMaterial: {
+                dieName: "TRP-CO-ALB-3004-LR",
+                authorizedBy: "Jefe de producción",
+                reason: "No hay rollos del 3004"
+            }
+        })
+    })
+
+    it("gives a coil that has not run the die of its material", async () => {
+        const coil = await request(server).get("/api/coils/1")
+
+        // 589 strokes × 1 × 98% = 577 pieces per side
+        expect(coil.body.data.nextOrder).toMatchObject({
+            subfolio: "9054.0",
+            die: { id: 1, name: "TRP-CO-ALB-3004-LR" },
+            dieFrom: "material",
+            parts: [
+                { position: "left", goalPieces: 577, partNumber: { code: "ESB3004I-AA" } },
+                { position: "right", goalPieces: 577, partNumber: { code: "ESB3004D-AA" } }
+            ]
+        })
     })
 })

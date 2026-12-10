@@ -172,8 +172,8 @@ components:
             nullable: true
             description: >-
                 What its next order would start with and give. Null while an order has it on a
-                press, and for a consumed or inactive coil. Before its first order there is no
-                die yet, so no parts
+                press, and for a consumed or inactive coil. Before its first order the die is
+                the one of the coil's material; with none, there are no parts
             properties:
                 subfolio:
                     type: string
@@ -200,6 +200,14 @@ components:
                         piecesPerStroke:
                             type: integer
                             example: 1
+                dieFrom:
+                    type: string
+                    nullable: true
+                    enum:
+                        - orders
+                        - material
+                    description: Where the die comes from, the coil's orders or its material. Null without die
+                    example: orders
                 parts:
                     type: array
                     items:
@@ -221,7 +229,7 @@ components:
             type: object
             description: >-
                 One event, by its kind: registered (weightKg), orderCreated (order, startWeightKg,
-                coilStatus), orderClosed (order, steelFinished, leftoverKg, coilStatus),
+                otherMaterial, coilStatus), orderClosed (order, steelFinished, leftoverKg, coilStatus),
                 orderDeactivated (order, reason, coilStatus) or coilDeactivated (reason). coilStatus
                 is the status the event left the coil in
             properties:
@@ -262,6 +270,20 @@ components:
                 reason:
                     type: string
                     nullable: true
+                otherMaterial:
+                    type: object
+                    nullable: true
+                    description: For an order with a coil of another material than its die's, who authorized it and why
+                    properties:
+                        dieName:
+                            type: string
+                            example: TRP-CO-ALB-3004-LR
+                        authorizedBy:
+                            type: string
+                            example: Jefe de producción
+                        reason:
+                            type: string
+                            example: No hay rollos del 3004
                 coilStatus:
                     $ref: "#/components/schemas/CoilStatus"
         CoilDetail:
@@ -1189,6 +1211,54 @@ components:
                 piecesPerStroke:
                     type: integer
                     example: 1
+                material:
+                    type: object
+                    nullable: true
+                    description: Only in an order. The die's material, null while it has none
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
+        OtherMaterial:
+            type: object
+            nullable: true
+            description: >-
+                When the coil is not of the die's material: the order needs who authorized it and why.
+                Null when it is, when the die has no material yet, or when the coil already ran on
+                this die
+            properties:
+                dieMaterial:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
+                coilMaterial:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 2
+                        code:
+                            type: string
+                            example: AC-CMAL0203LR
+                coilMaterialDie:
+                    type: object
+                    nullable: true
+                    description: The die the coil's material is for, if one has it
+                    properties:
+                        id:
+                            type: integer
+                            example: 2
+                        name:
+                            type: string
+                            example: TRP-LW-NCA-225_226-LR
         OrderPress:
             type: object
             properties:
@@ -1239,6 +1309,8 @@ components:
                     type: integer
                     description: Start weight ÷ gross weight, rounded down
                     example: 3475
+                otherMaterial:
+                    $ref: "#/components/schemas/OtherMaterial"
                 coil:
                     $ref: "#/components/schemas/OrderCoil"
                 die:
@@ -1370,6 +1442,16 @@ components:
                     format: date-time
                     nullable: true
                     example: "2026-12-02T22:05:00.000Z"
+                otherMaterialAuthorizedBy:
+                    type: string
+                    nullable: true
+                    description: Who authorized a coil of another material than the die's. Null otherwise
+                    example: null
+                otherMaterialReason:
+                    type: string
+                    nullable: true
+                    description: Why a coil of another material was used. Null otherwise
+                    example: null
                 createdAt:
                     type: string
                     format: date-time
@@ -1506,6 +1588,18 @@ components:
                           minimum: 1
                           description: The number on the paper. Unique
                           example: 9973
+                      otherMaterialAuthorizedBy:
+                          type: string
+                          nullable: true
+                          maxLength: 80
+                          description: Who authorized a coil of another material than the die's. Required then, trimmed; left out otherwise
+                          example: Jefe de producción
+                      otherMaterialReason:
+                          type: string
+                          nullable: true
+                          maxLength: 255
+                          description: Why. Required with a coil of another material, trimmed; left out otherwise
+                          example: No hay rollos del 3004
                 - $ref: "#/components/schemas/OrderPlanInput"
         CoilOption:
             type: object
@@ -1535,6 +1629,12 @@ components:
                         code:
                             type: string
                             example: AC-CMAL3004LR
+                otherMaterial:
+                    type: boolean
+                    description: >-
+                        With a die, whether the coil is of another material than the die's and so
+                        needs an authorization. Those come after the coils of its material
+                    example: false
         OrderNumberCheck:
             type: object
             properties:
@@ -1596,6 +1696,8 @@ components:
                 strokes:
                     type: integer
                     example: 3475
+                otherMaterial:
+                    $ref: "#/components/schemas/OtherMaterial"
         Error:
             type: object
             properties:
