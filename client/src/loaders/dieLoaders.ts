@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getDieById, getDies } from "../services/DieService"
+import { getAllMaterials } from "../services/MaterialService"
 import { getPresses } from "../services/PressService"
 import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import { dieSortColumns, readSort } from "../utils/sort"
@@ -13,19 +14,21 @@ export async function diesLoader({ request }: LoaderFunctionArgs) {
     const search = (url.searchParams.get("buscar") ?? "").trim().slice(0, 80)
     const sort = readSort(url, dieSortColumns)
 
-    // The active presses, for the new die form
-    const [dies, presses] = await Promise.all([
+    // The active presses and materials, for the new die form
+    const [dies, presses, materials] = await Promise.all([
         getDies({ page, limit, includeInactive, search, sort }),
-        getPresses({ includeInactive: false })
+        getPresses({ includeInactive: false }),
+        getAllMaterials({ includeInactive: false })
     ])
     redirectPastLastPage(url, dies.meta)
-    return { dies, presses, includeInactive, search, sort }
+    return { dies, presses, materials, includeInactive, search, sort }
 }
 
 export async function editDieLoader({ params }: LoaderFunctionArgs) {
-    const [die, presses] = await Promise.all([
+    const [die, presses, materials] = await Promise.all([
         getDieById(idFrom(params.id)),
-        getPresses({ includeInactive: false })
+        getPresses({ includeInactive: false }),
+        getAllMaterials({ includeInactive: false })
     ])
-    return { die, presses }
+    return { die, presses, materials }
 }

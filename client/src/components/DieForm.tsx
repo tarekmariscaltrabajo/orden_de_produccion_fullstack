@@ -12,6 +12,7 @@ import {
     type DieKind,
     type DiePress
 } from "../types/die"
+import type { Material } from "../types"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 import { CODE_HELP } from "../types/code"
@@ -23,12 +24,15 @@ export type DieFormErrors = {
     speedGpm?: string[]
     notes?: string[]
     pressIds?: string[]
+    materialId?: string[]
 }
 
 type DieFormProps = {
     die?: Die
     // The active presses to choose from
     presses: DiePress[]
+    // The active materials to choose from, each with the die it is for
+    materials: Material[]
     errors?: DieFormErrors
     submitLabel: string
     cancelTo?: string
@@ -71,9 +75,29 @@ function pressOptions(presses: DiePress[], die?: Die) {
     return options.sort((a, b) => a.number - b.number)
 }
 
+// The materials the form offers: the active ones, plus the die's own if it was deactivated
+// since, so it can stay. One that is another die's shows, but cannot be picked
+function materialOptions(materials: Material[], die?: Die) {
+    const options = materials.map((material) => ({
+        id: material.id,
+        code: material.code,
+        otherDie: material.die && material.die.id !== die?.id ? material.die.name : null
+    }))
+    if (die?.material && !options.some((option) => option.id === die.material!.id)) {
+        options.push({ id: die.material.id, code: die.material.code, otherDie: null })
+    }
+    // The free ones first, then those of another die; each group by code
+    return options.sort(
+        (a, b) =>
+            Number(Boolean(a.otherDie)) - Number(Boolean(b.otherDie)) ||
+            a.code.localeCompare(b.code)
+    )
+}
+
 export default function DieForm({
     die,
     presses,
+    materials,
     errors: actionErrors,
     submitLabel,
     cancelTo
@@ -113,6 +137,7 @@ export default function DieForm({
     const stroke = kind ? strokeText(kind, kind === "LR" ? 1 : Number(pieces)) : undefined
     const options = pressOptions(presses, die)
     const runsOn = new Set(die?.presses.map((press) => press.id))
+    const materialChoices = materialOptions(materials, die)
 
     return (
         <Form
@@ -316,6 +341,42 @@ export default function DieForm({
                     helpId="presses-help"
                 />
             </fieldset>
+
+            <div className="flex flex-col gap-1.5">
+                <label htmlFor="materialId" className="text-sm font-semibold">
+                    Material
+                </label>
+                <select
+                    id="materialId"
+                    name="materialId"
+                    defaultValue={die?.materialId ?? ""}
+                    aria-invalid={Boolean(errors?.materialId)}
+                    aria-describedby="material-help material-error"
+                    onChange={() => clearError("materialId")}
+                    className={`h-11 font-mono ${fieldClass}`}
+                >
+                    <option value="" className="font-sans">
+                        Sin material
+                    </option>
+                    {materialChoices.map((material) => (
+                        <option
+                            key={material.id}
+                            value={material.id}
+                            disabled={Boolean(material.otherDie)}
+                        >
+                            {material.otherDie
+                                ? `${material.code} · es de ${material.otherDie}`
+                                : material.code}
+                        </option>
+                    ))}
+                </select>
+                <FieldError
+                    id="material-error"
+                    messages={errors?.materialId}
+                    help="Opcional por ahora. El de los rollos que corren en este troquel; los que ya son de otro troquel no se pueden elegir."
+                    helpId="material-help"
+                />
+            </div>
 
             <div className="flex flex-col gap-1.5">
                 <label htmlFor="speedGpm" className="text-sm font-semibold">

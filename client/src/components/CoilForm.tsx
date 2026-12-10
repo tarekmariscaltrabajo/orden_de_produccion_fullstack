@@ -151,6 +151,8 @@ export default function CoilForm({
     })
     const [materialId, setMaterialId] = useState(coil ? String(coil.materialId) : "")
     const [isMaterialDialogOpen, setIsMaterialDialogOpen] = useState(false)
+    // The die the chosen material is for: only said, the coil does not change
+    const materialDie = materials.find((material) => String(material.id) === materialId)?.die
 
     const onMaterialCreated = useCallback(
         (material: Material) => {
@@ -266,9 +268,19 @@ export default function CoilForm({
                                     )}
                                 </Field>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="text-xs text-ink-soft">
-                                        Del catálogo de materiales
-                                    </span>
+                                    {materialDie ? (
+                                        <span role="status" className="text-xs text-success">
+                                            Para el troquel{" "}
+                                            <span className="font-mono font-semibold">
+                                                {materialDie.name}
+                                            </span>
+                                            .
+                                        </span>
+                                    ) : (
+                                        <span className="text-xs text-ink-soft">
+                                            Del catálogo de materiales
+                                        </span>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => setIsMaterialDialogOpen(true)}

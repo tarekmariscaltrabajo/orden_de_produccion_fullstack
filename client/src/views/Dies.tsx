@@ -17,7 +17,8 @@ import type { diesLoader } from "../loaders/dieLoaders"
 import { dieType, dieTypeDescription } from "../types/die"
 
 export default function Dies() {
-    const { dies, presses, includeInactive, search, sort } = useLoaderData<typeof diesLoader>()
+    const { dies, presses, materials, includeInactive, search, sort } =
+        useLoaderData<typeof diesLoader>()
     const actionData = useActionData<typeof newDieAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -120,13 +121,13 @@ export default function Dies() {
                     ) : (
                         <div className="relative overflow-x-auto rounded-lg border border-line">
                             {/* Fixed shares of the width keep the columns still, whatever the rows show */}
-                            <table className="w-full min-w-150 table-fixed text-sm whitespace-nowrap">
+                            <table className="w-full min-w-180 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
                                         <SortableHeader
                                             column={columnOf(dieSortColumns, "nombre")}
                                             sort={sort}
-                                            className="w-[30%] border-b border-line px-3 py-2.5"
+                                            className="w-[24%] border-b border-line px-3 py-2.5"
                                         />
                                         <SortableHeader
                                             column={columnOf(dieSortColumns, "tipo")}
@@ -136,9 +137,14 @@ export default function Dies() {
                                         <th className="border-b border-line px-3 py-2.5 font-semibold">
                                             Números de parte
                                         </th>
-                                        <th className="w-[15%] border-b border-line px-3 py-2.5 font-semibold">
+                                        <th className="w-[13%] border-b border-line px-3 py-2.5 font-semibold">
                                             Prensas
                                         </th>
+                                        <SortableHeader
+                                            column={columnOf(dieSortColumns, "material")}
+                                            sort={sort}
+                                            className="w-[17%] border-b border-line px-3 py-2.5"
+                                        />
                                         <SortableHeader
                                             column={columnOf(dieSortColumns, "estado")}
                                             sort={sort}
@@ -249,6 +255,26 @@ export default function Dies() {
                                                         Sin prensas
                                                     </td>
                                                 )}
+                                                {die.material ? (
+                                                    <td
+                                                        title={
+                                                            die.material.isActive
+                                                                ? die.material.code
+                                                                : `${die.material.code}, inactivo`
+                                                        }
+                                                        className={`truncate px-3 py-2.5 font-mono text-[13px] ${
+                                                            die.material.isActive
+                                                                ? ""
+                                                                : "text-ink-soft line-through"
+                                                        }`}
+                                                    >
+                                                        {die.material.code}
+                                                    </td>
+                                                ) : (
+                                                    <td className="truncate px-3 py-2.5 text-[13px] text-warning-text">
+                                                        Sin material
+                                                    </td>
+                                                )}
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge isActive={die.isActive} />
                                                 </td>
@@ -279,7 +305,7 @@ export default function Dies() {
 
                 <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
                     Un troquel sin número de parte o sin prensas no se podrá elegir al crear una
-                    orden.
+                    orden. Uno sin material no pide autorización con un rollo de otro material.
                 </p>
             </div>
 
@@ -295,7 +321,13 @@ export default function Dies() {
                         <span className="truncate font-mono font-semibold">{created.name}</span>
                     </p>
                 )}
-                <DieForm key={formKey} presses={presses} errors={errors} submitLabel="Guardar" />
+                <DieForm
+                    key={formKey}
+                    presses={presses}
+                    materials={materials}
+                    errors={errors}
+                    submitLabel="Guardar"
+                />
                 <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
                     <InformationCircleIcon
                         className="size-4.5 shrink-0"

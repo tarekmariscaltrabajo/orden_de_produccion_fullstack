@@ -23,11 +23,20 @@ export const PaginationSchema = object({
 
 export type Pagination = InferOutput<typeof PaginationSchema>
 
+// The die a material is for: its coils run on it. Set from the die
+export const MaterialDieSchema = object({
+    id: number(),
+    name: string(),
+    isActive: boolean()
+})
+
 export const MaterialSchema = object({
     id: number(),
     code: string(),
     description: nullable(string()),
-    isActive: boolean()
+    isActive: boolean(),
+    // Null while no die has it. Some answers leave it out, like a coil's material
+    die: optional(nullable(MaterialDieSchema), null)
 })
 
 export type Material = InferOutput<typeof MaterialSchema>

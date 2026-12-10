@@ -120,13 +120,18 @@ export default function Materials() {
                     ) : (
                         <div className="relative overflow-x-auto rounded-lg border border-line">
                             {/* Fixed shares of the width keep the columns still, whatever the rows show */}
-                            <table className="w-full min-w-120 table-fixed text-sm whitespace-nowrap">
+                            <table className="w-full min-w-160 table-fixed text-sm whitespace-nowrap">
                                 <thead>
                                     <tr className="bg-page text-left text-xs text-ink-soft">
                                         <SortableHeader
                                             column={columnOf(materialSortColumns, "codigo")}
                                             sort={sort}
-                                            className="w-[34%] border-b border-line px-3 py-2.5"
+                                            className="w-[24%] border-b border-line px-3 py-2.5"
+                                        />
+                                        <SortableHeader
+                                            column={columnOf(materialSortColumns, "troquel")}
+                                            sort={sort}
+                                            className="w-[26%] border-b border-line px-3 py-2.5"
                                         />
                                         <SortableHeader
                                             column={columnOf(materialSortColumns, "descripcion")}
@@ -142,9 +147,9 @@ export default function Materials() {
                                         <SortableHeader
                                             column={columnOf(materialSortColumns, "estado")}
                                             sort={sort}
-                                            className="w-[20%] border-b border-line px-3 py-2.5"
+                                            className="w-[14%] border-b border-line px-3 py-2.5"
                                         />
-                                        <th className="w-[12%] border-b border-line px-3 py-2.5">
+                                        <th className="w-[9%] border-b border-line px-3 py-2.5">
                                             <span className="sr-only">Acciones</span>
                                         </th>
                                     </tr>
@@ -163,6 +168,28 @@ export default function Materials() {
                                             >
                                                 {material.code}
                                             </td>
+                                            {/* Only shown here: it is picked from the die */}
+                                            {material.die ? (
+                                                <td
+                                                    title={material.die.name}
+                                                    className="truncate px-3 py-2.5"
+                                                >
+                                                    <Link
+                                                        to={`/catalogos/troqueles/${material.die.id}/editar`}
+                                                        className={`font-mono text-[13px] text-accent underline-offset-2 hover:underline ${
+                                                            material.die.isActive
+                                                                ? ""
+                                                                : "line-through"
+                                                        }`}
+                                                    >
+                                                        {material.die.name}
+                                                    </Link>
+                                                </td>
+                                            ) : (
+                                                <td className="truncate px-3 py-2.5 text-[13px] text-warning-text">
+                                                    Sin troquel
+                                                </td>
+                                            )}
                                             <td
                                                 title={material.description ?? undefined}
                                                 className="truncate px-3 py-2.5 text-ink-soft"
@@ -225,6 +252,9 @@ export default function Materials() {
                 <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
                     Las medidas no van aquí: el peso, el ancho, el espesor y el avance se capturan
                     en cada rollo.
+                </p>
+                <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                    El troquel no se elige aquí: cada troquel elige su material en Troqueles.
                 </p>
             </aside>
         </div>

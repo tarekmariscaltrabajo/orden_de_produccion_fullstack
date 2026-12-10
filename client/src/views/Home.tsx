@@ -204,6 +204,35 @@ function eventText(event: HomeEvent): { what: string; detail: string; to?: strin
 }
 
 // The home page: what the presses are running, what is pending and the latest things
+// The dies that do not say their material yet, in one line: one is named, several are
+// counted. Until none is left, a coil of any material goes in their orders without asking
+function DiesWithoutMaterial({ dies }: { dies: { id: number; name: string }[] }) {
+    const [only] = dies
+    return (
+        <PendingItem tone="neutral">
+            {dies.length === 1 ? (
+                <>
+                    El troquel <span className="font-mono">{only.name}</span> no tiene material
+                    todavía.{" "}
+                    <Link
+                        to={`/catalogos/troqueles/${only.id}/editar`}
+                        className="font-semibold text-accent underline"
+                    >
+                        Asignar
+                    </Link>
+                </>
+            ) : (
+                <>
+                    {dies.length} troqueles no tienen material todavía.{" "}
+                    <Link to="/catalogos/troqueles" className="font-semibold text-accent underline">
+                        Asignar
+                    </Link>
+                </>
+            )}
+        </PendingItem>
+    )
+}
+
 export default function Home() {
     const home = useLoaderData<typeof homeLoader>()
     const revalidator = useRevalidator()
@@ -215,7 +244,9 @@ export default function Home() {
     const pendingCount =
         pending.staleOrders.length +
         pending.diesMissingPartNumbers.length +
-        pending.partNumbersWithoutDie.length
+        pending.partNumbersWithoutDie.length +
+        // The dies without material go in one line: before the first ones get it, it is all
+        (pending.diesWithoutMaterial.length > 0 ? 1 : 0)
 
     // Asks again every minute while the page is in view, so a late order lights up by itself
     useEffect(() => {
@@ -340,6 +371,9 @@ export default function Home() {
                                     </Link>
                                 </PendingItem>
                             ))}
+                            {pending.diesWithoutMaterial.length > 0 && (
+                                <DiesWithoutMaterial dies={pending.diesWithoutMaterial} />
+                            )}
                         </ul>
                     )}
                 </Card>

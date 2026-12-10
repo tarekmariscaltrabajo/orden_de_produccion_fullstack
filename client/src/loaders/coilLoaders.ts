@@ -63,7 +63,7 @@ export async function editCoilLoader({ params }: LoaderFunctionArgs) {
     ])
     // A coil keeps its material even after that material is deactivated
     if (!materials.some((material) => material.id === coil.materialId)) {
-        materials.unshift(coil.material)
+        materials.unshift({ ...coil.material, die: null })
     }
     return { coil, materials }
 }

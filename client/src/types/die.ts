@@ -48,6 +48,13 @@ export const DiePressSchema = object({
 
 export type DiePress = InferOutput<typeof DiePressSchema>
 
+// The material of the coils that run on the die
+export const DieMaterialSchema = object({
+    id: number(),
+    code: string(),
+    isActive: boolean()
+})
+
 export const DieSchema = object({
     id: number(),
     name: string(),
@@ -57,7 +64,9 @@ export const DieSchema = object({
     notes: nullable(string()),
     isActive: boolean(),
     partNumbers: array(DiePartNumberSchema),
-    presses: array(DiePressSchema)
+    presses: array(DiePressSchema),
+    materialId: nullable(number()),
+    material: nullable(DieMaterialSchema)
 })
 
 export type Die = InferOutput<typeof DieSchema>
@@ -145,18 +154,27 @@ export const DieFieldsSchema = object({
 export const DieFormSchema = pipe(
     object({
         ...DieFieldsSchema.entries,
-        pressIds: optional(array(pipe(string(), regex(/^\d+$/), transform(Number))), [])
+        pressIds: optional(array(pipe(string(), regex(/^\d+$/), transform(Number))), []),
+        // The material's id, or empty for none
+        materialId: pipe(
+            optional(string(), ""),
+            regex(/^\d*$/),
+            transform((value) => (value === "" ? null : Number(value)))
+        )
     }),
-    transform(({ name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds }) => ({
-        name,
-        kind,
-        // An LR always makes 1 piece of each side
-        piecesPerStroke: kind === "LR" ? 1 : piecesPerStroke,
-        speedGpm,
-        notes: notes || null,
-        isActive: isActive === "on",
-        pressIds
-    }))
+    transform(
+        ({ name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds, materialId }) => ({
+            name,
+            kind,
+            // An LR always makes 1 piece of each side
+            piecesPerStroke: kind === "LR" ? 1 : piecesPerStroke,
+            speedGpm,
+            notes: notes || null,
+            isActive: isActive === "on",
+            pressIds,
+            materialId
+        })
+    )
 )
 
 export type DieInput = InferOutput<typeof DieFormSchema>
