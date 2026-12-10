@@ -75,15 +75,17 @@ export default function CoilDetail() {
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
                     <div className="flex flex-wrap justify-end gap-2.5">
-                        <button
-                            type="button"
-                            disabled
-                            aria-describedby="no-traceability"
-                            className="flex h-11 cursor-not-allowed items-center gap-2 rounded-lg border border-line bg-page px-4 text-sm font-semibold text-ink-soft"
+                        <Link
+                            to={`/trazabilidad/rollos/${coil.id}`}
+                            className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
                         >
-                            <LinkIcon className="size-4.5" strokeWidth={2} aria-hidden="true" />
+                            <LinkIcon
+                                className="size-4.5 text-accent"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                            />
                             Ver trazabilidad
-                        </button>
+                        </Link>
                         <Link
                             to={`/aceros/rollos/${coil.id}/editar`}
                             className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
@@ -133,11 +135,6 @@ export default function CoilDetail() {
                             </button>
                         )}
                     </div>
-                    <p id="no-traceability" className="text-xs text-ink-soft">
-                        {coil.consumptions.length === 0
-                            ? "Sin trazabilidad todavía: el rollo no tiene órdenes"
-                            : "La trazabilidad llega en un paso siguiente"}
-                    </p>
                 </div>
             </div>
 

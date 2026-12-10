@@ -14,6 +14,20 @@ import Suppliers from "./views/Suppliers"
 import EditSupplier from "./views/EditSupplier"
 import { editSupplierLoader, suppliersLoader } from "./loaders/supplierLoaders"
 import { editSupplierAction, newSupplierAction } from "./actions/supplierActions"
+import TraceabilityLayout from "./layouts/TraceabilityLayout"
+import TraceSearch from "./views/TraceSearch"
+import OrderTrace from "./views/OrderTrace"
+import CoilTrace from "./views/CoilTrace"
+import PartNumberTrace from "./views/PartNumberTrace"
+import InvoiceTrace from "./views/InvoiceTrace"
+import {
+    coilTraceLoader,
+    invoiceTraceLoader,
+    orderTraceLoader,
+    partNumberTraceLoader,
+    traceSearchLoader,
+    traceSuggestLoader
+} from "./loaders/traceabilityLoaders"
 import Coils from "./views/Coils"
 import NewCoil from "./views/NewCoil"
 import CoilDetail from "./views/CoilDetail"
@@ -80,6 +94,13 @@ export const router = createBrowserRouter([
         path: "aceros/rollos/nuevo/proveedor",
         loader: lastSupplierLoader,
         element: <Navigate to="/aceros/rollos/nuevo" replace />
+    },
+    // The suggestions of the traceability search while it is typed. No screen of its own:
+    // opened by hand, it goes to the search. Its loader never throws
+    {
+        path: "trazabilidad/sugerencias",
+        loader: traceSuggestLoader,
+        element: <Navigate to="/trazabilidad" replace />
     },
     // Captures, corrects or takes out an hour of an order, from the dialog of its detail. Opened by
     // hand, it goes to the order
@@ -180,6 +201,60 @@ export const router = createBrowserRouter([
                     screen: "el número de parte",
                     list: { to: "/producto-terminado", label: "Producto terminado" }
                 } satisfies ScreenHandle
+            },
+            // The search stays on top while the chains below it change
+            {
+                path: "trazabilidad",
+                element: <TraceabilityLayout />,
+                children: [
+                    {
+                        index: true,
+                        element: <TraceSearch />,
+                        loader: traceSearchLoader,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Trazabilidad" } satisfies ScreenHandle
+                    },
+                    {
+                        path: "ordenes/:id",
+                        element: <OrderTrace />,
+                        loader: orderTraceLoader,
+                        errorElement: <RouteError />,
+                        handle: {
+                            screen: "la cadena de la orden",
+                            list: { to: "/trazabilidad", label: "Trazabilidad" }
+                        } satisfies ScreenHandle
+                    },
+                    {
+                        path: "rollos/:id",
+                        element: <CoilTrace />,
+                        loader: coilTraceLoader,
+                        errorElement: <RouteError />,
+                        handle: {
+                            screen: "la cadena del rollo",
+                            list: { to: "/trazabilidad", label: "Trazabilidad" }
+                        } satisfies ScreenHandle
+                    },
+                    {
+                        path: "numeros-de-parte/:id",
+                        element: <PartNumberTrace />,
+                        loader: partNumberTraceLoader,
+                        errorElement: <RouteError />,
+                        handle: {
+                            screen: "los lotes del número de parte",
+                            list: { to: "/trazabilidad", label: "Trazabilidad" }
+                        } satisfies ScreenHandle
+                    },
+                    {
+                        path: "facturas",
+                        element: <InvoiceTrace />,
+                        loader: invoiceTraceLoader,
+                        errorElement: <RouteError />,
+                        handle: {
+                            screen: "la factura",
+                            list: { to: "/trazabilidad", label: "Trazabilidad" }
+                        } satisfies ScreenHandle
+                    }
+                ]
             },
             { path: "catalogos", loader: () => redirect("/catalogos/materiales") },
             // The catalog lists share their title and tabs, which stay put between them
