@@ -15,15 +15,28 @@ const serverMessages: Record<string, string> = {
     "Pieces per stroke cannot change: the die has part numbers":
         "Las piezas por golpe ya no se pueden cambiar: el troquel tiene números de parte.",
     "Press does not exist": "Una de las prensas ya no existe. Recarga la pantalla.",
-    "Press is inactive": "Una de las prensas está inactiva. Quítala o actívala en Prensas."
+    "Press is inactive": "Una de las prensas está inactiva. Quítala o actívala en Prensas.",
+    "Material does not exist": "Ese material ya no existe. Recarga la pantalla.",
+    "Material is inactive": "Ese material está inactivo. Elige otro o actívalo en Materiales."
+}
+
+// A material another die took meanwhile: says which one, as the list would have shown it
+function materialTakenMessage(details?: { dieName?: string }) {
+    return details?.dieName
+        ? `Ese material ya es del troquel ${details.dieName}. Un material es de un solo troquel.`
+        : "Ese material ya es de otro troquel. Un material es de un solo troquel."
 }
 
 function serverErrors(error: unknown): { errors: DieFormErrors } {
     if (isAxiosError(error) && (error.response?.status === 400 || error.response?.status === 409)) {
         const errors: DieFormErrors = {}
-        for (const { msg, path } of error.response.data.errors ?? []) {
+        for (const { msg, path, details } of error.response.data.errors ?? []) {
             const field = (path ?? "name") as keyof DieFormErrors
-            errors[field] = [serverMessages[msg] ?? "Revisa este dato."]
+            errors[field] = [
+                msg === "Material belongs to another die"
+                    ? materialTakenMessage(details)
+                    : (serverMessages[msg] ?? "Revisa este dato.")
+            ]
         }
         return { errors }
     }

@@ -69,7 +69,9 @@ export const HomeResponseSchema = object({
             diesMissingPartNumbers: array(
                 object({ id: number(), name: string(), missing: array(picklist(PART_POSITIONS)) })
             ),
-            partNumbersWithoutDie: array(object({ id: number(), code: string(), name: string() }))
+            partNumbersWithoutDie: array(object({ id: number(), code: string(), name: string() })),
+            // Until each die has its material: then it becomes required
+            diesWithoutMaterial: array(object({ id: number(), name: string() }))
         }),
         recent: array(HomeEventSchema)
     })

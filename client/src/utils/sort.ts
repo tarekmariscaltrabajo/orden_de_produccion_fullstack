@@ -158,6 +158,7 @@ export const materialSortColumns: SortColumn[] = [
         kind: "number",
         note: "Rollos en uso: todos menos los dados de baja"
     },
+    { param: "troquel", api: "die", label: "Troquel", kind: "text" },
     catalogStatus
 ]
 
@@ -178,5 +179,6 @@ export const dieSortColumns: SortColumn[] = [
         kind: "status",
         words: ["LR primero, luego C1, C2, C4", "C4 primero, LR al final"]
     },
+    { param: "material", api: "material", label: "Material", kind: "text" },
     catalogStatus
 ]
