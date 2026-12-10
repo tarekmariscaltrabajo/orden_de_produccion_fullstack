@@ -1,0 +1,198 @@
+paths:
+    /api/traceability/search:
+        get:
+            summary: "Find what a text is: a folio, subfolio, lot, order number, invoice or part number"
+            description: Gives every match, since one number can be several things, such as a coil's folio and an order's number. Exact matches only; the invoice and the part number without minding capitals. An invoice matches once for each supplier with coils on it.
+            tags:
+                - Traceability
+            parameters:
+                - name: q
+                  in: query
+                  required: true
+                  description: Trimmed. 9172 may be a folio or an order number, 9172.2 a subfolio, 3440419172 a lot
+                  schema:
+                      type: string
+                      minLength: 1
+                      maxLength: 50
+                  example: "9172"
+            responses:
+                200:
+                    description: The matches, maybe none
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/TraceMatch"
+                400:
+                    description: Missing or too long
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/traceability/orders/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: The chain of an order
+            description: Its coil with supplier and invoice, the order with its lot, what each part number gave and entered the stock, and every order of its coil.
+            tags:
+                - Traceability
+            responses:
+                200:
+                    description: The chain
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/OrderTrace"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/traceability/coils/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: The chain of a coil
+            description: Its supplier and invoice, and each of its orders by subfolio with what it made, the deactivated ones too.
+            tags:
+                - Traceability
+            responses:
+                200:
+                    description: The chain
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: object
+                                        properties:
+                                            coil:
+                                                $ref: "#/components/schemas/TraceCoil"
+                                            orders:
+                                                type: array
+                                                items:
+                                                    $ref: "#/components/schemas/TraceCoilOrder"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Coil not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/traceability/part-numbers/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: The orders a part number came out of
+            description: The open ones first, which are still making it, then by when they closed, newest first. Deactivated orders made nothing and are left out.
+            tags:
+                - Traceability
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+            responses:
+                200:
+                    description: A page of its orders
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: object
+                                        properties:
+                                            partNumber:
+                                                $ref: "#/components/schemas/OrderPartNumber"
+                                            orders:
+                                                type: array
+                                                items:
+                                                    $ref: "#/components/schemas/TracePartNumberOrder"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid id, page or limit
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Part number not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/traceability/invoices:
+        get:
+            summary: The coils of an invoice
+            description: Every coil whose invoice is the text, without minding capitals, of any supplier, in folio order.
+            tags:
+                - Traceability
+            parameters:
+                - name: invoice
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      minLength: 1
+                      maxLength: 50
+                  example: "65062"
+            responses:
+                200:
+                    description: Its coils
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/TraceInvoiceCoil"
+                400:
+                    description: Missing or too long
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: No coil has that invoice
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
