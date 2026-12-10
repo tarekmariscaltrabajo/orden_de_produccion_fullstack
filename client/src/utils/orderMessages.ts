@@ -36,6 +36,11 @@ export const orderServerMessages: Record<string, string> = {
     "Press is inactive": "Esa prensa está inactiva. Elige otra.",
     "The die does not run on that press": "Este troquel no corre en esa prensa.",
     "Coil does not exist": "No hay ningún rollo con ese folio.",
+    // The coil turned out of another material only on saving: the die changed meanwhile
+    "Who authorized is required for a coil of another material":
+        "El rollo es de otro material que el del troquel: escribe quién lo autorizó.",
+    "Reason is required for a coil of another material":
+        "El rollo es de otro material que el del troquel: escribe el motivo.",
     "The coil gives more pieces than an order can record":
         "Este rollo da más piezas de las que cabe registrar. Revisa sus medidas en Aceros."
 }

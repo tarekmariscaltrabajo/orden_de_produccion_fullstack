@@ -99,7 +99,11 @@ export async function previewOrder(plan: OrderPlanInput) {
     return parse(OrderPlanResponseSchema, data).data
 }
 
-export async function createOrder(order: NewOrderInput) {
+// Who authorized a coil of another material and why go only when the coil needs them
+export async function createOrder(
+    order: Omit<NewOrderInput, "otherMaterialAuthorizedBy" | "otherMaterialReason"> &
+        Partial<Pick<NewOrderInput, "otherMaterialAuthorizedBy" | "otherMaterialReason">>
+) {
     const { data } = await api.post("/api/orders", order)
     return parse(OrderResponseSchema, data).data
 }

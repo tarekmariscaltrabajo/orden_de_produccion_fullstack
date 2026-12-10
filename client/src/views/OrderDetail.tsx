@@ -238,6 +238,26 @@ export default function OrderDetail() {
                             {formatNumber(order.strokes)}
                         </Datum>
                     </dl>
+                    {/* A coil of another material than the die's: who let it go, and why */}
+                    {order.otherMaterialAuthorizedBy && (
+                        <div className="mt-4 flex flex-col gap-1 rounded-lg border border-warning/40 bg-warning-bg/60 px-3 py-2.5 text-[13.5px] leading-snug">
+                            <p className="font-bold text-warning-text">Otro material, autorizado</p>
+                            {die.material && (
+                                <p>
+                                    El troquel usa{" "}
+                                    <span className="font-mono">{die.material.code}</span>.
+                                </p>
+                            )}
+                            <p>
+                                <span className="text-ink-soft">Autorizó:</span>{" "}
+                                {order.otherMaterialAuthorizedBy}
+                            </p>
+                            <p className="break-words">
+                                <span className="text-ink-soft">Motivo:</span>{" "}
+                                {order.otherMaterialReason}
+                            </p>
+                        </div>
+                    )}
                 </Card>
             </div>
 

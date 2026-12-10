@@ -1,7 +1,12 @@
-import { CheckCircleIcon, ExclamationCircleIcon } from "@heroicons/react/24/outline"
+import {
+    CheckCircleIcon,
+    ExclamationCircleIcon,
+    ExclamationTriangleIcon
+} from "@heroicons/react/24/outline"
 import { Link } from "react-router"
 import type { coilForOrderLoader } from "../loaders/orderLoaders"
 import { formatGrossWeight, formatNumber } from "../utils/format"
+import type { OtherMaterial } from "../types/order"
 import { coilProblemMessage } from "../utils/orderMessages"
 import CoilStatusBadge from "./CoilStatusBadge"
 
@@ -18,26 +23,38 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
     )
 }
 
+// Green: it can go. Amber: it can go, with an authorization. Red: it cannot
+type Tone = "ok" | "warning" | "error"
+
+const tones: Record<Tone, { icon: typeof CheckCircleIcon; frame: string; text: string }> = {
+    ok: {
+        icon: CheckCircleIcon,
+        frame: "border-success/30 bg-success-bg/50",
+        text: "text-success"
+    },
+    warning: {
+        icon: ExclamationTriangleIcon,
+        frame: "border-warning/40 bg-warning-bg/50",
+        text: "text-warning-text"
+    },
+    error: { icon: ExclamationCircleIcon, frame: "border-error/30 bg-error/5", text: "text-error" }
+}
+
 function Frame({
-    ok,
+    tone,
     title,
     children
 }: {
-    ok: boolean
+    tone: Tone
     title: React.ReactNode
     children: React.ReactNode
 }) {
-    const Icon = ok ? CheckCircleIcon : ExclamationCircleIcon
+    const { icon: Icon, frame, text } = tones[tone]
     return (
-        <div
-            role="status"
-            className={`flex flex-col gap-3 rounded-xl border px-4 py-3.5 ${
-                ok ? "border-success/30 bg-success-bg/50" : "border-error/30 bg-error/5"
-            }`}
-        >
+        <div role="status" className={`flex flex-col gap-3 rounded-xl border px-4 py-3.5 ${frame}`}>
             <div className="flex items-start gap-2.5">
                 <Icon
-                    className={`mt-px size-5 shrink-0 ${ok ? "text-success" : "text-error"}`}
+                    className={`mt-px size-5 shrink-0 ${text}`}
                     strokeWidth={2}
                     aria-hidden="true"
                 />
@@ -48,13 +65,32 @@ function Frame({
     )
 }
 
-// Under the folio: the coil it names, or why it cannot go in this order. Red stops the order
+// A coil of another material than the die's: whose material it is, and that the plant must
+// authorize it
+function OtherMaterialMessage({ otherMaterial }: { otherMaterial: OtherMaterial }) {
+    const { coilMaterial, coilMaterialDie, dieMaterial } = otherMaterial
+    return (
+        <p className="text-sm leading-snug text-warning-text">
+            Es de <span className="font-mono font-semibold">{coilMaterial.code}</span>
+            {coilMaterialDie && (
+                <>
+                    , el material de <span className="font-mono">{coilMaterialDie.name}</span>
+                </>
+            )}
+            . Este troquel usa <span className="font-mono font-semibold">{dieMaterial.code}</span>.
+            Solo se puede con autorización de la planta.
+        </p>
+    )
+}
+
+// Under the folio: the coil it names, or why it cannot go in this order. Red stops the order;
+// amber lets it go once someone authorizes it
 export default function CoilCard({ result }: CoilCardProps) {
     if (result.state === "invalid") return null
 
     if (result.state === "failed") {
         return (
-            <Frame ok={false} title={<p className="text-sm">No se pudo revisar el rollo.</p>}>
+            <Frame tone="error" title={<p className="text-sm">No se pudo revisar el rollo.</p>}>
                 {null}
             </Frame>
         )
@@ -63,7 +99,7 @@ export default function CoilCard({ result }: CoilCardProps) {
     if (result.state === "notFound") {
         return (
             <Frame
-                ok={false}
+                tone="error"
                 title={
                     <>
                         <p className="text-[15px] font-bold">
@@ -85,7 +121,8 @@ export default function CoilCard({ result }: CoilCardProps) {
     }
 
     const { check } = result
-    const { coil } = check
+    const { coil, otherMaterial } = check
+    const tone: Tone = !check.usable ? "error" : otherMaterial ? "warning" : "ok"
     const message = check.problem
         ? coilProblemMessage(check.problem)
         : coil.status === "partial"
@@ -94,7 +131,7 @@ export default function CoilCard({ result }: CoilCardProps) {
 
     return (
         <Frame
-            ok={check.usable}
+            tone={tone}
             title={
                 <>
                     <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold">
@@ -103,16 +140,20 @@ export default function CoilCard({ result }: CoilCardProps) {
                         </span>
                         <CoilStatusBadge status={coil.status} />
                     </p>
-                    <p className={`text-sm ${check.usable ? "text-success" : "text-error"}`}>
-                        {message}
-                    </p>
+                    {otherMaterial && check.usable ? (
+                        <OtherMaterialMessage otherMaterial={otherMaterial} />
+                    ) : (
+                        <p className={`text-sm ${tones[tone].text}`}>{message}</p>
+                    )}
                 </>
             }
         >
             {check.usable && (
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3 sm:pl-7.5">
                     <Fact label="Material">
-                        <span className="font-mono">{coil.material.code}</span>
+                        <span className={`font-mono ${otherMaterial ? "text-warning-text" : ""}`}>
+                            {coil.material.code}
+                        </span>
                     </Fact>
                     <Fact label="Peso disponible">{formatNumber(check.startWeightKg, 2)} kg</Fact>
                     <Fact label="Gross weight">

@@ -141,6 +141,11 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
             ? coilFetcher.data
             : undefined
     const coilUsable = coilResult?.state === "found" && coilResult.check.usable
+    // A coil of another material than the die's: the order needs who authorized it and why
+    const needsAuthorization = coilUsable && coilResult.check.otherMaterial !== null
+    const showAuthorization =
+        needsAuthorization ||
+        Boolean(errors.otherMaterialAuthorizedBy || errors.otherMaterialReason)
 
     // What the server would save, once everything is picked and the coil can be used
     const previewFetcher = useFetcher<typeof orderPreviewLoader>()
@@ -356,7 +361,18 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                         <span className="flex flex-col">
                             <span className="text-lg font-bold">Rollo</span>
                             <span className="text-sm font-normal text-ink-soft">
-                                Un troquel no está ligado a un material: el líder sabe qué rollo va
+                                {die?.material ? (
+                                    <>
+                                        Este troquel usa{" "}
+                                        <span className="font-mono font-semibold text-ink">
+                                            {die.material.code}
+                                        </span>
+                                    </>
+                                ) : die ? (
+                                    "Este troquel no tiene material todavía: cualquier rollo sirve"
+                                ) : (
+                                    "El troquel dice de qué material va el rollo"
+                                )}
                             </span>
                         </span>
                     </legend>
@@ -372,6 +388,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                                 clearError("coilFolio")
                             }}
                             dieId={dieId}
+                            dieMaterialCode={die?.material?.code}
                             invalid={Boolean(coilError)}
                             describedBy="coilFolio-help coilFolio-error coil-card"
                             onListToggle={setIsChoosing}
@@ -386,6 +403,65 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                     <div id="coil-card" aria-live="polite">
                         {coilResult && !isChoosing && <CoilCard result={coilResult} />}
                     </div>
+                    {showAuthorization && (
+                        <>
+                            {needsAuthorization && (
+                                <input type="hidden" name="otherMaterial" value="1" />
+                            )}
+                            <div className="flex min-w-0 flex-col gap-1.5">
+                                <label
+                                    htmlFor="otherMaterialAuthorizedBy"
+                                    className="text-sm font-semibold"
+                                >
+                                    Quién autorizó
+                                    <Required />
+                                </label>
+                                <input
+                                    id="otherMaterialAuthorizedBy"
+                                    name="otherMaterialAuthorizedBy"
+                                    autoComplete="off"
+                                    maxLength={80}
+                                    placeholder="Nombre"
+                                    aria-required="true"
+                                    aria-invalid={Boolean(errors.otherMaterialAuthorizedBy)}
+                                    aria-describedby="authorizedBy-help authorizedBy-error"
+                                    className={`${inputClass} max-w-105`}
+                                />
+                                <FieldError
+                                    id="authorizedBy-error"
+                                    messages={errors.otherMaterialAuthorizedBy}
+                                    help="El nombre de quien lo aprobó en planta."
+                                    helpId="authorizedBy-help"
+                                />
+                            </div>
+                            <div className="flex min-w-0 flex-col gap-1.5">
+                                <label
+                                    htmlFor="otherMaterialReason"
+                                    className="text-sm font-semibold"
+                                >
+                                    Motivo
+                                    <Required />
+                                </label>
+                                <textarea
+                                    id="otherMaterialReason"
+                                    name="otherMaterialReason"
+                                    rows={2}
+                                    maxLength={255}
+                                    placeholder="Por qué se usa este rollo"
+                                    aria-required="true"
+                                    aria-invalid={Boolean(errors.otherMaterialReason)}
+                                    aria-describedby="reason-help reason-error"
+                                    className={`${inputClass} h-auto resize-y py-2.5`}
+                                />
+                                <FieldError
+                                    id="reason-error"
+                                    messages={errors.otherMaterialReason}
+                                    help="Corto. Sin los dos no se puede crear la orden."
+                                    helpId="reason-help"
+                                />
+                            </div>
+                        </>
+                    )}
                 </fieldset>
             </Form>
 

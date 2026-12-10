@@ -3,12 +3,21 @@ import { redirect, type ActionFunctionArgs } from "react-router"
 import { flatten, safeParse } from "valibot"
 import { createOrder, deactivateOrder } from "../services/OrderService"
 import { DeactivateFormSchema } from "../types/coil"
-import { NewOrderFormSchema } from "../types/order"
+import { NewOrderFormSchema, type NewOrderInput } from "../types/order"
 import { idFrom } from "../utils/address"
 import { coilProblemMessage, orderServerMessages } from "../utils/orderMessages"
 
 export type OrderFormErrors = Partial<
-    Record<"number" | "dieId" | "pressId" | "shift" | "coilFolio", string[]>
+    Record<
+        | "number"
+        | "dieId"
+        | "pressId"
+        | "shift"
+        | "coilFolio"
+        | "otherMaterialAuthorizedBy"
+        | "otherMaterialReason",
+        string[]
+    >
 >
 
 // The form checks every field the same way, so only what depends on other data reaches the
@@ -28,15 +37,41 @@ function serverErrors(error: unknown): { errors: OrderFormErrors } {
     throw error
 }
 
+// With a coil of another material, who authorized it and why. The form says when it asks
+// for them; the server checks it again
+function missingAuthorization(input: NewOrderInput): OrderFormErrors | undefined {
+    const errors: OrderFormErrors = {}
+    if (!input.otherMaterialAuthorizedBy) {
+        errors.otherMaterialAuthorizedBy = ["Escribe quién autorizó usar este rollo."]
+    }
+    if (!input.otherMaterialReason) {
+        errors.otherMaterialReason = ["Escribe el motivo."]
+    }
+    return Object.keys(errors).length > 0 ? errors : undefined
+}
+
 export async function newOrderAction({ request }: ActionFunctionArgs) {
-    const result = safeParse(NewOrderFormSchema, Object.fromEntries(await request.formData()))
+    const formData = await request.formData()
+    const result = safeParse(NewOrderFormSchema, Object.fromEntries(formData))
+    const needsAuthorization = formData.get("otherMaterial") === "1"
     if (!result.success) {
         return { errors: flatten(result.issues).nested as OrderFormErrors }
+    }
+    const { otherMaterialAuthorizedBy, otherMaterialReason, ...order } = result.output
+    if (needsAuthorization) {
+        const errors = missingAuthorization(result.output)
+        if (errors) return { errors }
     }
 
     let id: number
     try {
-        id = (await createOrder(result.output)).id
+        id = (
+            await createOrder(
+                needsAuthorization
+                    ? { ...order, otherMaterialAuthorizedBy, otherMaterialReason }
+                    : order
+            )
+        ).id
     } catch (error) {
         return serverErrors(error)
     }
