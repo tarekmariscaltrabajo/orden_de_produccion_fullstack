@@ -63,3 +63,13 @@ export const listSuppliersValidator = [
         .isLength({ max: 100 })
         .withMessage("Search must be up to 100 characters")
 ]
+
+export const lastSupplierValidator = [
+    query("materialId")
+        .exists()
+        .withMessage("Material is required")
+        .bail()
+        .isInt({ min: 1, max: 2147483647 })
+        .withMessage("Material must be a valid id")
+        .toInt()
+]

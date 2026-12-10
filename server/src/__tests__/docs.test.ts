@@ -47,6 +47,7 @@ describe("API docs", () => {
             "/api/presses",
             "/api/presses/{id}",
             "/api/suppliers",
+            "/api/suppliers/last",
             "/api/suppliers/{id}",
             "/api/traceability/coils/{id}",
             "/api/traceability/invoices",

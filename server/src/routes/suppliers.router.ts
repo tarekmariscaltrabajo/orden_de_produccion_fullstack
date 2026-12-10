@@ -1,6 +1,7 @@
 import { Router } from "express"
 import {
     createSupplier,
+    getLastSupplierOfMaterial,
     getSupplierById,
     getSuppliers,
     supplierSorts,
@@ -12,6 +13,7 @@ import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
 import {
     createSupplierValidator,
+    lastSupplierValidator,
     listSuppliersValidator,
     updateSupplierValidator
 } from "../validators/supplier"
@@ -26,6 +28,8 @@ router.get(
     handleInputErrors,
     getSuppliers
 )
+
+router.get("/last", lastSupplierValidator, handleInputErrors, getLastSupplierOfMaterial)
 
 router.get("/:id", idValidator, handleInputErrors, validateSupplierExists, getSupplierById)
 

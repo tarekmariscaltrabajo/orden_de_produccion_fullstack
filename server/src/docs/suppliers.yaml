@@ -82,6 +82,38 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/suppliers/last:
+        get:
+            summary: The supplier a new coil of a material most likely comes from
+            description: The supplier of the last coil of the material registered with one, while that supplier is active. Null when there is none.
+            tags:
+                - Suppliers
+            parameters:
+                - name: materialId
+                  in: query
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+                  example: 1
+            responses:
+                200:
+                    description: The supplier, or null
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        nullable: true
+                                        allOf:
+                                            - $ref: "#/components/schemas/Supplier"
+                400:
+                    description: Missing or invalid material
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/suppliers/{id}:
         parameters:
             - name: id
