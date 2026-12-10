@@ -18,6 +18,20 @@ components:
                 isActive:
                     type: boolean
                     example: true
+                die:
+                    type: object
+                    nullable: true
+                    description: The die this material is for. Null while no die has it; the die picks its material
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        name:
+                            type: string
+                            example: TRP-CO-ALB-3004-LR
+                        isActive:
+                            type: boolean
+                            example: true
                 createdAt:
                     type: string
                     format: date-time
@@ -814,6 +828,24 @@ components:
                     description: The presses it can run on, in number order
                     items:
                         $ref: "#/components/schemas/DiePress"
+                materialId:
+                    type: integer
+                    nullable: true
+                    example: 1
+                material:
+                    type: object
+                    nullable: true
+                    description: The material of its coils. Null while it has none
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        code:
+                            type: string
+                            example: AC-CMAL3004LR
+                        isActive:
+                            type: boolean
+                            example: true
                 createdAt:
                     type: string
                     format: date-time
@@ -917,6 +949,12 @@ components:
                         type: integer
                         minimum: 1
                     example: [4, 5]
+                materialId:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    description: The material of its coils. It must exist and be active, and no other die can have it. Missing or null means none, optional for now
+                    example: 1
         DieUpdate:
             type: object
             required:
@@ -961,6 +999,12 @@ components:
                         type: integer
                         minimum: 1
                     example: [4, 5]
+                materialId:
+                    type: integer
+                    nullable: true
+                    minimum: 1
+                    description: The material of its coils. It must exist and be active, and no other die can have it; the one it has can stay even if it was deactivated. Missing keeps it; null takes it away
+                    example: 1
         Press:
             type: object
             description: A press. The plant names it by number, and the lot of an order carries it with 2 digits

@@ -10,10 +10,10 @@ paths:
                 - $ref: "#/components/parameters/Limit"
                 - name: sort
                   in: query
-                  description: "The column to sort by, empty values last and ties in the usual order. The type goes LR, then C1, C2, C4; status puts active ones first. Without it, by name."
+                  description: "The column to sort by, empty values last and ties in the usual order. The type goes LR, then C1, C2, C4; material by its code; status puts active ones first. Without it, by name."
                   schema:
                       type: string
-                      enum: [name, type, status]
+                      enum: [name, type, material, status]
                 - $ref: "#/components/parameters/Direction"
                 - name: includeInactive
                   in: query

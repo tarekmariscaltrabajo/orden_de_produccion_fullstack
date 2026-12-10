@@ -82,11 +82,18 @@ async function openOrdersAt(now: Date) {
 }
 
 // What the catalogs still owe before an order can use them: active dies missing an active part
-// number in a position (LR: left and right; C: center), and active part numbers with no die
+// number in a position (LR: left and right; C: center), active part numbers with no die, and
+// active dies with no material yet
 async function catalogGaps() {
     const [dies, partNumbers] = await Promise.all([
-        db.query<{ id: number; name: string; kind: "LR" | "C"; positions: string[] | null }>(
-            `SELECT d."id", d."name", d."kind",
+        db.query<{
+            id: number
+            name: string
+            kind: "LR" | "C"
+            materialId: number | null
+            positions: string[] | null
+        }>(
+            `SELECT d."id", d."name", d."kind", d."materialId",
                 ARRAY_AGG(p."position"::text) FILTER (WHERE p."isActive") AS "positions"
             FROM "dies" d
             LEFT JOIN "part_numbers" p ON p."dieId" = d."id"
@@ -109,7 +116,11 @@ async function catalogGaps() {
             return { id: die.id, name: die.name, missing }
         })
         .filter((die) => die.missing.length > 0)
-    return { diesMissingPartNumbers, partNumbersWithoutDie: partNumbers }
+    // While the dies of before get theirs: once none is left, the material becomes required
+    const diesWithoutMaterial = dies
+        .filter((die) => die.materialId === null)
+        .map((die) => ({ id: die.id, name: die.name }))
+    return { diesMissingPartNumbers, partNumbersWithoutDie: partNumbers, diesWithoutMaterial }
 }
 
 type RecentOrder = { id: number; number: number; subfolio: string; pressNumber: number }

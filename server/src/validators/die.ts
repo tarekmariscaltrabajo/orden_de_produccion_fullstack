@@ -68,6 +68,16 @@ const pressIds = () =>
         .custom((ids: number[]) => new Set(ids).size === ids.length)
         .withMessage("pressIds cannot repeat a press")
 
+// The material of its coils, by id, or null for none. Left out, an edit keeps the one it has
+const materialId = () =>
+    body("materialId")
+        .optional()
+        .custom(
+            (value) =>
+                value === null || (Number.isInteger(value) && value >= 1 && value <= 2147483647)
+        )
+        .withMessage("Material must be a valid id or null")
+
 export const createDieValidator = [
     name(),
     kind(),
@@ -75,6 +85,7 @@ export const createDieValidator = [
     speedGpm(),
     notes(),
     pressIds(),
+    materialId(),
     body("isActive").optional().custom(isBoolean).withMessage("isActive must be true or false")
 ]
 
@@ -85,6 +96,7 @@ export const updateDieValidator = [
     speedGpm(),
     notes(),
     pressIds(),
+    materialId(),
     body("isActive")
         .exists()
         .withMessage("isActive is required")

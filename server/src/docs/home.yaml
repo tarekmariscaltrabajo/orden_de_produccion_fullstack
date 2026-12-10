@@ -86,6 +86,17 @@ components:
                                         example: 4001800_00037 28001277
                                     name:
                                         type: string
+                        diesWithoutMaterial:
+                            type: array
+                            description: Active dies with no material yet. Once none is left, the material becomes required
+                            items:
+                                type: object
+                                properties:
+                                    id:
+                                        type: integer
+                                    name:
+                                        type: string
+                                        example: TRP-ED-WL-4000-C4
                 recent:
                     type: array
                     description: >-
