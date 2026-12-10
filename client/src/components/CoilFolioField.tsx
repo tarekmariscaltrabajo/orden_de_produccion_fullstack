@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react"
+import { Fragment, useEffect, useId, useState, type KeyboardEvent } from "react"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import { useFetcher } from "react-router"
 import type { coilOptionsLoader } from "../loaders/orderLoaders"
@@ -11,6 +11,8 @@ type CoilFolioFieldProps = {
     value: string
     onChange: (value: string) => void
     dieId: string
+    // The material of the picked die, if it has one: its coils come first
+    dieMaterialCode?: string
     invalid: boolean
     describedBy: string
     // Tells the form when the list opens or closes
@@ -31,6 +33,7 @@ export default function CoilFolioField({
     value,
     onChange,
     dieId,
+    dieMaterialCode,
     invalid,
     describedBy,
     onListToggle
@@ -60,6 +63,19 @@ export default function CoilFolioField({
     const onlyItself = options.length === 1 && String(options[0].folio) === search
     const showList = isOpen && !onlyItself && (options.length > 0 || !isSearching)
     useEffect(() => onListToggle(showList), [showList, onListToggle])
+
+    // With a die of a material, the list goes in two groups, each with its heading: its
+    // coils, then the others, that need an authorization. The API sends them in that order
+    const grouped = Boolean(dieMaterialCode) && options.some((option) => option.otherMaterial)
+    const headingBefore = (index: number) => {
+        if (!grouped) return undefined
+        const option = options[index]
+        if (index === 0 && !option.otherMaterial) return "same"
+        if (option.otherMaterial && (index === 0 || !options[index - 1].otherMaterial)) {
+            return "other"
+        }
+        return undefined
+    }
 
     function pick(option: CoilOption) {
         onChange(String(option.folio))
@@ -139,31 +155,52 @@ export default function CoilFolioField({
                         </li>
                     ) : (
                         options.map((option, index) => (
-                            <li
-                                key={option.id}
-                                id={`${listId}-${index}`}
-                                role="option"
-                                aria-selected={index === active}
-                                // Keeps the focus in the field, so it does not close first
-                                onMouseDown={(event) => event.preventDefault()}
-                                onClick={() => pick(option)}
-                                onMouseEnter={() => setActive(index)}
-                                // On a narrow screen the material goes to a second line
-                                className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3.5 py-2 text-sm sm:flex-nowrap ${
-                                    index === active ? "bg-accent-soft" : ""
-                                }`}
-                            >
-                                <span className="w-12 shrink-0 font-mono font-semibold sm:w-14">
-                                    {option.folio}
-                                </span>
-                                <CoilStatusBadge status={option.status} />
-                                <span className="order-last min-w-0 basis-full truncate font-mono text-[13px] text-ink-soft sm:order-none sm:flex-1 sm:basis-0">
-                                    {option.material.code}
-                                </span>
-                                <span className="ml-auto shrink-0 tabular-nums">
-                                    {formatNumber(option.startWeightKg, 2)} kg
-                                </span>
-                            </li>
+                            <Fragment key={option.id}>
+                                {headingBefore(index) && (
+                                    <li
+                                        role="presentation"
+                                        className={`px-3.5 pt-2 pb-1 text-xs font-semibold ${
+                                            headingBefore(index) === "same"
+                                                ? "text-success"
+                                                : "border-t border-line text-warning-text"
+                                        }`}
+                                    >
+                                        {headingBefore(index) === "same"
+                                            ? `Material del troquel · ${dieMaterialCode}`
+                                            : "Otro material · pide autorización"}
+                                    </li>
+                                )}
+                                <li
+                                    id={`${listId}-${index}`}
+                                    role="option"
+                                    aria-selected={index === active}
+                                    // Keeps the focus in the field, so it does not close first
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => pick(option)}
+                                    onMouseEnter={() => setActive(index)}
+                                    // On a narrow screen the material goes to a second line
+                                    className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-0.5 px-3.5 py-2 text-sm sm:flex-nowrap ${
+                                        index === active ? "bg-accent-soft" : ""
+                                    }`}
+                                >
+                                    <span className="w-12 shrink-0 font-mono font-semibold sm:w-14">
+                                        {option.folio}
+                                    </span>
+                                    <CoilStatusBadge status={option.status} />
+                                    <span
+                                        className={`order-last min-w-0 basis-full truncate font-mono text-[13px] sm:order-none sm:flex-1 sm:basis-0 ${
+                                            option.otherMaterial
+                                                ? "text-warning-text"
+                                                : "text-ink-soft"
+                                        }`}
+                                    >
+                                        {option.material.code}
+                                    </span>
+                                    <span className="ml-auto shrink-0 tabular-nums">
+                                        {formatNumber(option.startWeightKg, 2)} kg
+                                    </span>
+                                </li>
+                            </Fragment>
                         ))
                     )}
                     <li

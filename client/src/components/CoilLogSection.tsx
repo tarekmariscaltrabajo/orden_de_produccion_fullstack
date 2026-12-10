@@ -25,8 +25,17 @@ function describe(entry: CoilLogEvent): ReactNode {
             return (
                 <>
                     Se creó la orden <OrderLink order={entry.order} /> con el subfolio{" "}
-                    {subfolio(entry.order.subfolio)} y {kg(entry.startWeightKg)}. El rollo pasa a{" "}
-                    <CoilStatusBadge status={entry.coilStatus} />
+                    {subfolio(entry.order.subfolio)} y {kg(entry.startWeightKg)}
+                    {entry.otherMaterial && (
+                        <>
+                            {" "}
+                            en el troquel{" "}
+                            <span className="font-mono">{entry.otherMaterial.dieName}</span>, que
+                            usa otro material. Autorizó {entry.otherMaterial.authorizedBy}:{" "}
+                            {entry.otherMaterial.reason}
+                        </>
+                    )}
+                    . El rollo pasa a <CoilStatusBadge status={entry.coilStatus} />
                 </>
             )
         case "orderClosed":

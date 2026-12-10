@@ -16,7 +16,7 @@ function Step({ label, value, note }: { label: string; value: ReactNode; note?: 
 }
 
 // What the coil's next order would make: from what it has left, with the die of its orders, as
-// the coil always runs on the same die. While an order has it on a press, that waits for its
+// the coil always runs on the same die. Before its first order, with the die of its material. While an order has it on a press, that waits for its
 // closing; a consumed or inactive coil has no next order
 export default function CoilNextOrderSection({ coil }: { coil: CoilDetail }) {
     const { nextOrder } = coil
@@ -48,7 +48,18 @@ export default function CoilNextOrderSection({ coil }: { coil: CoilDetail }) {
                     {nextOrder.subfolio})
                 </h2>
                 <p className="text-sm text-ink-soft">
-                    {nextOrder.die ? (
+                    {nextOrder.die && nextOrder.dieFrom === "material" ? (
+                        <>
+                            En{" "}
+                            <Link
+                                to={`/catalogos/troqueles/${nextOrder.die.id}/editar`}
+                                className="font-mono text-accent underline"
+                            >
+                                {nextOrder.die.name}
+                            </Link>
+                            , el troquel de su material. Con otro troquel, la meta cambia.
+                        </>
+                    ) : nextOrder.die ? (
                         <>
                             Con el troquel de sus órdenes,{" "}
                             <Link

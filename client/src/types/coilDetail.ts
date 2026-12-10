@@ -38,7 +38,7 @@ const ConsumptionSchema = object({
 })
 
 // What the coil's next order would start with, and give with the die of its orders. Before
-// its first order there is no die yet
+// its first order, the die of its material, if one has it
 const NextOrderSchema = object({
     subfolio: string(),
     startWeightKg: number(),
@@ -51,6 +51,8 @@ const NextOrderSchema = object({
             piecesPerStroke: number()
         })
     ),
+    // Where the die comes from: the coil's orders, or its material before the first one
+    dieFrom: nullable(picklist(["orders", "material"])),
     parts: array(
         object({
             position: picklist(PART_POSITIONS),
@@ -72,6 +74,10 @@ const LogEventSchema = variant("event", [
         at: string(),
         order: OrderOfEventSchema,
         startWeightKg: number(),
+        // A coil of another material than the die's: who authorized it, and why
+        otherMaterial: nullable(
+            object({ dieName: string(), authorizedBy: string(), reason: string() })
+        ),
         coilStatus
     }),
     object({

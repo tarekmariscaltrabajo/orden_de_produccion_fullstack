@@ -2,6 +2,7 @@ import {
     array,
     boolean,
     integer,
+    maxLength,
     maxValue,
     minValue,
     nonEmpty,
@@ -67,6 +68,16 @@ export const OrderPartSchema = object({
 
 export type OrderPart = InferOutput<typeof OrderPartSchema>
 
+// A coil of another material than the die's: what each is, and the die the coil's material is
+// for. Then someone in the plant authorizes it
+export const OtherMaterialSchema = object({
+    dieMaterial: object({ id: number(), code: string() }),
+    coilMaterial: object({ id: number(), code: string() }),
+    coilMaterialDie: nullable(object({ id: number(), name: string() }))
+})
+
+export type OtherMaterial = InferOutput<typeof OtherMaterialSchema>
+
 // What a new order takes, as the server computes it before saving
 export const OrderPlanSchema = object({
     orderDate: string(),
@@ -78,6 +89,7 @@ export const OrderPlanSchema = object({
     grossWeightKg: number(),
     scrapPercent: number(),
     strokes: number(),
+    otherMaterial: nullable(OtherMaterialSchema),
     coil: OrderCoilSchema,
     die: OrderDieSchema,
     press: OrderPressSchema,
@@ -150,6 +162,9 @@ export const OrderDetailSchema = object({
     steelFinished: nullable(boolean()),
     leftoverKg: nullable(number()),
     closedAt: nullable(string()),
+    // Who authorized a coil of another material than the die's, and why. Null otherwise
+    otherMaterialAuthorizedBy: nullable(string()),
+    otherMaterialReason: nullable(string()),
     createdAt: string(),
     // The last change. An inactive order cannot change any more: for it, when it was taken out
     updatedAt: string(),
@@ -163,7 +178,8 @@ export const OrderDetailSchema = object({
         id: number(),
         name: string(),
         kind: picklist(DIE_KINDS),
-        piecesPerStroke: number()
+        piecesPerStroke: number(),
+        material: nullable(object({ id: number(), code: string() }))
     }),
     press: object({ id: number(), number: number() }),
     hours: array(
@@ -261,7 +277,9 @@ export const CoilForOrderSchema = object({
     coilSequence: number(),
     subfolio: string(),
     startWeightKg: number(),
-    strokes: number()
+    strokes: number(),
+    // Null when the coil is of the die's material, or no authorization is needed
+    otherMaterial: nullable(OtherMaterialSchema)
 })
 
 export type CoilForOrder = InferOutput<typeof CoilForOrderSchema>
@@ -274,7 +292,9 @@ export const CoilOptionSchema = object({
     folio: number(),
     status: picklist(COIL_STATUSES),
     startWeightKg: number(),
-    material: object({ id: number(), code: string() })
+    material: object({ id: number(), code: string() }),
+    // With a die: of another material than its, so it needs an authorization
+    otherMaterial: boolean()
 })
 
 export type CoilOption = InferOutput<typeof CoilOptionSchema>
@@ -328,8 +348,22 @@ export const NewOrderFormSchema = object({
         transform(Number),
         picklist(SHIFTS, "Elige el turno.")
     ),
-    coilFolio: wholeNumber("el folio del rollo")
+    coilFolio: wholeNumber("el folio del rollo"),
+    // Only asked with a coil of another material than the die's: the action checks them then
+    otherMaterialAuthorizedBy: pipe(
+        optional(string(), ""),
+        trim(),
+        maxLength(80, "Quién autorizó puede tener hasta 80 caracteres.")
+    ),
+    otherMaterialReason: pipe(
+        optional(string(), ""),
+        trim(),
+        maxLength(255, "El motivo puede tener hasta 255 caracteres.")
+    )
 })
 
 export type NewOrderInput = InferOutput<typeof NewOrderFormSchema>
-export type OrderPlanInput = Omit<NewOrderInput, "number">
+export type OrderPlanInput = Omit<
+    NewOrderInput,
+    "number" | "otherMaterialAuthorizedBy" | "otherMaterialReason"
+>
