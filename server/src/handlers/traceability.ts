@@ -1,6 +1,9 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { literal, Op, Sequelize, WhereOptions } from "sequelize"
+import { literal, Op, QueryTypes, Sequelize, WhereOptions } from "sequelize"
+import db from "../config/db"
+import Supplier from "../models/Supplier.model"
+import { likeContains, likeStartsWith } from "./search"
 import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
@@ -113,6 +116,124 @@ export const searchTraceability: RequestHandler = async (req, res) => {
         attributes: ["id", "code", "name", "isActive"]
     })
     if (partNumber) matches.push({ kind: "partNumber", partNumber })
+
+    res.json({ data: matches })
+}
+
+// Up to this many suggestions of each kind
+const SUGGESTIONS_PER_KIND = 4
+
+const asText = (column: string) => Sequelize.cast(Sequelize.col(column), "TEXT")
+const startsWith = (expression: ReturnType<typeof Sequelize.cast>, text: string) =>
+    Sequelize.where(expression, { [Op.like]: likeStartsWith(text) })
+
+// What starts like the text while it is typed: a folio, subfolio, order number or lot by their
+// start, an invoice or a part number (its code or name) by any part. The shortest first, so
+// what matches in full comes before what only starts like it. The same shape as the search
+export const suggestTraceability: RequestHandler = async (req, res) => {
+    const { q } = matchedData(req) as { q: string }
+    const matches: unknown[] = []
+    const isNumber = /^\d+$/.test(q)
+
+    if (/^\d+\.\d*$/.test(q)) {
+        const orders = await ProductionOrder.findAll({
+            where: Sequelize.where(
+                Sequelize.fn(
+                    "concat",
+                    Sequelize.col("coil.folio"),
+                    ".",
+                    Sequelize.col("ProductionOrder.coilSequence")
+                ),
+                { [Op.like]: likeStartsWith(q) }
+            ),
+            include: orderSummaryIncludes,
+            order: [
+                ["coilSequence", "ASC"],
+                ["id", "ASC"]
+            ],
+            limit: SUGGESTIONS_PER_KIND
+        })
+        for (const order of orders) matches.push({ kind: "subfolio", order: orderSummary(order) })
+    }
+
+    if (isNumber) {
+        const coils = await SteelCoil.findAll({
+            where: startsWith(asText("SteelCoil.folio"), q),
+            attributes: ["id", "folio", "status"],
+            include: [materialInclude],
+            order: [
+                [Sequelize.fn("length", asText("SteelCoil.folio")), "ASC"],
+                ["folio", "DESC"]
+            ],
+            limit: SUGGESTIONS_PER_KIND
+        })
+        for (const coil of coils) matches.push({ kind: "coil", coil })
+
+        const orders = await ProductionOrder.findAll({
+            where: startsWith(asText("ProductionOrder.number"), q),
+            include: orderSummaryIncludes,
+            order: [
+                [Sequelize.fn("length", asText("ProductionOrder.number")), "ASC"],
+                ["number", "DESC"]
+            ],
+            limit: SUGGESTIONS_PER_KIND
+        })
+        for (const order of orders) matches.push({ kind: "order", order: orderSummary(order) })
+
+        // A lot starts with its julian day: the newest orders first
+        const lotOrders = await ProductionOrder.findAll({
+            where: { lot: { [Op.like]: likeStartsWith(q) } },
+            include: orderSummaryIncludes,
+            order: [
+                ["createdAt", "DESC"],
+                ["id", "DESC"]
+            ],
+            limit: SUGGESTIONS_PER_KIND
+        })
+        for (const order of lotOrders) matches.push({ kind: "lot", order: orderSummary(order) })
+    }
+
+    // Each invoice once for each supplier, with its coils
+    const invoices = await db.query<{
+        invoice: string
+        supplierId: number | null
+        coilCount: number
+    }>(
+        `SELECT "invoice", "supplierId", COUNT(*)::int AS "coilCount" FROM "steel_coils"
+         WHERE "invoice" ILIKE :pattern GROUP BY "invoice", "supplierId"
+         ORDER BY length("invoice"), "invoice" LIMIT :limit`,
+        {
+            replacements: { pattern: likeContains(q), limit: SUGGESTIONS_PER_KIND },
+            type: QueryTypes.SELECT
+        }
+    )
+    const supplierIds = invoices.flatMap(({ supplierId }) => (supplierId ? [supplierId] : []))
+    const suppliers = supplierIds.length
+        ? await Supplier.findAll({
+              where: { id: supplierIds },
+              attributes: ["id", "name", "isActive"]
+          })
+        : []
+    for (const { invoice, supplierId, coilCount } of invoices) {
+        matches.push({
+            kind: "invoice",
+            invoice,
+            supplier: suppliers.find((supplier) => supplier.id === supplierId) ?? null,
+            coilCount
+        })
+    }
+
+    const pattern = likeContains(q)
+    const partNumbers = await PartNumber.findAll({
+        where: { [Op.or]: [{ code: { [Op.iLike]: pattern } }, { name: { [Op.iLike]: pattern } }] },
+        attributes: ["id", "code", "name", "isActive"],
+        order: [
+            [Sequelize.fn("length", Sequelize.col("code")), "ASC"],
+            ["code", "ASC"]
+        ],
+        limit: SUGGESTIONS_PER_KIND
+    })
+    for (const partNumber of partNumbers) matches.push({ kind: "partNumber", partNumber })
 
     res.json({ data: matches })
 }

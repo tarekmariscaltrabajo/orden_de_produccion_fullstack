@@ -33,6 +33,40 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+    /api/traceability/suggest:
+        get:
+            summary: Suggest what a text may become while it is typed
+            description: "The same shape as the search, up to 4 of each kind: the folios, subfolios, order numbers and lots that start with the text, the shortest first; the invoices and part numbers (code or name) that contain it, ignoring case. An invoice once for each supplier with coils on it. % and _ match themselves."
+            tags:
+                - Traceability
+            parameters:
+                - name: q
+                  in: query
+                  required: true
+                  description: Trimmed
+                  schema:
+                      type: string
+                      minLength: 1
+                      maxLength: 50
+                  example: "917"
+            responses:
+                200:
+                    description: The suggestions, maybe none
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/TraceMatch"
+                400:
+                    description: Missing or too long
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/traceability/orders/{id}:
         parameters:
             - name: id
