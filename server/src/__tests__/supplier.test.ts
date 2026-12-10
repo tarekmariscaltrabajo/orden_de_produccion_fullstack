@@ -293,3 +293,53 @@ describe("the supplier of a coil", () => {
         expect(removed.body.data).toMatchObject({ supplierId: null, supplier: null })
     })
 })
+
+describe("GET /api/suppliers/last", () => {
+    beforeEach(async () => {
+        await Material.create({ code: "AC-CMAL0203LR" })
+        await Material.create({ code: "AC-SAE1008-2.0" })
+        await Supplier.create({ name: "San Luis Metal Forming" })
+        await Supplier.create({ name: "Ternium" })
+    })
+
+    const coil = (folio: number, materialId: number, supplierId: number | null) =>
+        SteelCoil.create({
+            ...coilBody({ folio, materialId, supplierId }),
+            grossWeightKg: 1
+        })
+    const last = (materialId: unknown) =>
+        request(server).get("/api/suppliers/last").query({ materialId })
+
+    it("gives the supplier of the last coil of the material that came with one", async () => {
+        await coil(9170, 1, 2)
+        await coil(9171, 1, 1)
+        await coil(9172, 1, null)
+        await coil(9173, 2, 2)
+
+        const res = await last(1)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data).toMatchObject({ id: 1, name: "San Luis Metal Forming" })
+    })
+
+    it("skips an inactive supplier, and gives null when there is none", async () => {
+        await coil(9170, 1, 2)
+        await coil(9171, 1, 1)
+        await Supplier.update({ isActive: false }, { where: { id: 1 } })
+
+        const skipped = await last(1)
+        const none = await last(2)
+
+        expect(skipped.body.data).toMatchObject({ id: 2, name: "Ternium" })
+        expect(none.status).toBe(200)
+        expect(none.body.data).toBeNull()
+    })
+
+    it("returns 400 without a valid material", async () => {
+        const missing = await request(server).get("/api/suppliers/last")
+        const invalid = await last("uno")
+
+        expect(missing.status).toBe(400)
+        expect(invalid.body.errors[0].path).toBe("materialId")
+    })
+})

@@ -1,6 +1,7 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { literal, Op, Sequelize, WhereOptions } from "sequelize"
+import SteelCoil from "../models/SteelCoil.model"
 import Supplier from "../models/Supplier.model"
 import { likeContains } from "./search"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
@@ -83,4 +84,20 @@ export const updateSupplier: RequestHandler<{ id: string }> = async (req, res) =
     }
     await supplier.update({ name, notes: notes || null, isActive })
     res.json({ data: supplier })
+}
+
+// The supplier of the last coil of a material that came with one, while it is active: a new
+// coil of that material most likely comes from it too. Null when there is none
+export const getLastSupplierOfMaterial: RequestHandler = async (req, res) => {
+    const { materialId } = matchedData(req) as { materialId: number }
+    const coil = await SteelCoil.findOne({
+        where: { materialId, supplierId: { [Op.ne]: null } },
+        attributes: ["id"],
+        include: [{ model: Supplier, where: { isActive: true } }],
+        order: [
+            ["createdAt", "DESC"],
+            ["id", "DESC"]
+        ]
+    })
+    res.json({ data: coil?.supplier ?? null })
 }
