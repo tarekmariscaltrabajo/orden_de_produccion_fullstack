@@ -1,5 +1,6 @@
 import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from "sequelize-typescript"
 import Material from "./Material.model"
+import Supplier from "./Supplier.model"
 import { decimal } from "./decimal"
 
 export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
@@ -82,6 +83,14 @@ class SteelCoil extends Model {
     })
     declare notes: string | null
 
+    // Who sold it, next to its invoice. Optional while the coils of before get theirs, and it
+    // can be corrected even with orders: no calculation depends on it
+    @ForeignKey(() => Supplier)
+    @Column({
+        type: DataType.INTEGER
+    })
+    declare supplierId: number | null
+
     // Strokes the coil gives: whole pieces of steel of one feed each. Not stored
     @Column({
         type: DataType.VIRTUAL,
@@ -95,12 +104,21 @@ class SteelCoil extends Model {
 
     @BelongsTo(() => Material, { onUpdate: "CASCADE", onDelete: "RESTRICT" })
     declare material?: Material
+
+    @BelongsTo(() => Supplier, { onUpdate: "CASCADE", onDelete: "RESTRICT" })
+    declare supplier?: Supplier
 }
 
 // The material goes along with each coil, so a list can show its code
 export const materialInclude = {
     model: Material,
     attributes: ["id", "code", "description", "isActive"]
+}
+
+// The supplier goes along with each coil, for its detail and the list
+export const supplierInclude = {
+    model: Supplier,
+    attributes: ["id", "name", "isActive"]
 }
 
 // The weight of one stroke, rounded to the column's 10 decimals

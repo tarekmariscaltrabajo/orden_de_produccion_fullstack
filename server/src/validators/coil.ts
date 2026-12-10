@@ -23,6 +23,13 @@ const materialId = () =>
         .custom((value) => Number.isInteger(value) && value >= 1 && value <= MAX_INT)
         .withMessage("Material must be a valid id")
 
+// Optional while the coils of before get theirs: null leaves the coil without one
+const supplierId = () =>
+    body("supplierId")
+        .optional({ values: "null" })
+        .custom((value) => Number.isInteger(value) && value >= 1 && value <= MAX_INT)
+        .withMessage("Supplier must be a valid id")
+
 const text = (field: string, label: string) =>
     body(field)
         .exists()
@@ -100,6 +107,7 @@ const notes = () =>
 export const createCoilValidator = [
     folio(),
     materialId(),
+    supplierId(),
     text("invoice", "Invoice"),
     text("coilNumber", "Coil number"),
     weightKg(),
@@ -113,6 +121,7 @@ export const createCoilValidator = [
 export const updateCoilValidator = [
     folio(),
     materialId(),
+    supplierId(),
     text("invoice", "Invoice"),
     text("coilNumber", "Coil number"),
     weightKg(),
@@ -148,6 +157,11 @@ export const listCoilsValidator = [
         .optional()
         .isInt({ min: 1, max: MAX_INT })
         .withMessage("Material must be a valid id")
+        .toInt(),
+    query("supplierId")
+        .optional()
+        .isInt({ min: 1, max: MAX_INT })
+        .withMessage("Supplier must be a valid id")
         .toInt(),
     query("search")
         .optional()

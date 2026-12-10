@@ -2,6 +2,7 @@ import express from "express"
 import path from "path"
 import cors from "cors"
 import materialsRouter from "./routes/materials.router"
+import suppliersRouter from "./routes/suppliers.router"
 import coilsRouter from "./routes/coils.router"
 import partNumbersRouter from "./routes/partNumbers.router"
 import diesRouter from "./routes/dies.router"
@@ -26,6 +27,7 @@ server.use(cors({ origin: process.env.FRONTEND_URL }))
 server.use(express.json())
 
 server.use("/api/materials", materialsRouter)
+server.use("/api/suppliers", suppliersRouter)
 server.use("/api/coils", coilsRouter)
 server.use("/api/part-numbers", partNumbersRouter)
 server.use("/api/dies", diesRouter)

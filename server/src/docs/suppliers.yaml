@@ -1,0 +1,158 @@
+paths:
+    /api/suppliers:
+        get:
+            summary: List suppliers in name order
+            description: Only active suppliers, unless includeInactive is true. With search, only the ones whose name or notes contain it.
+            tags:
+                - Suppliers
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: "The column to sort by, empty values last and ties in the usual order. The coils counts the coils in use; status puts active ones first. Without it, by name."
+                  schema:
+                      type: string
+                      enum: [name, notes, coils, status]
+                - $ref: "#/components/parameters/Direction"
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
+                - name: search
+                  in: query
+                  description: Text the name or the notes must contain, ignoring case. Trimmed; empty means no search. % and _ match themselves.
+                  schema:
+                      type: string
+                      maxLength: 100
+                  example: tern
+            responses:
+                200:
+                    description: A page of suppliers
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/SupplierListItem"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, sort, includeInactive or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        post:
+            summary: Create a supplier
+            tags:
+                - Suppliers
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/SupplierInput"
+            responses:
+                201:
+                    description: The created supplier
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Supplier"
+                400:
+                    description: Invalid data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The name already exists, without minding capitals
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/suppliers/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a supplier by id
+            description: Also returns inactive suppliers.
+            tags:
+                - Suppliers
+            responses:
+                200:
+                    description: The supplier
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Supplier"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Supplier not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Replace the name, notes and status of a supplier
+            description: Suppliers are never deleted. To retire one, send isActive false; its coils keep it.
+            tags:
+                - Suppliers
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/SupplierUpdate"
+            responses:
+                200:
+                    description: The updated supplier
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Supplier"
+                400:
+                    description: Invalid id or data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                404:
+                    description: Supplier not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: Another supplier has that name
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
