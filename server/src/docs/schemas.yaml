@@ -1792,6 +1792,285 @@ components:
                     example: 3475
                 otherMaterial:
                     $ref: "#/components/schemas/OtherMaterial"
+        TraceOrder:
+            type: object
+            description: An order as a chain links it
+            properties:
+                id:
+                    type: integer
+                    example: 3
+                number:
+                    type: integer
+                    example: 9916
+                subfolio:
+                    type: string
+                    example: "9172.2"
+                lot:
+                    type: string
+                    example: "3440419172"
+                status:
+                    $ref: "#/components/schemas/OrderStatus"
+                pressNumber:
+                    type: integer
+                    example: 4
+        TraceMatch:
+            type: object
+            description: "One thing the search matched. kind says which of the other fields it has: coil; order for subfolio, order and lot; invoice, supplier and coilCount for invoice; partNumber"
+            required:
+                - kind
+            properties:
+                kind:
+                    type: string
+                    enum: [coil, subfolio, order, lot, invoice, partNumber]
+                coil:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        folio:
+                            type: integer
+                            example: 9172
+                        status:
+                            $ref: "#/components/schemas/CoilStatus"
+                        material:
+                            type: object
+                            properties:
+                                id:
+                                    type: integer
+                                code:
+                                    type: string
+                                description:
+                                    type: string
+                                    nullable: true
+                                isActive:
+                                    type: boolean
+                order:
+                    $ref: "#/components/schemas/TraceOrder"
+                invoice:
+                    type: string
+                    example: "65062"
+                supplier:
+                    $ref: "#/components/schemas/CoilSupplier"
+                coilCount:
+                    type: integer
+                    example: 3
+                partNumber:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 2
+                        code:
+                            type: string
+                            example: ESB3004I-AA
+                        name:
+                            type: string
+                        isActive:
+                            type: boolean
+        TraceCoil:
+            type: object
+            description: The coil's side of a chain, with its supplier and invoice
+            properties:
+                id:
+                    type: integer
+                    example: 1
+                folio:
+                    type: integer
+                    example: 9172
+                coilNumber:
+                    type: string
+                    example: R-7789
+                weightKg:
+                    type: number
+                    example: 2455
+                status:
+                    $ref: "#/components/schemas/CoilStatus"
+                invoice:
+                    type: string
+                    example: "65062"
+                invoiceCoilCount:
+                    type: integer
+                    description: Coils on the same invoice, without minding capitals, of the same supplier, this one included
+                    example: 3
+                material:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                        code:
+                            type: string
+                            example: AC-CMAL0203LR
+                        description:
+                            type: string
+                            nullable: true
+                        isActive:
+                            type: boolean
+                supplier:
+                    $ref: "#/components/schemas/CoilSupplier"
+        TracePart:
+            type: object
+            description: What a part number of an order gave, and what entered the stock when it closed
+            properties:
+                id:
+                    type: integer
+                    description: The order part
+                    example: 5
+                position:
+                    type: string
+                    enum: [left, right, center]
+                goalPieces:
+                    type: integer
+                    example: 221
+                pieces:
+                    type: integer
+                    description: Good pieces captured in its hours
+                    example: 218
+                scrapPieces:
+                    type: integer
+                    example: 3
+                enteredPieces:
+                    type: integer
+                    nullable: true
+                    description: What entered the stock when the order closed. Null while it is open, and for a deactivated order
+                    example: 218
+                enteredDay:
+                    type: string
+                    format: date
+                    nullable: true
+                    example: "2026-12-10"
+                partNumber:
+                    $ref: "#/components/schemas/OrderPartNumber"
+        TraceCoilOrder:
+            description: An order of a coil, with what it made
+            allOf:
+                - $ref: "#/components/schemas/TraceOrder"
+                - type: object
+                  properties:
+                      inactiveReason:
+                          type: string
+                          nullable: true
+                          example: null
+                      startWeightKg:
+                          type: number
+                          example: 212.4
+                      orderDate:
+                          type: string
+                          format: date
+                          example: "2026-12-10"
+                      closedAt:
+                          type: string
+                          format: date-time
+                          nullable: true
+                      parts:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/TracePart"
+        OrderTrace:
+            type: object
+            properties:
+                coil:
+                    $ref: "#/components/schemas/TraceCoil"
+                order:
+                    allOf:
+                        - $ref: "#/components/schemas/TraceOrder"
+                        - type: object
+                          properties:
+                              shift:
+                                  type: integer
+                                  example: 1
+                              orderDate:
+                                  type: string
+                                  format: date
+                                  example: "2026-12-10"
+                              closedAt:
+                                  type: string
+                                  format: date-time
+                                  nullable: true
+                              startWeightKg:
+                                  type: number
+                                  example: 212.4
+                              inactiveReason:
+                                  type: string
+                                  nullable: true
+                              die:
+                                  type: object
+                                  properties:
+                                      id:
+                                          type: integer
+                                      name:
+                                          type: string
+                                          example: TRP-LW-NCA-225_226-LR
+                parts:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/TracePart"
+                coilOrders:
+                    type: array
+                    description: Every order of its coil by subfolio, this one and the deactivated ones too
+                    items:
+                        $ref: "#/components/schemas/TraceCoilOrder"
+        TracePartNumberOrder:
+            description: An order a part number came out of, with what it gave of it
+            allOf:
+                - $ref: "#/components/schemas/TracePart"
+                - type: object
+                  properties:
+                      order:
+                          allOf:
+                              - $ref: "#/components/schemas/TraceOrder"
+                              - type: object
+                                properties:
+                                    closedAt:
+                                        type: string
+                                        format: date-time
+                                        nullable: true
+                                    coil:
+                                        type: object
+                                        properties:
+                                            id:
+                                                type: integer
+                                            folio:
+                                                type: integer
+                                                example: 9172
+        TraceInvoiceCoil:
+            type: object
+            properties:
+                id:
+                    type: integer
+                folio:
+                    type: integer
+                    example: 9172
+                invoice:
+                    type: string
+                    example: "65062"
+                coilNumber:
+                    type: string
+                weightKg:
+                    type: number
+                status:
+                    $ref: "#/components/schemas/CoilStatus"
+                supplierId:
+                    type: integer
+                    nullable: true
+                orderCount:
+                    type: integer
+                    description: Orders that used it, without the deactivated ones
+                    example: 3
+                material:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                        code:
+                            type: string
+                        description:
+                            type: string
+                            nullable: true
+                        isActive:
+                            type: boolean
+                supplier:
+                    $ref: "#/components/schemas/CoilSupplier"
         Error:
             type: object
             properties:
