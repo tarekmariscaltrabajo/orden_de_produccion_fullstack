@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react"
-import { ArchiveBoxXMarkIcon, CheckIcon, PlusIcon } from "@heroicons/react/24/outline"
+import { ArchiveBoxXMarkIcon, CheckIcon, LinkIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData } from "react-router"
 import CloseOrderDialog from "../components/CloseOrderDialog"
 import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
@@ -11,6 +11,7 @@ import type { orderLoader } from "../loaders/orderLoaders"
 import { centerPieces, dieType } from "../types/die"
 import type { OrderHour } from "../types/order"
 import { positionLabels } from "../types/partNumber"
+import { traceLink } from "../utils/trace"
 import { formatDateTime, formatDay, formatGrossWeight, formatNumber } from "../utils/format"
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -169,11 +170,24 @@ export default function OrderDetail() {
                         El que va en las etiquetas del producto terminado
                     </p>
                 </div>
-                <div aria-label={`Lote ${lot}`} className="flex flex-wrap gap-2">
-                    <LotPart value={lot.slice(0, 3)} label="día juliano" />
-                    <LotPart value={lot.slice(3, 5)} label="prensa" />
-                    <LotPart value={lot.slice(5, 6)} label="turno" />
-                    <LotPart value={lot.slice(6)} label="folio" />
+                <div className="flex flex-wrap items-center gap-4">
+                    <div aria-label={`Lote ${lot}`} className="flex flex-wrap gap-2">
+                        <LotPart value={lot.slice(0, 3)} label="día juliano" />
+                        <LotPart value={lot.slice(3, 5)} label="prensa" />
+                        <LotPart value={lot.slice(5, 6)} label="turno" />
+                        <LotPart value={lot.slice(6)} label="folio" />
+                    </div>
+                    <Link
+                        to={traceLink(`ordenes/${order.id}`, lot)}
+                        className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    >
+                        <LinkIcon
+                            className="size-4.5 text-accent"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                        />
+                        Ver trazabilidad
+                    </Link>
                 </div>
             </section>
 

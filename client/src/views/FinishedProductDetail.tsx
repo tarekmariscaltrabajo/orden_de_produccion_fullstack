@@ -5,6 +5,8 @@ import MovementDialog from "../components/MovementDialog"
 import type { finishedProductLoader } from "../loaders/finishedProductLoaders"
 import { movementKindLabels, type Movement, type MovementKind } from "../types/finishedProduct"
 import { positionLabels } from "../types/partNumber"
+import { traceLink } from "../utils/trace"
+import { LinkIcon } from "@heroicons/react/24/outline"
 import { formatDay, formatNumber } from "../utils/format"
 
 function Figure({
@@ -103,6 +105,17 @@ export default function FinishedProductDetail() {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2.5">
+                    <Link
+                        to={traceLink(`numeros-de-parte/${product.id}`, product.code)}
+                        className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                    >
+                        <LinkIcon
+                            className="size-4.5 text-accent"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                        />
+                        De qué lotes salió
+                    </Link>
                     <button
                         type="button"
                         onClick={() => setDialog("adjustment")}

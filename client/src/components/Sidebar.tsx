@@ -13,7 +13,7 @@ const modules: Module[] = [
     { label: "Catálogos", to: "/catalogos" },
     { label: "Órdenes", to: "/ordenes" },
     { label: "Producto terminado", to: "/producto-terminado" },
-    { label: "Trazabilidad" },
+    { label: "Trazabilidad", to: "/trazabilidad" },
     { label: "Administración" }
 ]
 
