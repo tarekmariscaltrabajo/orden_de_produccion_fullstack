@@ -40,6 +40,18 @@ const planFields = () => [id("dieId", "Die"), id("pressId", "Press"), shift(), c
 
 export const previewOrderValidator = planFields()
 
+// Who authorized a coil of another material than the die's, and why. Only asked when the
+// coil is of another material: the handler knows, from the plan
+const authorization = (field: string, label: string, max: number) =>
+    body(field)
+        .optional({ values: "null" })
+        .isString()
+        .withMessage(`${label} must be a string`)
+        .bail()
+        .trim()
+        .isLength({ max })
+        .withMessage(`${label} must be up to ${max} characters`)
+
 export const createOrderValidator = [
     body("number")
         .exists()
@@ -47,7 +59,9 @@ export const createOrderValidator = [
         .bail()
         .custom(isWholeNumber)
         .withMessage("Number must be a whole number from 1"),
-    ...planFields()
+    ...planFields(),
+    authorization("otherMaterialAuthorizedBy", "Who authorized", 80),
+    authorization("otherMaterialReason", "Reason", 255)
 ]
 
 export const orderNumberValidator = [

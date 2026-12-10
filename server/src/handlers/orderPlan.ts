@@ -1,6 +1,7 @@
 import { Transaction } from "sequelize"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import Die from "../models/Die.model"
+import Material from "../models/Material.model"
 import Press from "../models/Press.model"
 import PartNumber, { PartPosition } from "../models/PartNumber.model"
 import ProductionOrder from "../models/ProductionOrder.model"
@@ -33,13 +34,42 @@ export function startWeightOf(
     return last?.status === "closed" && last.leftoverKg !== null ? last.leftoverKg : coil.weightKg
 }
 
-// What a coil gives the next order made from it, or why it cannot go in one. A coil runs
-// with one die only, since its feed is that die's: once it has orders, only their die
-export async function coilForOrder(
+// The die an order is planned with, as far as the coil cares: its id and its material
+type DieForCoil = Pick<Die, "id" | "materialId"> & { material?: Pick<Material, "id" | "code"> }
+
+// When the coil is not of the die's material, what the order must say: the die's material,
+// the coil's and the die that one is for. Then someone in the plant authorizes it. Not when
+// the die has no material yet, nor for a coil that already ran on this die: it was then
+async function otherMaterialOf(
     coil: SteelCoil,
-    dieId: number | undefined,
+    die: DieForCoil | undefined,
+    ranBefore: boolean,
     transaction?: Transaction
 ) {
+    if (!die?.material || ranBefore || coil.materialId === die.materialId) return null
+    const coilMaterial = await Material.findByPk(coil.materialId, {
+        attributes: ["id", "code"],
+        include: [{ model: Die, attributes: ["id", "name"] }],
+        transaction
+    })
+    return {
+        dieMaterial: { id: die.material.id, code: die.material.code },
+        coilMaterial: { id: coilMaterial!.id, code: coilMaterial!.code },
+        coilMaterialDie: coilMaterial!.die
+            ? { id: coilMaterial!.die.id, name: coilMaterial!.die.name }
+            : null
+    }
+}
+
+// What a coil gives the next order made from it, or why it cannot go in one. A coil runs
+// with one die only, since its feed is that die's: once it has orders, only their die. A
+// coil of another material than the die's can, if someone authorizes it
+export async function coilForOrder(
+    coil: SteelCoil,
+    die: DieForCoil | undefined,
+    transaction?: Transaction
+) {
+    const dieId = die?.id
     const orders = await ProductionOrder.findAll({
         where: { coilId: coil.id },
         include: [{ model: Die, attributes: ["id", "name"] }],
@@ -69,8 +99,12 @@ export async function coilForOrder(
     }
 
     const startWeightKg = startWeightOf(coil, used[0])
+    const otherMaterial = problem
+        ? null
+        : await otherMaterialOf(coil, die, used.length > 0, transaction)
     return {
         problem,
+        otherMaterial,
         coilSequence,
         startWeightKg,
         strokes: strokes(startWeightKg, coil.grossWeightKg)
@@ -86,7 +120,8 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
 
     const die = await Die.findByPk(input.dieId, {
         include: [
-            { model: PartNumber, attributes: ["id", "code", "name", "position", "isActive"] }
+            { model: PartNumber, attributes: ["id", "code", "name", "position", "isActive"] },
+            { model: Material, attributes: ["id", "code"] }
         ],
         transaction
     })
@@ -115,7 +150,7 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
     })
     if (!coil) return fail({ status: 400, msg: "Coil does not exist", path: "coilFolio" })
     await coil.reload({ include: [materialInclude], transaction })
-    const usage = await coilForOrder(coil, die.id, transaction)
+    const usage = await coilForOrder(coil, die, transaction)
     if (usage.problem) return fail({ status: 409, path: "coilFolio", ...usage.problem })
 
     // The goal goes in an integer column. Only a coil with impossible measures gets there:
@@ -138,6 +173,7 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
             shift: input.shift,
             coilSequence: usage.coilSequence,
             subfolio: `${coil.folio}.${usage.coilSequence}`,
+            otherMaterial: usage.otherMaterial,
             startWeightKg: usage.startWeightKg,
             grossWeightKg: coil.grossWeightKg,
             scrapPercent: coil.scrapPercent,

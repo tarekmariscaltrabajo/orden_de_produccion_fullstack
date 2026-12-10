@@ -142,6 +142,14 @@ class ProductionOrder extends Model {
     @Column({ type: DataType.DATE })
     declare closedAt: Date | null
 
+    // A coil of another material than the die's runs only when someone in the plant
+    // authorizes it: who did and why. Both null when the coil is of the die's material
+    @Column({ type: DataType.STRING(80) })
+    declare otherMaterialAuthorizedBy: string | null
+
+    @Column({ type: DataType.STRING(255) })
+    declare otherMaterialReason: string | null
+
     // The strokes its hours used and the steel they took. Only with its part numbers and hours,
     // as the detail brings them. Not stored
     @Column({

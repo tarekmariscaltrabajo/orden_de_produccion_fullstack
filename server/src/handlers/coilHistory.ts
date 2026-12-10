@@ -4,7 +4,7 @@ import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import SteelCoil, { CoilStatus } from "../models/SteelCoil.model"
-import { hoursInclude } from "../models/includes"
+import { hoursInclude, partNumbersInclude } from "../models/includes"
 import { goalPieces, strokes } from "./orderMath"
 import { startWeightOf } from "./orderPlan"
 
@@ -68,10 +68,25 @@ function consumptionOf(coil: SteelCoil, order: ProductionOrder) {
     }
 }
 
+// The part numbers a die makes, by position, as an order would take them: its active ones
+type DiePart = Pick<ProductionOrderPart, "position" | "piecesPerStroke"> & {
+    partNumber: Pick<PartNumber, "id" | "code" | "name">
+}
+function partsOfDie(die: Die): DiePart[] {
+    return (die.partNumbers ?? [])
+        .filter((part) => part.isActive && part.position)
+        .map((part) => ({
+            position: part.position!,
+            piecesPerStroke: die.piecesPerStroke,
+            partNumber: { id: part.id, code: part.code, name: part.name }
+        }))
+}
+
 // What the coil's next order would start with, and the pieces it would give with the die of
-// its earlier orders: a coil always runs on the same die. None while an order has it on a
-// press, nor for a consumed or inactive coil
-function nextOrderOf(coil: SteelCoil, orders: ProductionOrder[]) {
+// its earlier orders: a coil always runs on the same die. A coil that has not run yet goes to
+// the die of its material, if one has it. None while an order has it on a press, nor for a
+// consumed or inactive coil
+function nextOrderOf(coil: SteelCoil, orders: ProductionOrder[], materialDie: Die | null) {
     const used = orders.filter((order) => order.status !== "inactive")
     if (coil.status === "consumed" || coil.status === "inactive") return null
     if (used.some((order) => order.status === "open")) return null
@@ -80,26 +95,33 @@ function nextOrderOf(coil: SteelCoil, orders: ProductionOrder[]) {
     const startWeightKg = startWeightOf(coil, last)
     const strokeCount = strokes(startWeightKg, coil.grossWeightKg)
     const sequence = orders.length > 0 ? orders.at(-1)!.coilSequence + 1 : 0
+    const die = last ? last.die! : materialDie
+    const parts: DiePart[] = last
+        ? (last.parts ?? []).map((part) => ({
+              position: part.position,
+              piecesPerStroke: part.piecesPerStroke,
+              partNumber: part.partNumber!
+          }))
+        : materialDie
+          ? partsOfDie(materialDie)
+          : []
     return {
         subfolio: `${coil.folio}.${sequence}`,
         startWeightKg,
         strokes: strokeCount,
-        die: last
-            ? {
-                  id: last.die!.id,
-                  name: last.die!.name,
-                  kind: last.die!.kind,
-                  piecesPerStroke: last.die!.piecesPerStroke
-              }
+        die: die
+            ? { id: die.id, name: die.name, kind: die.kind, piecesPerStroke: die.piecesPerStroke }
             : null,
-        parts: (last?.parts ?? []).map((part) => ({
+        // Where the die comes from: the coil's orders, or its material when it has none
+        dieFrom: last ? "orders" : materialDie ? "material" : null,
+        parts: parts.map((part) => ({
             position: part.position,
             piecesPerStroke: part.piecesPerStroke,
             goalPieces: goalPieces(strokeCount, part.piecesPerStroke, coil.scrapPercent),
             partNumber: {
-                id: part.partNumber!.id,
-                code: part.partNumber!.code,
-                name: part.partNumber!.name
+                id: part.partNumber.id,
+                code: part.partNumber.code,
+                name: part.partNumber.name
             }
         }))
     }
@@ -113,6 +135,7 @@ type LogEvent =
           event: "orderCreated"
           order: OrderOfEvent
           startWeightKg: number
+          otherMaterial: { dieName: string; authorizedBy: string; reason: string } | null
           coilStatus: CoilStatus
       }
     | {
@@ -149,6 +172,13 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
             event: "orderCreated",
             order: ofEvent,
             startWeightKg: order.startWeightKg,
+            otherMaterial: order.otherMaterialAuthorizedBy
+                ? {
+                      dieName: order.die!.name,
+                      authorizedBy: order.otherMaterialAuthorizedBy,
+                      reason: order.otherMaterialReason ?? ""
+                  }
+                : null,
             coilStatus: "in_process"
         })
         if (order.status === "closed") {
@@ -191,12 +221,23 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
     ]
 }
 
+// The die of the coil's material, with its part numbers, for a coil that has not run yet
+function dieOfMaterial(coil: SteelCoil) {
+    return Die.findOne({
+        where: { materialId: coil.materialId, isActive: true },
+        attributes: ["id", "name", "kind", "piecesPerStroke"],
+        include: [partNumbersInclude]
+    })
+}
+
 // What the coil's detail adds to its data: its consumptions, its next order and its log
 export async function historyOf(coil: SteelCoil) {
     const orders = await ordersOf(coil)
+    const ran = orders.some((order) => order.status !== "inactive")
+    const materialDie = ran ? null : await dieOfMaterial(coil)
     return {
         consumptions: orders.map((order) => consumptionOf(coil, order)),
-        nextOrder: nextOrderOf(coil, orders),
+        nextOrder: nextOrderOf(coil, orders, materialDie),
         log: logOf(coil, orders)
     }
 }

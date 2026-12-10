@@ -1,9 +1,11 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { Op, Sequelize, WhereOptions } from "sequelize"
+import { Op, OrderItem, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import Press from "../models/Press.model"
+import Die from "../models/Die.model"
+import Material from "../models/Material.model"
 import ProductionOrder, { ORDER_STATUSES } from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
@@ -87,19 +89,28 @@ export const getOrderById: RequestHandler<{ id: string }> = async (req, res) => 
 }
 
 // Whether a coil can go in a new order, and with what: for the folio typed in the form.
-// With a die, a coil that ran on another die cannot
+// With a die, a coil that ran on another die cannot, and one of another material than the
+// die's says so: the order will need who authorized it
 export const getCoilForOrder: RequestHandler<{ folio: string }> = async (req, res) => {
     const { folio, dieId } = matchedData(req)
     const coil = await SteelCoil.findOne({ where: { folio }, include: [materialInclude] })
     if (!coil) {
         return res.status(404).json({ errors: [{ msg: "Coil not found" }] })
     }
-    const usage = await coilForOrder(coil, dieId)
+    // A die that does not exist checks nothing, as when none is picked
+    const die = dieId
+        ? await Die.findByPk(dieId, {
+              attributes: ["id", "materialId"],
+              include: [{ model: Material, attributes: ["id", "code"] }]
+          })
+        : null
+    const usage = await coilForOrder(coil, die ?? undefined)
     res.json({
         data: {
             coil,
             usable: usage.problem === null,
             problem: usage.problem,
+            otherMaterial: usage.otherMaterial,
             coilSequence: usage.coilSequence,
             subfolio: `${coil.folio}.${usage.coilSequence}`,
             startWeightKg: usage.startWeightKg,
@@ -142,10 +153,16 @@ const COIL_OPTIONS_LIMIT = 10
 
 // The coils the folio field suggests while it is typed: only those that can go in a new
 // order, available or partial. The search matches the start of the folio, or part of the
-// material's code. With a die, a coil that ran on another die does not show. Without a
-// search, the newest folios first
+// material's code. With a die, a coil that ran on another die does not show, and those of
+// the die's material come first: one of another material needs an authorization, so it says
+// so. Without a search, the newest folios first
 export const getCoilOptions: RequestHandler = async (req, res) => {
     const { search, dieId } = matchedData(req)
+    const die = dieId ? await Die.findByPk(dieId, { attributes: ["id", "materialId"] }) : null
+    const dieMaterialId = die?.materialId ?? null
+    // A partial coil here already ran on this die: its material was fine, or authorized then
+    const isOtherMaterial = (coil: SteelCoil) =>
+        dieMaterialId !== null && coil.materialId !== dieMaterialId && coil.status !== "partial"
 
     const conditions: WhereOptions<SteelCoil>[] = [{ status: ["available", "partial"] }]
     // The same rule as coilForOrder: out only if an order that counts used another die.
@@ -171,10 +188,22 @@ export const getCoilOptions: RequestHandler = async (req, res) => {
     }
 
     const coils = await SteelCoil.findAll({
-        attributes: ["id", "folio", "status", "weightKg"],
+        attributes: ["id", "folio", "status", "weightKg", "materialId"],
         where: { [Op.and]: conditions },
         include: [{ ...materialInclude, attributes: ["id", "code"] }],
-        order: [["folio", search ? "ASC" : "DESC"]],
+        order: [
+            ...(dieMaterialId !== null
+                ? [
+                      [
+                          Sequelize.literal(
+                              `CASE WHEN "SteelCoil"."materialId" = ${Number(dieMaterialId)} OR "SteelCoil"."status" = 'partial' THEN 0 ELSE 1 END`
+                          ),
+                          "ASC"
+                      ] as OrderItem
+                  ]
+                : []),
+            ["folio", search ? "ASC" : "DESC"]
+        ],
         limit: COIL_OPTIONS_LIMIT
     })
     // The weight a new order would start with, as coilForOrder gives it: a partial coil's
@@ -194,7 +223,8 @@ export const getCoilOptions: RequestHandler = async (req, res) => {
             folio: coil.folio,
             status: coil.status,
             startWeightKg: startWeightOf(coil, lastOf(coil.id)),
-            material: { id: coil.material!.id, code: coil.material!.code }
+            material: { id: coil.material!.id, code: coil.material!.code },
+            otherMaterial: isOtherMaterial(coil)
         }))
     })
 }
@@ -222,13 +252,39 @@ export const previewOrder: RequestHandler = async (req, res) => {
     res.json({ data: planBody(plan!) })
 }
 
-// Creates the order and puts its coil in process, in one transaction
+// What an order with a coil of another material is missing: who authorized it and why
+function authorizationErrors(authorizedBy: string | undefined, reason: string | undefined) {
+    const errors = []
+    if (!authorizedBy) {
+        errors.push({
+            msg: "Who authorized is required for a coil of another material",
+            path: "otherMaterialAuthorizedBy"
+        })
+    }
+    if (!reason) {
+        errors.push({
+            msg: "Reason is required for a coil of another material",
+            path: "otherMaterialReason"
+        })
+    }
+    return errors
+}
+
+// Creates the order and puts its coil in process, in one transaction. A coil of another
+// material than the die's needs who authorized it and why; with the die's material, both
+// are left out even if sent
 export const createOrder: RequestHandler = async (req, res) => {
     const { number, dieId, pressId, shift, coilFolio } = matchedData(req)
+    const { otherMaterialAuthorizedBy, otherMaterialReason } = matchedData(req)
 
     const result = await db.transaction(async (transaction) => {
         const { error, plan } = await planOrder({ dieId, pressId, shift, coilFolio }, transaction)
         if (error) return { error, order: null }
+        const otherMaterial = plan!.otherMaterial !== null
+        if (otherMaterial) {
+            const errors = authorizationErrors(otherMaterialAuthorizedBy, otherMaterialReason)
+            if (errors.length > 0) return { error: null, missing: errors, order: null }
+        }
 
         const order = await ProductionOrder.create(
             {
@@ -244,7 +300,9 @@ export const createOrder: RequestHandler = async (req, res) => {
                 grossWeightKg: plan!.grossWeightKg,
                 scrapPercent: plan!.scrapPercent,
                 strokes: plan!.strokes,
-                status: "open"
+                status: "open",
+                otherMaterialAuthorizedBy: otherMaterial ? otherMaterialAuthorizedBy : null,
+                otherMaterialReason: otherMaterial ? otherMaterialReason : null
             },
             { transaction }
         )
@@ -265,6 +323,9 @@ export const createOrder: RequestHandler = async (req, res) => {
     if (result.error) {
         const { status, body } = errorResponse(result.error)
         return res.status(status).json(body)
+    }
+    if ("missing" in result && result.missing) {
+        return res.status(400).json({ errors: result.missing })
     }
     await result.order!.reload({ include: orderIncludes })
     res.status(201).json({ data: result.order })
