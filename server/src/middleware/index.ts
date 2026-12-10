@@ -11,7 +11,9 @@ import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import { pressOrderCount } from "../handlers/press"
 import {
     dieInclude,
+    dieMaterialInclude,
     diesInclude,
+    materialDieInclude,
     orderDetailIncludes,
     partNumbersInclude,
     pressesInclude
@@ -37,6 +39,7 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     steel_coils_folio_key: { msg: "Folio already exists", path: "folio" },
     part_numbers_code_key: { msg: "Code already exists", path: "code" },
     dies_name_key: { msg: "Name already exists", path: "name" },
+    dies_materialId_key: { msg: "Material belongs to another die", path: "materialId" },
     presses_number_key: { msg: "Number already exists", path: "number" },
     part_numbers_dieId_position_key: {
         msg: "The die already has a part number in that position",
@@ -68,7 +71,7 @@ export const notFound: RequestHandler = (req, res) => {
 }
 
 export const validateMaterialExists: RequestHandler<{ id: string }> = async (req, res, next) => {
-    const material = await Material.findByPk(req.params.id)
+    const material = await Material.findByPk(req.params.id, { include: [materialDieInclude] })
     if (!material) {
         return res.status(404).json({ errors: [{ msg: "Material not found" }] })
     }
@@ -96,7 +99,7 @@ export const validatePartNumberExists: RequestHandler<{ id: string }> = async (r
 
 export const validateDieExists: RequestHandler<{ id: string }> = async (req, res, next) => {
     const die = await Die.findByPk(req.params.id, {
-        include: [partNumbersInclude, pressesInclude],
+        include: [partNumbersInclude, pressesInclude, dieMaterialInclude],
         order: [[{ model: Press, as: "presses" }, "number", "ASC"]]
     })
     if (!die) {

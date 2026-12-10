@@ -10,10 +10,10 @@ paths:
                 - $ref: "#/components/parameters/Limit"
                 - name: sort
                   in: query
-                  description: "The column to sort by, empty values last and ties in the usual order. The coils counts the coils in use; status puts active ones first. Without it, by code."
+                  description: "The column to sort by, empty values last and ties in the usual order. The coils counts the coils in use; die by its name; status puts active ones first. Without it, by code."
                   schema:
                       type: string
-                      enum: [code, description, coils, status]
+                      enum: [code, description, coils, die, status]
                 - $ref: "#/components/parameters/Direction"
                 - name: includeInactive
                   in: query

@@ -214,6 +214,19 @@ describe("GET /api/home", () => {
         ])
     })
 
+    it("lists active dies without material, until each has its own", async () => {
+        let { pending } = await home()
+        expect(pending.diesWithoutMaterial).toEqual([
+            { id: 1, name: "TRP-CO-ALB-3004-LR" },
+            { id: 2, name: "TRP-ED-WL-4000-C4" }
+        ])
+
+        await Die.update({ materialId: 1 }, { where: { id: 1 } })
+        await Die.update({ isActive: false }, { where: { id: 2 } })
+        pending = (await home()).pending
+        expect(pending.diesWithoutMaterial).toEqual([])
+    })
+
     it("tells the latest things that happened, newest first", async () => {
         at(10)
         await createOrder({ number: 9973, dieId: 1, pressId: 2, coilFolio: 9054 })

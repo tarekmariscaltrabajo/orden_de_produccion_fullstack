@@ -3,6 +3,7 @@ import { matchedData } from "express-validator"
 import { literal, Op, WhereOptions } from "sequelize"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
+import { materialDieInclude } from "../models/includes"
 import { likeContains } from "./search"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -13,10 +14,12 @@ const activeCoilCount = literal(
     `(SELECT COUNT(*)::int FROM steel_coils WHERE steel_coils."materialId" = "Material"."id" AND steel_coils.status <> 'inactive')`
 )
 
-// The columns the list can be sorted by: coils counts those in use, as the list shows
+// The columns the list can be sorted by: coils counts those in use, as the list shows. The
+// die by its name, materials without one last
 export const materialSorts: SortColumns = {
     code: [text("Material.code")],
     description: [text("Material.description")],
+    die: [text("die.name")],
     coils: [activeCoilCount],
     status: [activeFirst("Material.isActive")]
 }
@@ -39,6 +42,7 @@ export const getMaterials: RequestHandler = async (req, res) => {
         Material.findAndCountAll({
             where,
             attributes: { include: [[activeCoilCount, "coilCount"]] },
+            include: [materialDieInclude],
             order: sortOrder(materialSorts, [["code", "ASC"]], sort, direction),
             ...window
         })
@@ -60,7 +64,8 @@ export const createMaterial: RequestHandler = async (req, res) => {
         description: description || null,
         isActive: isActive ?? true
     })
-    res.status(201).json({ data: material })
+    // A new material has no die yet: the die picks it
+    res.status(201).json({ data: { ...material.toJSON(), die: null } })
 }
 
 // A material that coils already use keeps its code, so the traceability of those coils

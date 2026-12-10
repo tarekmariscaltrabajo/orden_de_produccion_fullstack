@@ -1,11 +1,12 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { Op, WhereOptions } from "sequelize"
+import { Op, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Die, { DIE_KINDS } from "../models/Die.model"
 import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
-import { partNumbersInclude, pressesInclude } from "../models/includes"
+import Material from "../models/Material.model"
+import { dieMaterialInclude, partNumbersInclude, pressesInclude } from "../models/includes"
 import { likeContains } from "./search"
 import { activeFirst, column, rank, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -23,16 +24,47 @@ async function pressesError(pressIds: number[], current: number[] = []) {
     return undefined
 }
 
+// What is wrong with the material picked for a die, if anything. It must exist and be active,
+// and be of no other die: a batch of coils is ordered for one die. The one the die has can
+// stay even after it was deactivated. null takes the material away
+async function materialError(materialId: number | null | undefined, die?: Die) {
+    if (materialId === undefined || materialId === null) return undefined
+    if (materialId === die?.materialId) return undefined
+    const material = await Material.findByPk(materialId)
+    if (!material) return { status: 400, msg: "Material does not exist", path: "materialId" }
+    if (!material.isActive) return { status: 400, msg: "Material is inactive", path: "materialId" }
+    const owner = await Die.findOne({ where: { materialId }, attributes: ["id", "name"] })
+    if (owner && owner.id !== die?.id) {
+        return {
+            status: 409,
+            msg: "Material belongs to another die",
+            path: "materialId",
+            details: { dieId: owner.id, dieName: owner.name }
+        }
+    }
+    return undefined
+}
+
+const dieIncludes = [partNumbersInclude, pressesInclude, dieMaterialInclude]
+
 // Each die with its presses in number order
 const dieOrder = [
     ["name", "ASC"],
     [{ model: Press, as: "presses" }, "number", "ASC"]
 ] as const
 
-// The columns the list can be sorted by. The type goes LR first, then C1, C2, C4
+// The code of a die's material, without minding capitals. As a subquery: the page of dies is
+// taken in a subquery of its own, because of the presses, which cannot see the material's join
+const dieMaterialCode = Sequelize.literal(
+    `(SELECT lower(m."code") FROM "materials" m WHERE m."id" = "Die"."materialId")`
+)
+
+// The columns the list can be sorted by. The type goes LR first, then C1, C2, C4. The
+// material by its code, dies without one last
 export const dieSorts: SortColumns = {
     name: [text("Die.name")],
     type: [rank("Die.kind", DIE_KINDS), column("Die.piecesPerStroke")],
+    material: [dieMaterialCode],
     status: [activeFirst("Die.isActive")]
 }
 
@@ -59,7 +91,7 @@ export const getDies: RequestHandler = async (req, res) => {
     const { rows, meta } = await findPage(page, limit, (window) =>
         Die.findAndCountAll({
             where,
-            include: [partNumbersInclude, pressesInclude],
+            include: dieIncludes,
             order: sortOrder(dieSorts, [...dieOrder] as never, sort, direction),
             distinct: true,
             ...window
@@ -83,11 +115,17 @@ export const createDie: RequestHandler = async (req, res) => {
         speedGpm,
         notes,
         isActive,
-        pressIds = []
+        pressIds = [],
+        materialId
     } = matchedData(req)
     const error = await pressesError(pressIds)
     if (error) {
         return res.status(400).json({ errors: [error] })
+    }
+    const materialProblem = await materialError(materialId)
+    if (materialProblem) {
+        const { status, ...problem } = materialProblem
+        return res.status(status).json({ errors: [problem] })
     }
 
     const die = await db.transaction(async (transaction) => {
@@ -98,14 +136,15 @@ export const createDie: RequestHandler = async (req, res) => {
                 piecesPerStroke,
                 speedGpm: speedGpm ?? null,
                 notes: notes || null,
-                isActive: isActive ?? true
+                isActive: isActive ?? true,
+                materialId: materialId ?? null
             },
             { transaction }
         )
         await created.$set("presses", pressIds, { transaction })
         return created
     })
-    await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
+    await die.reload({ include: dieIncludes, order: dieOrder as never })
     res.status(201).json({ data: die })
 }
 
@@ -113,7 +152,8 @@ export const createDie: RequestHandler = async (req, res) => {
 // C2): the positions of its part numbers depend on the kind, and the pieces on what it makes.
 // Without pressIds the die keeps its presses, so a form that does not show them leaves them
 export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
-    const { name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds } = matchedData(req)
+    const { name, kind, piecesPerStroke, speedGpm, notes, isActive, pressIds, materialId } =
+        matchedData(req)
     const die = req.die!
     const kindChanges = kind !== die.kind
     const piecesChange = piecesPerStroke !== die.piecesPerStroke
@@ -140,6 +180,11 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
             return res.status(400).json({ errors: [error] })
         }
     }
+    const materialProblem = await materialError(materialId, die)
+    if (materialProblem) {
+        const { status, ...problem } = materialProblem
+        return res.status(status).json({ errors: [problem] })
+    }
 
     await db.transaction(async (transaction) => {
         await die.update(
@@ -149,7 +194,8 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
                 piecesPerStroke,
                 speedGpm: speedGpm ?? null,
                 notes: notes || null,
-                isActive
+                isActive,
+                ...(materialId !== undefined && { materialId })
             },
             { transaction }
         )
@@ -157,6 +203,6 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
             await die.$set("presses", pressIds, { transaction })
         }
     })
-    await die.reload({ include: [partNumbersInclude, pressesInclude], order: dieOrder as never })
+    await die.reload({ include: dieIncludes, order: dieOrder as never })
     res.json({ data: die })
 }

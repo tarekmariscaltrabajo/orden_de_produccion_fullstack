@@ -1,4 +1,5 @@
 import Die from "./Die.model"
+import Material from "./Material.model"
 import PartNumber from "./PartNumber.model"
 import Press from "./Press.model"
 import SteelCoil, { materialInclude } from "./SteelCoil.model"
@@ -14,6 +15,18 @@ import { literal } from "sequelize"
 export const dieInclude = {
     model: Die,
     attributes: ["id", "name", "kind", "piecesPerStroke", "isActive"]
+}
+
+// The material of a die's coils
+export const dieMaterialInclude = {
+    model: Material,
+    attributes: ["id", "code", "isActive"]
+}
+
+// The die a material's coils are for
+export const materialDieInclude = {
+    model: Die,
+    attributes: ["id", "name", "isActive"]
 }
 
 // The presses a die can run on. Their order goes in the query's own order, as
@@ -42,11 +55,15 @@ export const partNumbersInclude = {
     ] as [string, string][]
 }
 
-// What goes along with an order: its coil and material, die, press and part numbers.
-// The part numbers in the die's order: left, right, then center
+// What goes along with an order: its coil and material, die with its material, press and part
+// numbers. The part numbers in the die's order: left, right, then center
 export const orderIncludes = [
     { model: SteelCoil, attributes: ["id", "folio", "status"], include: [materialInclude] },
-    { model: Die, attributes: ["id", "name", "kind", "piecesPerStroke"] },
+    {
+        model: Die,
+        attributes: ["id", "name", "kind", "piecesPerStroke"],
+        include: [{ model: Material, attributes: ["id", "code"] }]
+    },
     { model: Press, attributes: ["id", "number"] },
     {
         model: ProductionOrderPart,

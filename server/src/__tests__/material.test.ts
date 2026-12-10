@@ -2,6 +2,7 @@ import request from "supertest"
 import server from "../server"
 import db from "../config/db"
 import Material from "../models/Material.model"
+import Die from "../models/Die.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
@@ -506,5 +507,52 @@ describe("DELETE /api/materials/:id", () => {
 
         expect(res.status).toBe(404)
         expect(await Material.count()).toBe(1)
+    })
+})
+
+describe("die of a material", () => {
+    const codes = (res: request.Response) =>
+        res.body.data.map((material: { code: string }) => material.code)
+
+    beforeEach(async () => {
+        await createMaterial(validMaterial)
+        await createMaterial({ code: "AC-CMAL0203LR" })
+        await createMaterial({ code: "AC-GALV-1.2" })
+        await Die.create({ name: "TRP-CO-ALB-3004-LR", kind: "LR", materialId: 1 })
+        await Die.create({ name: "TRP-LW-NCA-225_226-LR", kind: "LR", materialId: 2 })
+    })
+
+    it("says which die each material is for, or none", async () => {
+        const list = await request(server).get("/api/materials")
+        const detail = await request(server).get("/api/materials/1")
+
+        expect(list.body.data.map((material: { die: unknown }) => material.die)).toEqual([
+            { id: 2, name: "TRP-LW-NCA-225_226-LR", isActive: true },
+            { id: 1, name: "TRP-CO-ALB-3004-LR", isActive: true },
+            null
+        ])
+        expect(detail.body.data.die).toEqual({ id: 1, name: "TRP-CO-ALB-3004-LR", isActive: true })
+    })
+
+    it("creates a material without die: the die picks it", async () => {
+        const res = await createMaterial({ code: "AC-NUEVO" })
+
+        expect(res.body.data.die).toBeNull()
+    })
+
+    it("keeps its die when it is edited", async () => {
+        const res = await request(server)
+            .put("/api/materials/1")
+            .send({ code: "AC-CMAL3004LR", description: "Rolado", isActive: true })
+
+        expect(res.body.data.die).toMatchObject({ id: 1 })
+    })
+
+    it("sorts by die, materials without one last either way", async () => {
+        const up = await request(server).get("/api/materials?sort=die&direction=asc")
+        const down = await request(server).get("/api/materials?sort=die&direction=desc")
+
+        expect(codes(up)).toEqual(["AC-CMAL3004LR", "AC-CMAL0203LR", "AC-GALV-1.2"])
+        expect(codes(down)).toEqual(["AC-CMAL0203LR", "AC-CMAL3004LR", "AC-GALV-1.2"])
     })
 })

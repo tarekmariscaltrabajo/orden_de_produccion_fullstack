@@ -1,4 +1,14 @@
-import { Table, Column, Model, DataType, HasMany, BelongsToMany } from "sequelize-typescript"
+import {
+    Table,
+    Column,
+    Model,
+    DataType,
+    HasMany,
+    BelongsToMany,
+    ForeignKey,
+    BelongsTo
+} from "sequelize-typescript"
+import Material from "./Material.model"
 import PartNumber from "./PartNumber.model"
 import Press from "./Press.model"
 import DiePress from "./DiePress.model"
@@ -51,6 +61,26 @@ class Die extends Model {
         defaultValue: true
     })
     declare isActive: boolean
+
+    // Declared here, and not left to Sequelize, so they keep the place they have in the table:
+    // a migration adds each new column after them
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare createdAt: Date
+
+    @Column({ type: DataType.DATE, allowNull: false })
+    declare updatedAt: Date
+
+    // The material of the coils it runs: a batch of coils ordered for the die gets its code.
+    // A material is of one die only. Optional while the dies of before get theirs
+    @ForeignKey(() => Material)
+    @Column({
+        type: DataType.INTEGER,
+        unique: "dies_materialId_key"
+    })
+    declare materialId: number | null
+
+    @BelongsTo(() => Material, { onUpdate: "CASCADE", onDelete: "RESTRICT" })
+    declare material?: Material
 
     @HasMany(() => PartNumber)
     declare partNumbers?: PartNumber[]

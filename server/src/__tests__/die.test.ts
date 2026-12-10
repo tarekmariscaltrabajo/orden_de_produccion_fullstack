@@ -2,6 +2,7 @@ import request from "supertest"
 import server from "../server"
 import db from "../config/db"
 import Die from "../models/Die.model"
+import Material from "../models/Material.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
@@ -536,5 +537,127 @@ describe("part numbers of a die", () => {
 
         expect(res.status).toBe(200)
         expect(res.body.data.piecesPerStroke).toBe(4)
+    })
+})
+
+describe("material of a die", () => {
+    beforeEach(async () => {
+        await Material.truncate({ cascade: true, restartIdentity: true })
+        await Material.create({ code: "AC-CMAL3004LR" })
+        await Material.create({ code: "AC-CMAL0203LR" })
+        await Material.create({ code: "AC-VIEJO", isActive: false })
+    })
+
+    it("creates a die with its material", async () => {
+        const res = await createDie({ ...lrDie, materialId: 1 })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({
+            materialId: 1,
+            material: { id: 1, code: "AC-CMAL3004LR", isActive: true }
+        })
+    })
+
+    it("creates a die without material, which is optional for now", async () => {
+        const res = await createDie(lrDie)
+
+        expect(res.status).toBe(201)
+        expect(res.body.data).toMatchObject({ materialId: null, material: null })
+    })
+
+    it("returns 409 when another die has the material", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+        const res = await createDie({ ...validDie, materialId: 1 })
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([
+            {
+                msg: "Material belongs to another die",
+                path: "materialId",
+                details: { dieId: 1, dieName: "TRP-CO-ALB-3004-LR" }
+            }
+        ])
+    })
+
+    it.each([
+        [99, "Material does not exist"],
+        [3, "Material is inactive"]
+    ])("returns 400 for material %s", async (materialId, msg) => {
+        const res = await createDie({ ...lrDie, materialId })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([{ msg, path: "materialId" }])
+    })
+
+    it.each(["1", 0, 1.5, true])("returns 400 for a materialId like %p", async (materialId) => {
+        const res = await createDie({ ...lrDie, materialId })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual([
+            { msg: "Material must be a valid id or null", path: "materialId" }
+        ])
+    })
+
+    it("keeps the material when an edit leaves it out, and takes it away with null", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+        const kept = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true })
+        const removed = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true, materialId: null })
+
+        expect(kept.body.data).toMatchObject({ materialId: 1 })
+        expect(removed.body.data).toMatchObject({ materialId: null, material: null })
+    })
+
+    it("changes the material, and keeps one that was deactivated after", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+        const changed = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true, materialId: 2 })
+        await Material.update({ isActive: false }, { where: { id: 2 } })
+        const kept = await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true, materialId: 2 })
+
+        expect(changed.body.data).toMatchObject({ materialId: 2 })
+        expect(kept.status).toBe(200)
+    })
+
+    it("frees the material for another die once it is changed", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+        await request(server)
+            .put("/api/dies/1")
+            .send({ ...lrDie, isActive: true, materialId: 2 })
+        const res = await createDie({ ...validDie, materialId: 1 })
+
+        expect(res.status).toBe(201)
+    })
+
+    it("shows the material in the list and the detail", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+
+        const list = await request(server).get("/api/dies")
+        const detail = await request(server).get("/api/dies/1")
+
+        expect(list.body.data[0].material).toEqual({ id: 1, code: "AC-CMAL3004LR", isActive: true })
+        expect(detail.body.data.material).toEqual({
+            id: 1,
+            code: "AC-CMAL3004LR",
+            isActive: true
+        })
+    })
+
+    it("sorts by material, dies without one last either way", async () => {
+        await createDie({ ...lrDie, materialId: 1 })
+        await createDie({ ...validDie, materialId: 2 })
+        await createDie({ name: "TRP-ZZ-SIN-C1", kind: "C", piecesPerStroke: 1 })
+
+        const up = await request(server).get("/api/dies?sort=material&direction=asc")
+        const down = await request(server).get("/api/dies?sort=material&direction=desc")
+
+        expect(names(up)).toEqual(["TRP-TI-P42-104-C2", "TRP-CO-ALB-3004-LR", "TRP-ZZ-SIN-C1"])
+        expect(names(down)).toEqual(["TRP-CO-ALB-3004-LR", "TRP-TI-P42-104-C2", "TRP-ZZ-SIN-C1"])
     })
 })
