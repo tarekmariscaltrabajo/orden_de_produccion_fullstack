@@ -314,9 +314,12 @@ export default function CoilForm({
                                         </select>
                                     )}
                                 </Field>
-                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center justify-between gap-2">
                                     {materialDie ? (
-                                        <span role="status" className="text-xs text-success">
+                                        <span
+                                            role="status"
+                                            className="min-w-0 text-xs text-success"
+                                        >
                                             Para el troquel{" "}
                                             <span className="font-mono font-semibold">
                                                 {materialDie.name}
@@ -324,14 +327,14 @@ export default function CoilForm({
                                             .
                                         </span>
                                     ) : (
-                                        <span className="text-xs text-ink-soft">
+                                        <span className="min-w-0 text-xs text-ink-soft">
                                             Del catálogo de materiales
                                         </span>
                                     )}
                                     <button
                                         type="button"
                                         onClick={() => setIsMaterialDialogOpen(true)}
-                                        className="btn-secondary flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                        className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
                                     >
                                         <PlusIcon
                                             className="size-3.5"
@@ -365,18 +368,18 @@ export default function CoilForm({
                                     </select>
                                 )}
                             </Field>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs text-ink-soft">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="min-w-0 text-xs text-ink-soft">
                                     {isLocked
                                         ? "Se puede corregir: no cambia ningún cálculo"
                                         : isProposed
-                                          ? "El del último rollo de este material. Cámbialo si no es"
-                                          : "El de la factura. Opcional por ahora"}
+                                          ? "Del último rollo de este material"
+                                          : "El de la factura · opcional"}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setIsSupplierDialogOpen(true)}
-                                    className="btn-secondary flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                    className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
                                 >
                                     <PlusIcon
                                         className="size-3.5"
