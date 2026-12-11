@@ -102,10 +102,13 @@ function PressRow({ order, today }: { order: HomeOpenOrder; today: string }) {
             {...rowLink(`/ordenes/${order.id}`)}
             // One line from 1280 px: press, order, the two sides and the status. Narrower, the
             // sides go to a second line; on a phone, everything stacks
-            className={`grid gap-x-5 gap-y-3 rounded-xl border bg-white px-4.5 py-3.5 md:grid-cols-[7rem_minmax(0,1fr)_12.5rem] md:items-center xl:grid-cols-[7rem_minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)_12.5rem] ${rowLinkClass} ${
-                order.stale ? "border-warning ring-1 ring-warning" : "border-line"
-            }`}
+            className={`relative grid gap-x-5 gap-y-3 overflow-hidden rounded-xl border border-line bg-white px-4.5 py-3.5 md:grid-cols-[7rem_minmax(0,1fr)_12.5rem] md:items-center xl:grid-cols-[7rem_minmax(0,1fr)_minmax(0,12rem)_minmax(0,12rem)_12.5rem] ${rowLinkClass}`}
         >
+            {/* A press without captures is marked by a stripe on its left and a label, so several
+                of them do not paint the whole page */}
+            {order.stale && (
+                <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-warning" />
+            )}
             <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-1">
                 <span className="text-xl font-bold">Prensa {order.press.number}</span>
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
@@ -130,14 +133,18 @@ function PressRow({ order, today }: { order: HomeOpenOrder; today: string }) {
                     {order.die.name}
                 </span>
             </div>
-            <p
-                className={`text-[13px] xl:order-last ${
-                    order.stale
-                        ? "rounded-md bg-warning-bg px-2.5 py-2 font-semibold text-warning-text"
-                        : "text-ink-soft"
-                }`}
-            >
-                {status}
+            <p className="text-[13px] text-ink-soft xl:order-last">
+                {order.stale ? (
+                    <span className="inline-flex items-start gap-2 rounded-lg border border-warning/45 bg-white px-2.5 py-1.5 font-semibold text-warning-text">
+                        <span
+                            aria-hidden="true"
+                            className="mt-1.25 size-2 shrink-0 rounded-full bg-warning"
+                        />
+                        {status}
+                    </span>
+                ) : (
+                    status
+                )}
             </p>
             {/* From 1280 px the sides take their own columns, between the order and the status.
                 A C die has one side: an empty cell keeps the status in its column */}
