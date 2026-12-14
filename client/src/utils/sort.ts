@@ -183,6 +183,14 @@ export const partNumberSortColumns: SortColumn[] = [
     catalogStatus
 ]
 
+export const userSortColumns: SortColumn[] = [
+    { param: "usuario", api: "username", label: "Usuario", kind: "text" },
+    { param: "nombre", api: "name", label: "Nombre", kind: "text" },
+    { param: "rol", api: "role", label: "Rol", kind: "text" },
+    { param: "entrada", api: "lastLogin", label: "Última entrada", kind: "date" },
+    catalogStatus
+]
+
 export const dieSortColumns: SortColumn[] = [
     { param: "nombre", api: "name", label: "Nombre", kind: "text" },
     {

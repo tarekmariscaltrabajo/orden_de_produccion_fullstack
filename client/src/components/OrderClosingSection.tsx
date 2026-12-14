@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { expectedLeftoverKg, type OrderDetail } from "../types/order"
 import { formatDateTime, formatNumber } from "../utils/format"
+import { byPerson } from "../utils/person"
 import CoilStatusBadge from "./CoilStatusBadge"
 
 const kg = (value: number) => `${formatNumber(value, 2)} kg`
@@ -70,6 +71,7 @@ export default function OrderClosingSection({ order }: { order: OrderDetail }) {
                     <h2 className="text-lg font-bold">Cierre</h2>
                     <p className="text-sm text-ink-soft">
                         Se cerró el {closedDay} a las {closedTime}
+                        {byPerson(order.people.closedBy)}
                     </p>
                 </div>
                 <p className="text-sm leading-relaxed text-ink-soft">

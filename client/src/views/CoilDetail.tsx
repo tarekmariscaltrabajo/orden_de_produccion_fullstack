@@ -16,6 +16,7 @@ import CoilLogSection from "../components/CoilLogSection"
 import CoilNextOrderSection from "../components/CoilNextOrderSection"
 import CoilWeightSection from "../components/CoilWeightSection"
 import { formatDateTime, formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
+import { byPerson } from "../utils/person"
 
 function Card({ children }: { children: ReactNode }) {
     return (
@@ -145,7 +146,9 @@ export default function CoilDetail() {
 
             {isInactive && (
                 <div className="rounded-xl border border-warning bg-warning-bg px-4 py-3 text-sm text-warning-text">
-                    <p className="font-semibold">Dado de baja</p>
+                    <p className="font-semibold">
+                        Dado de baja{byPerson(coil.people.deactivatedBy)}
+                    </p>
                     <p>{coil.inactiveReason}</p>
                 </div>
             )}
@@ -199,7 +202,24 @@ export default function CoilDetail() {
                         kg por golpe
                     </Datum>
                     <Datum label="Scrap">{formatNumber(coil.scrapPercent, 2)} %</Datum>
-                    <Datum label="Registrado">{formatDateTime(coil.createdAt)}</Datum>
+                    <Datum label="Registrado">
+                        {formatDateTime(coil.createdAt)}
+                        {coil.people.createdBy && (
+                            <span
+                                title={coil.people.createdBy.name}
+                                className="block truncate text-xs font-normal text-ink-soft"
+                            >
+                                por {coil.people.createdBy.name}
+                            </span>
+                        )}
+                    </Datum>
+                    {coil.people.editedBy && (
+                        <Datum label="Último cambio a sus datos">
+                            <span title={coil.people.editedBy.name}>
+                                {coil.people.editedBy.name}
+                            </span>
+                        </Datum>
+                    )}
                 </dl>
                 {coil.notes && (
                     <div className="flex flex-col gap-0.5 border-t border-line pt-4">

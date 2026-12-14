@@ -81,12 +81,17 @@ export default function CoilLogSection({ coil }: { coil: CoilDetail }) {
                         <span className="min-w-0 flex-[1_1_16rem] leading-relaxed">
                             {describe(entry)}
                         </span>
+                        {entry.by && (
+                            <span title={entry.by.name} className="max-w-44 truncate text-ink-soft">
+                                {entry.by.name}
+                            </span>
+                        )}
                     </li>
                 ))}
             </ol>
             <p className="text-[13px] text-ink-soft">
-                De lo más nuevo a lo más viejo. Sale de las órdenes del rollo; quién hizo cada cosa
-                aparecerá cuando haya inicio de sesión.
+                De lo más nuevo a lo más viejo. Sale de las órdenes del rollo. Lo que se hizo antes
+                de que la app tuviera usuarios no dice quién.
             </p>
         </section>
     )

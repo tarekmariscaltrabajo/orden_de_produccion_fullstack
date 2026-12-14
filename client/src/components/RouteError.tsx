@@ -3,6 +3,7 @@ import { isAxiosError } from "axios"
 import { useMatches, useRevalidator, useRouteError } from "react-router"
 import {
     ExclamationTriangleIcon,
+    LockClosedIcon,
     MagnifyingGlassIcon,
     SignalSlashIcon
 } from "@heroicons/react/24/outline"
@@ -49,6 +50,16 @@ function describeError(error: unknown, screen: string): ErrorView {
             canRetry: false,
             retriesAlone: false,
             isNotFound: true
+        }
+    }
+    if (status === 403) {
+        return {
+            Icon: LockClosedIcon,
+            title: "Esta pantalla es del administrador",
+            message: "Si necesitas algo de aquí, pídeselo a un administrador.",
+            canRetry: false,
+            retriesAlone: false,
+            isNotFound: false
         }
     }
     return {

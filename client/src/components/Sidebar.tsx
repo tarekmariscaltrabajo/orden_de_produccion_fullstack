@@ -1,12 +1,14 @@
 import { Link, NavLink } from "react-router"
+import type { SignedInUser } from "../types/user"
+import SignedInCard from "./session/SignedInCard"
 
 type Module = {
     label: string
-    to?: string
+    to: string
     end?: boolean
+    onlyAdmin?: boolean
 }
 
-// The modules without a route are not built yet
 const modules: Module[] = [
     { label: "Inicio", to: "/", end: true },
     { label: "Aceros", to: "/aceros" },
@@ -14,10 +16,11 @@ const modules: Module[] = [
     { label: "Órdenes", to: "/ordenes" },
     { label: "Producto terminado", to: "/producto-terminado" },
     { label: "Trazabilidad", to: "/trazabilidad" },
-    { label: "Administración" }
+    { label: "Administración", to: "/administracion", onlyAdmin: true }
 ]
 
-export default function Sidebar() {
+// Without a user, while the app loads or the server does not answer, it is only the menu
+export default function Sidebar({ user }: { user?: SignedInUser | null }) {
     return (
         <nav
             aria-label="Navegación principal"
@@ -30,9 +33,10 @@ export default function Sidebar() {
                 Órdenes de Producción
             </Link>
             <ul className="flex flex-col gap-1">
-                {modules.map((module) => (
-                    <li key={module.label}>
-                        {module.to ? (
+                {modules
+                    .filter((module) => !module.onlyAdmin || user?.role.isAdmin)
+                    .map((module) => (
+                        <li key={module.label}>
                             <NavLink
                                 to={module.to}
                                 end={module.end}
@@ -46,18 +50,10 @@ export default function Sidebar() {
                             >
                                 {module.label}
                             </NavLink>
-                        ) : (
-                            <span
-                                aria-disabled="true"
-                                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-nav-text/60"
-                            >
-                                {module.label}
-                                <span className="text-xs">Pronto</span>
-                            </span>
-                        )}
-                    </li>
-                ))}
+                        </li>
+                    ))}
             </ul>
+            {user && <SignedInCard user={user} />}
         </nav>
     )
 }

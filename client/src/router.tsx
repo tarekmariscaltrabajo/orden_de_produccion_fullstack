@@ -72,6 +72,15 @@ import {
     orderPreviewLoader,
     ordersLoader
 } from "./loaders/orderLoaders"
+import SignIn from "./views/SignIn"
+import ChooseSecret from "./views/ChooseSecret"
+import { chooseSecretLoader, layoutLoader, signInLoader } from "./loaders/authLoaders"
+import { chooseSecretAction, signInAction, signOutAction } from "./actions/authActions"
+import AdminLayout from "./layouts/AdminLayout"
+import Users from "./views/Users"
+import EditUser from "./views/EditUser"
+import { editUserLoader, usersLoader } from "./loaders/userLoaders"
+import { editUserAction, newUserAction } from "./actions/userActions"
 import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
 import { orderHourAction } from "./actions/orderHourActions"
 import { closeOrderAction } from "./actions/orderCloseActions"
@@ -81,6 +90,25 @@ export const router = createBrowserRouter([
     // still, and /dev/cargando?lento with the slow notice. It sits apart from the layout because
     // the loading screen brings its own menu
     ...(import.meta.env.DEV ? [{ path: "dev/cargando", element: <LoadingPreview /> }] : []),
+    // Before the app, without its menu
+    {
+        path: "entrar",
+        element: <SignIn />,
+        loader: signInLoader,
+        action: signInAction,
+        hydrateFallbackElement: <></>,
+        errorElement: <RouteError />
+    },
+    {
+        path: "entrar/elegir",
+        element: <ChooseSecret />,
+        loader: chooseSecretLoader,
+        action: chooseSecretAction,
+        hydrateFallbackElement: <></>,
+        errorElement: <RouteError />
+    },
+    // Signs out, from the menu. Opened by hand, it signs nobody out
+    { path: "salir", action: signOutAction, element: <Navigate to="/" replace /> },
     // Data for the new order form while it is filled in: the order that has the number typed, the
     // coils to suggest, the coil a folio names, and the order as the server would save it. No
     // screen of their own: opened by hand, they go to the form. Their loaders never throw
@@ -117,6 +145,7 @@ export const router = createBrowserRouter([
     {
         path: "/",
         element: <Layout />,
+        loader: layoutLoader,
         hydrateFallbackElement: <Loading />,
         errorElement: <RouteError />,
         children: [
@@ -359,6 +388,31 @@ export const router = createBrowserRouter([
                 handle: {
                     screen: "Editar troquel",
                     list: { to: "/catalogos/troqueles", label: "Troqueles" }
+                } satisfies ScreenHandle
+            },
+            { path: "administracion", loader: () => redirect("/administracion/usuarios") },
+            {
+                element: <AdminLayout />,
+                children: [
+                    {
+                        path: "administracion/usuarios",
+                        element: <Users />,
+                        loader: usersLoader,
+                        action: newUserAction,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Usuarios" } satisfies ScreenHandle
+                    }
+                ]
+            },
+            {
+                path: "administracion/usuarios/:id/editar",
+                element: <EditUser />,
+                loader: editUserLoader,
+                action: editUserAction,
+                errorElement: <RouteError />,
+                handle: {
+                    screen: "Editar usuario",
+                    list: { to: "/administracion/usuarios", label: "Usuarios" }
                 } satisfies ScreenHandle
             },
             { path: "*", element: <NotFound /> }

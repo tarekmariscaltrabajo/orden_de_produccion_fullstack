@@ -82,3 +82,22 @@ export function plantDay(moment = new Date()) {
     const pad = (value: number) => String(value).padStart(2, "0")
     return `${year}-${pad(month)}-${pad(day)}`
 }
+
+// The plant's clock, as 15:30
+export function plantTime(moment = new Date()) {
+    const { hour, minute } = plantParts(moment)
+    const pad = (value: number) => String(value).padStart(2, "0")
+    return `${pad(hour)}:${pad(minute)}`
+}
+
+// The next time a shift starts, after that moment: 07:30 or 15:30 in the plant
+export function nextShiftChange(moment = new Date()) {
+    const { hour, minute } = plantParts(moment)
+    const now = hour * 60 + minute
+    const day = 24 * 60
+    // A shift that starts this very minute already started: its next one is tomorrow
+    const minutesTo = (start: number) => (start - now + day) % day || day
+    const wait = Math.min(minutesTo(SHIFT_1_START), minutesTo(SHIFT_1_END))
+    const startOfMinute = Math.floor(moment.getTime() / 60_000) * 60_000
+    return new Date(startOfMinute + wait * 60_000)
+}
