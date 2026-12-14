@@ -224,12 +224,39 @@ export async function rescueAdmin(username: string, name?: string) {
         })
         if (!user) {
             if (!name) throw new Error("A new administrator needs a name")
-            await User.create({ username, name, roleId: role.id, ...values }, { transaction })
+            const created = await User.create(
+                { username, name, roleId: role.id, ...values },
+                { transaction }
+            )
+            await created.reload({ include: [roleInclude], transaction })
+            await recordChange(
+                null,
+                {
+                    entity: "user",
+                    entityId: created.id,
+                    label: username,
+                    action: "created",
+                    after: snapshot(created)
+                },
+                transaction
+            )
             return { created: true, secret }
         }
         if (user.roleId !== role.id) throw new Error(`${username} is not an administrator`)
+        const record = { entity: "user", entityId: user.id, label: username } as const
+        await recordChange(
+            null,
+            {
+                ...record,
+                action: "edited",
+                before: { isActive: user.isActive },
+                after: { isActive: true }
+            },
+            transaction
+        )
         await user.update({ ...values, isActive: true }, { transaction })
         await Session.destroy({ where: { userId: user.id }, transaction })
+        await recordChange(null, { ...record, action: "secret_reset" }, transaction)
         return { created: false, secret }
     })
 }

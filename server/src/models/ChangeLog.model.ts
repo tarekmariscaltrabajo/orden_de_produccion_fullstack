@@ -46,7 +46,7 @@ export type FieldChange = { field: string; from: ChangeValue; to: ChangeValue }
     ]
 })
 class ChangeLog extends Model {
-    // Null while the app does not ask to sign in yet: nobody knows who it was
+    // Null for the command that creates or rescues an administrator: nobody is signed in there
     @ForeignKey(() => User)
     @Column({ type: DataType.INTEGER })
     declare userId: number | null

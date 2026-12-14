@@ -42,9 +42,10 @@ function differences(before: Snapshot | null | undefined, after: Snapshot | null
 }
 
 // Writes down who did something and what changed. Always in the transaction that makes the
-// change: both are saved, or neither is. Saving a form without changing anything is not a change
+// change: both are saved, or neither is. Saving a form without changing anything is not a change.
+// A command run on the server has no request, so nobody is written down
 export async function recordChange(
-    req: Request,
+    req: Request | null,
     { entity, entityId, label, action, before, after, detail, userId }: Change,
     transaction: Transaction
 ) {
@@ -52,7 +53,7 @@ export async function recordChange(
     if (before && after && changes.length === 0) return
     await ChangeLog.create(
         {
-            userId: userId ?? req.user?.id ?? null,
+            userId: userId ?? req?.user?.id ?? null,
             entity,
             entityId,
             label: String(label),
