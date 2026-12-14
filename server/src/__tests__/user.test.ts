@@ -304,9 +304,47 @@ describe("the command for the first administrator", () => {
         expect((await login("luisa", again.secret)).status).toBe(200)
     })
 
+    it("writes down what it did, without a person", async () => {
+        const log = async () =>
+            (
+                await ChangeLog.findAll({
+                    where: { entity: "user", label: "luisa" },
+                    order: [["id", "ASC"]]
+                })
+            ).map(({ userId, action, changes }) => ({ userId, action, changes }))
+
+        await rescueAdmin("luisa", "Luisa Mora")
+        const created = await log()
+        expect(created).toEqual([{ userId: null, action: "created", changes: expect.any(Array) }])
+        expect(created[0].changes).toContainEqual({
+            field: "role",
+            from: null,
+            to: "Administrador"
+        })
+
+        await rescueAdmin("luisa")
+        expect((await log()).slice(1)).toEqual([
+            { userId: null, action: "secret_reset", changes: [] }
+        ])
+
+        // One who was inactive is active again
+        await User.update({ isActive: false }, { where: { username: "luisa" } })
+        await rescueAdmin("luisa")
+        expect((await log()).slice(2)).toEqual([
+            {
+                userId: null,
+                action: "edited",
+                changes: [{ field: "isActive", from: false, to: true }]
+            },
+            { userId: null, action: "secret_reset", changes: [] }
+        ])
+    })
+
     it("leaves alone who is not an administrator, and asks for a name", async () => {
         await create()
+        const before = await ChangeLog.count()
         await expect(rescueAdmin("juan", "Juan Pérez")).rejects.toThrow("not an administrator")
         await expect(rescueAdmin("nadie")).rejects.toThrow("needs a name")
+        expect(await ChangeLog.count()).toBe(before)
     })
 })

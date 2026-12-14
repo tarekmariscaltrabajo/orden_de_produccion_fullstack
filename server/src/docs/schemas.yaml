@@ -29,7 +29,7 @@ components:
                 user:
                     type: object
                     nullable: true
-                    description: Who did it. Null for what was done before the app had users
+                    description: Who did it. Null for the command that creates or rescues an administrator, run on the server
                     properties:
                         id:
                             type: integer
