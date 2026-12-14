@@ -2,12 +2,17 @@
 
 Lo que ya se hizo, de lo más nuevo a lo más viejo. Lo que falta está en [Pendientes](../README.md#pendientes).
 
+- [x] **Códigos fijos para los errores de la API:** el cliente se guía por el código y no por el texto.
+- [x] **Pruebas de la lógica del cliente**, con Vitest, también en la CI.
 - [x] **Bitácora:** quién cambió qué y cuándo, con búsqueda y filtros por persona, por lo que se cambió y por fecha. Solo para administradores. Con pruebas y Swagger.
 - [x] **Pantallas de roles y permisos:** la tabla de permisos, crear y editar roles, mostrarle a cada quien solo lo que puede hacer, y autorizar un rollo de otro material con usuario y PIN.
 - [x] **API de roles y permisos:** lo que puede hacer cada rol, roles nuevos, y autorizar un rollo de otro material con el usuario y PIN de quien autoriza. Con migración, pruebas y Swagger.
 - [x] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro, cambiar de persona y de turno, el catálogo de usuarios, y quién hizo cada cosa en el detalle de una orden, de un rollo y de producto terminado. Toda la API pide entrar.
 - [x] **API de usuarios:** entrar con PIN o contraseña, usuarios con sus roles, el comando del primer administrador y quién hizo cada cambio. Con pruebas y Swagger.
 - [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.
+- [x] **Trazabilidad:** buscar por folio, subfolio, lote, orden, factura o número de parte, con sugerencias, y las cadenas de una orden, un rollo, una factura y un número de parte. Con pruebas y Swagger.
+- [x] **Catálogo de proveedores** y el proveedor de cada rollo, con el del último rollo de su material como propuesta. Con pruebas y Swagger.
+- [x] **El material de cada troquel**, y pedir quién autoriza un rollo de otro material. Con pruebas y Swagger.
 - [x] **Caracteres del código en pantalla:** los formularios de material, número de parte y troquel dicen qué caracteres acepta el código y marcan el que sobra mientras se escribe ("El código no puede llevar «ñ»").
 - [x] **API de los caracteres del código:** el código de materiales y números de parte y el nombre de los troqueles aceptan letras A–Z, números, espacio y `_ . - /`, con al menos una letra o un número, y guardan un solo espacio por cada grupo. Con pruebas y Swagger.
 - [x] **Páginas con número en las seis listas:** "Mostrando 101–120 de 456", filas por página (20, 50 o 100) y las páginas con la primera, la última y las vecinas de la actual, todo en la dirección; en pantallas angostas, "Página 6 de 23".
