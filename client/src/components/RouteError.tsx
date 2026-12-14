@@ -36,12 +36,12 @@ type ErrorView = {
     isNotFound: boolean
 }
 
-function describeError(error: unknown, screen: string): ErrorView {
+function describeError(error: unknown, screen: string, problem?: string): ErrorView {
     if (isAxiosError(error) && !error.response) {
         return {
             Icon: SignalSlashIcon,
             title: "Sin conexión con el servidor",
-            message: `No se pudo abrir ${screen}. Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.`,
+            message: `${problem ?? `No se pudo abrir ${screen}.`} Revisa que la computadora esté conectada a la red de la planta. Si sigue igual, avisa a sistemas.`,
             canRetry: true,
             retriesAlone: true,
             isNotFound: false
@@ -81,32 +81,47 @@ function describeError(error: unknown, screen: string): ErrorView {
             isNotFound: false
         }
     }
+    const cause = status
+        ? `El servidor respondió con un error ${status}.`
+        : "Ocurrió un error inesperado."
     return {
         Icon: ExclamationTriangleIcon,
         title: "Algo salió mal",
-        message: status
-            ? `El servidor respondió con un error ${status}. Intenta de nuevo; si sigue igual, avisa a sistemas.`
-            : "Ocurrió un error inesperado. Intenta de nuevo; si sigue igual, avisa a sistemas.",
+        message: `${problem ? `${problem} ` : ""}${cause} Intenta de nuevo; si sigue igual, avisa a sistemas.`,
         canRetry: true,
         retriesAlone: false,
         isNotFound: false
     }
 }
 
-// Bare, for a screen that opens in a modal: the modal frames the card
-export default function RouteError({ bare = false }: { bare?: boolean }) {
+// Bare, for a screen that opens in a modal: the modal frames the card. Trying again loads the
+// screen again; what failed doing something else says what went wrong, and how to do it again
+export default function RouteError({
+    bare = false,
+    problem,
+    retryWith
+}: {
+    bare?: boolean
+    problem?: string
+    retryWith?: { run: () => void; isRunning: boolean }
+}) {
     const error = useRouteError()
     const revalidator = useRevalidator()
+    const again = retryWith ?? {
+        run: revalidator.revalidate,
+        isRunning: revalidator.state === "loading"
+    }
     // The deepest route that names its screen; the root layout names none
     const screen = useMatches().findLast((match) => hasScreen(match.handle))?.handle as
         ScreenHandle | undefined
     const { Icon, title, message, canRetry, retriesAlone, isNotFound } = describeError(
         error,
-        screen?.screen ?? "esta pantalla"
+        screen?.screen ?? "esta pantalla",
+        problem
     )
     // A record that does not exist leads back to its list, the one way out
     const list = isNotFound ? screen?.list : undefined
-    const isRetrying = revalidator.state === "loading"
+    const isRetrying = again.isRunning
 
     // Only a retry the user asked for dims the button: the automatic one changes nothing on screen
     const [isRetryPressed, setIsRetryPressed] = useState(false)
@@ -120,28 +135,26 @@ export default function RouteError({ bare = false }: { bare?: boolean }) {
 
     function retry() {
         setIsRetryPressed(true)
-        revalidator.revalidate()
+        again.run()
     }
 
     useEffect(() => {
         console.error(error)
     }, [error])
 
-    // The timer reads the latest revalidator, so it is not restarted on every render
-    const revalidatorRef = useRef(revalidator)
+    // The timer reads the latest way to try again, so it is not restarted on every render
+    const againRef = useRef(again)
     useEffect(() => {
-        revalidatorRef.current = revalidator
+        againRef.current = again
     })
 
-    // Reloading the screen's data clears this error as soon as the server answers again
+    // Trying again clears this error as soon as the server answers again
     useEffect(() => {
         if (!retriesAlone) {
             return
         }
         const timer = setInterval(() => {
-            if (revalidatorRef.current.state === "idle") {
-                revalidatorRef.current.revalidate()
-            }
+            if (!againRef.current.isRunning) againRef.current.run()
         }, RETRY_EVERY_MS)
         return () => clearInterval(timer)
     }, [retriesAlone])

@@ -117,7 +117,7 @@ El detalle de un rollo, de una orden y de un producto terminado enlaza a su cade
 
 **Entrar** tiene teclas grandes para la tablet, y también funciona con teclado. Al cuarto número del PIN intenta entrar sola. Un error se dice en una línea ("Usuario o PIN incorrectos."), se queda el usuario y se borra el PIN. Después de 5 intentos, una cuenta regresiva dice cuánto falta; es solo de ese usuario, así que otra persona puede entrar en la misma tablet. Quien no está dentro llega ahí desde cualquier dirección y, al entrar, regresa a la que pidió (`?volver=`). Si la sesión se acaba a media captura, lo escrito se pierde.
 
-Abajo del menú siempre se ve quién está dentro. "Cambiar de persona" lo saca en ese momento, y el siguiente entra a la misma pantalla. A las 7:30 y a las 15:30 la app pregunta "¿Quién sigue?", para que un turno no capture con el nombre del otro (`client/src/components/session/ShiftChangeDialog.tsx`): espera a quien está a media captura, hasta que guarde o pase 2 minutos sin tocar nada, y no le pregunta a quien entró en la media hora anterior. Entrar o salir en una pestaña cambia también las demás.
+Abajo del menú siempre se ve quién está dentro. "Cambiar de persona" lo saca en ese momento, y el siguiente entra a la misma pantalla. Si falla, como sin red, la pantalla dice que sigue dentro, y reintentar vuelve a sacarlo. A las 7:30 y a las 15:30 la app pregunta "¿Quién sigue?", para que un turno no capture con el nombre del otro (`client/src/components/session/ShiftChangeDialog.tsx`): espera a quien está a media captura, hasta que guarde o pase 2 minutos sin tocar nada, y no le pregunta a quien entró en la media hora anterior. Entrar o salir en una pestaña cambia también las demás.
 
 ## Administración
 
