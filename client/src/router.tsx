@@ -7,6 +7,7 @@ import NotFound from "./views/NotFound"
 import Materials from "./views/Materials"
 import EditMaterial from "./views/EditMaterial"
 import RouteError, { type ScreenHandle } from "./components/RouteError"
+import SignOutError from "./components/session/SignOutError"
 import Loading from "./components/Loading"
 import { editMaterialLoader, materialsLoader } from "./loaders/materialLoaders"
 import { editMaterialAction, newMaterialAction } from "./actions/materialActions"
@@ -120,14 +121,13 @@ export const router = createBrowserRouter([
         errorElement: <RouteError />
     },
     // Signs out, from the menu. Opened by hand, it signs nobody out. If it fails, trying again
-    // goes back to the screen they were on, with the same person still in
+    // signs out again
     {
         path: "salir",
         action: signOutAction,
         loader: signOutLoader,
-        handle: { screen: "el cambio de persona" },
         hydrateFallbackElement: <></>,
-        errorElement: <RouteError />
+        errorElement: <SignOutError />
     },
     // Data for the new order form while it is filled in: the order that has the number typed, the
     // coils to suggest, the coil a folio names, and the order as the server would save it. No

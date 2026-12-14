@@ -48,8 +48,8 @@ export async function chooseSecretLoader({ request }: LoaderFunctionArgs) {
     return { user }
 }
 
-// Signing out has no screen of its own: opened by hand, or tried again after it failed, it goes
-// back to the screen they came from
+// Signing out has no screen of its own: opened by hand, it goes back to the screen they came from,
+// and signs nobody out
 export function signOutLoader({ request }: LoaderFunctionArgs) {
     return redirect(returnPath(new URL(request.url)))
 }
