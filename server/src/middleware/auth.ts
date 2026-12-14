@@ -1,4 +1,5 @@
 import { RequestHandler } from "express"
+import { can, Permission } from "../models/Role.model"
 import { sessionOf } from "../handlers/session"
 
 // Who makes each request, if they are signed in. It asks for nothing: the ones below do
@@ -33,6 +34,16 @@ const onlyAdmin: RequestHandler = (req, res, next) => {
     }
     next()
 }
+
+// What their role allows. The role is read again on every request, so a change counts right away
+export const requirePermission =
+    (permission: Permission): RequestHandler<any> =>
+    (req, res, next) => {
+        if (!can(req.user!.role!, permission)) {
+            return res.status(403).json({ errors: [{ msg: "Your role cannot do this" }] })
+        }
+        next()
+    }
 
 export const requireUser = [requireSession, requireOwnSecret]
 export const requireAdmin = [...requireUser, onlyAdmin]

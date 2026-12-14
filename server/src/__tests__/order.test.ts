@@ -8,6 +8,11 @@ import Press from "../models/Press.model"
 import PartNumber from "../models/PartNumber.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
+import ChangeLog from "../models/ChangeLog.model"
+import Role, { PERMISSIONS } from "../models/Role.model"
+import User from "../models/User.model"
+import { MAX_ATTEMPTS } from "../handlers/auth"
+import { hashSecret } from "../handlers/credentials"
 
 // Only the clock is fake: 2 December 2026 at 9:00 in the plant, julian day 336
 beforeAll(async () => {
@@ -1630,7 +1635,6 @@ describe("PATCH /api/coils/:id/reactivate after its orders", () => {
 describe("coil of another material than the die's", () => {
     const authorized = {
         coilFolio: 9056,
-        otherMaterialAuthorizedBy: "  Jefe de producción  ",
         otherMaterialReason: "  No hay rollos del 3004  "
     }
     const lookup = (folio: number, dieId?: number) =>
@@ -1687,15 +1691,11 @@ describe("coil of another material than the die's", () => {
         })
     })
 
-    it("returns 400 without who authorized it and why, and creates nothing", async () => {
+    it("returns 400 without why, and creates nothing", async () => {
         const res = await createOrder({ coilFolio: 9056, otherMaterialReason: "  " })
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            {
-                msg: "Who authorized is required for a coil of another material",
-                path: "otherMaterialAuthorizedBy"
-            },
             {
                 msg: "Reason is required for a coil of another material",
                 path: "otherMaterialReason"
@@ -1705,17 +1705,17 @@ describe("coil of another material than the die's", () => {
         expect(await coilStatus(9056)).toBe("available")
     })
 
-    it("creates the order with who authorized it and why, trimmed", async () => {
+    it("is authorized by who creates the order, if their role can, with why trimmed", async () => {
         const res = await createOrder(authorized)
         const detail = await request(server).get("/api/orders/1")
 
         expect(res.status).toBe(201)
         expect(res.body.data).toMatchObject({
-            otherMaterialAuthorizedBy: "Jefe de producción",
+            otherMaterialAuthorizedBy: "Laura Vega",
             otherMaterialReason: "No hay rollos del 3004"
         })
         expect(detail.body.data).toMatchObject({
-            otherMaterialAuthorizedBy: "Jefe de producción",
+            otherMaterialAuthorizedBy: "Laura Vega",
             die: { material: { id: 1, code: "AC-CMAL3004LR" } },
             coil: { material: { code: "AC-CMAL0203LR" } }
         })
@@ -1732,14 +1732,11 @@ describe("coil of another material than the die's", () => {
     })
 
     it("returns 400 for an authorization too long", async () => {
-        const res = await createOrder({ ...authorized, otherMaterialAuthorizedBy: "x".repeat(81) })
+        const res = await createOrder({ ...authorized, otherMaterialReason: "x".repeat(256) })
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            {
-                msg: "Who authorized must be up to 80 characters",
-                path: "otherMaterialAuthorizedBy"
-            }
+            { msg: "Reason must be up to 255 characters", path: "otherMaterialReason" }
         ])
     })
 
@@ -1757,6 +1754,109 @@ describe("coil of another material than the die's", () => {
         expect(check.body.data.otherMaterial).toBeNull()
         expect(res.status).toBe(201)
         expect(res.body.data.otherMaterialAuthorizedBy).toBeNull()
+    })
+
+    describe("when who creates the order cannot authorize it", () => {
+        const signed = { ...authorized, authorizerUsername: " MARÍA ", authorizerSecret: "2580" }
+        let maria: User
+
+        // Laura creates orders, and only that. María can authorize
+        beforeEach(async () => {
+            await ChangeLog.truncate()
+            await Role.update({ permissions: ["manage_orders"] }, { where: { name: "Líder" } })
+            const jefe = await Role.create({ name: "Jefe", permissions: ["authorize_material"] })
+            maria = await User.create({
+                username: "maria",
+                name: "María López",
+                roleId: jefe.id,
+                secretHash: await hashSecret("2580"),
+                mustChangeSecret: false
+            })
+        })
+
+        afterEach(async () => {
+            await ChangeLog.truncate()
+            await User.destroy({ where: { username: "maria" } })
+            await Role.destroy({ where: { name: "Jefe" } })
+            await Role.update({ permissions: [...PERMISSIONS] }, { where: { name: "Líder" } })
+        })
+
+        it("asks for the username and PIN of who authorizes it", async () => {
+            const res = await createOrder(authorized)
+
+            expect(res.status).toBe(400)
+            expect(res.body.errors.map((error: { path: string }) => error.path)).toEqual([
+                "authorizerUsername",
+                "authorizerSecret"
+            ])
+        })
+
+        it("creates it as theirs, with the authorization as of who gave it", async () => {
+            const res = await createOrder(signed)
+            const log = await ChangeLog.findAll({ where: { entity: "order" }, order: ["id"] })
+
+            expect(res.status).toBe(201)
+            expect(res.body.data.otherMaterialAuthorizedBy).toBe("María López")
+            expect(log.map(({ userId, action }) => [userId, action])).toEqual([
+                [1, "created"],
+                [maria.id, "material_authorized"]
+            ])
+            expect(log[1].changes).toContainEqual({
+                field: "reason",
+                from: null,
+                to: "No hay rollos del 3004"
+            })
+            expect(JSON.stringify(log)).not.toContain("2580")
+            // Authorizing is not signing in
+            expect((await maria.reload()).lastLoginAt).toBeNull()
+            expect((await request(server).get("/api/auth/me")).body.data.name).toBe("Laura Vega")
+        })
+
+        it("turns down a wrong PIN without closing the session, and counts it", async () => {
+            for (let i = 0; i < MAX_ATTEMPTS; i++) {
+                const res = await createOrder({ ...signed, authorizerSecret: "9999" })
+                expect(res.status).toBe(400)
+                expect(res.body.errors).toEqual([
+                    { msg: "Wrong user or PIN", path: "authorizerSecret" }
+                ])
+            }
+            const res = await createOrder(signed)
+
+            expect(res.status).toBe(429)
+            expect(res.body.waitSeconds).toBeGreaterThan(4 * 60)
+            expect(await ProductionOrder.count()).toBe(0)
+            expect(await coilStatus(9056)).toBe("available")
+        })
+
+        it("turns down somebody whose role cannot, with a temporary PIN or inactive", async () => {
+            const path = async () => {
+                const res = await createOrder(signed)
+                expect(res.status).toBe(400)
+                return res.body.errors[0].path
+            }
+            await Role.update({ permissions: ["manage_orders"] }, { where: { name: "Jefe" } })
+            expect(await path()).toBe("authorizerUsername")
+
+            await Role.update({ permissions: ["authorize_material"] }, { where: { name: "Jefe" } })
+            await maria.update({ mustChangeSecret: true })
+            expect(await path()).toBe("authorizerSecret")
+
+            await maria.update({ mustChangeSecret: false, isActive: false })
+            expect(await path()).toBe("authorizerSecret")
+            expect(await ProductionOrder.count()).toBe(0)
+        })
+
+        it("asks nothing for a coil of the die's material, and tries no PIN", async () => {
+            const res = await createOrder({
+                ...signed,
+                coilFolio: 9054,
+                authorizerSecret: "9999"
+            })
+
+            expect(res.status).toBe(201)
+            expect(res.body.data.otherMaterialAuthorizedBy).toBeNull()
+            expect((await maria.reload()).failedAttempts).toBe(0)
+        })
     })
 
     it("suggests the coils of the die's material first, and marks the others", async () => {
@@ -1782,7 +1882,7 @@ describe("coil of another material than the die's", () => {
             event: "orderCreated",
             otherMaterial: {
                 dieName: "TRP-CO-ALB-3004-LR",
-                authorizedBy: "Jefe de producción",
+                authorizedBy: "Laura Vega",
                 reason: "No hay rollos del 3004"
             }
         })

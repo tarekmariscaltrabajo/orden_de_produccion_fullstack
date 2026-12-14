@@ -50,7 +50,7 @@ describe("POST /api/auth/login", () => {
             id: 1,
             username: "maria",
             name: "María López",
-            role: { id: operador.id, name: "Operador", isAdmin: false },
+            role: { id: operador.id, name: "Operador", isAdmin: false, permissions: [] },
             mustChangeSecret: false
         })
         const entered = await me(cookieOf(res))

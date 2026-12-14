@@ -83,6 +83,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 409:
                     description: The code already exists, or the die already has a part number in that position
                     content:
@@ -154,6 +156,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Part number not found
                     content:

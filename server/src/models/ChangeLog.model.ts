@@ -13,6 +13,7 @@ export type ChangeEntity =
     | "die"
     | "press"
     | "user"
+    | "role"
 
 export type ChangeAction =
     | "created"
@@ -20,6 +21,7 @@ export type ChangeAction =
     | "deactivated"
     | "reactivated"
     | "closed"
+    | "material_authorized"
     | "hour_captured"
     | "hour_corrected"
     | "hour_deleted"

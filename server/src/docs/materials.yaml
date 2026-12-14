@@ -76,6 +76,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 409:
                     description: The code already exists
                     content:
@@ -144,6 +146,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Material not found
                     content:

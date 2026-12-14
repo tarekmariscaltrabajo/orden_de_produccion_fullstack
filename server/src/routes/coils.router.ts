@@ -9,6 +9,7 @@ import {
     coilSorts
 } from "../handlers/coil"
 import { handleInputErrors, validateCoilExists } from "../middleware"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
@@ -32,10 +33,17 @@ router.get(
 
 router.get("/:id", idValidator, handleInputErrors, validateCoilExists, getCoilById)
 
-router.post("/", createCoilValidator, handleInputErrors, createCoil)
+router.post(
+    "/",
+    requirePermission("manage_coils"),
+    createCoilValidator,
+    handleInputErrors,
+    createCoil
+)
 
 router.put(
     "/:id",
+    requirePermission("manage_coils"),
     idValidator,
     updateCoilValidator,
     handleInputErrors,
@@ -45,6 +53,7 @@ router.put(
 
 router.patch(
     "/:id/deactivate",
+    requirePermission("deactivate"),
     idValidator,
     deactivateCoilValidator,
     handleInputErrors,
@@ -52,6 +61,13 @@ router.patch(
     deactivateCoil
 )
 
-router.patch("/:id/reactivate", idValidator, handleInputErrors, validateCoilExists, reactivateCoil)
+router.patch(
+    "/:id/reactivate",
+    requirePermission("deactivate"),
+    idValidator,
+    handleInputErrors,
+    validateCoilExists,
+    reactivateCoil
+)
 
 export default router

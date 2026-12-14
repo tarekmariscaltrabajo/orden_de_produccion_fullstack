@@ -108,6 +108,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 409:
                     description: The folio already exists
                     content:
@@ -179,6 +181,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Coil not found
                     content:
@@ -231,6 +235,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Coil not found
                     content:
@@ -267,6 +273,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Coil not found
                     content:

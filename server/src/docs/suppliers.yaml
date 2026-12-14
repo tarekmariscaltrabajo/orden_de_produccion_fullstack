@@ -76,6 +76,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 409:
                     description: The name already exists, without minding capitals
                     content:
@@ -176,6 +178,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Supplier not found
                     content:

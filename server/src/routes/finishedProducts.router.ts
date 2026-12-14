@@ -7,6 +7,7 @@ import {
     getFinishedProducts
 } from "../handlers/finishedProduct"
 import { handleInputErrors, validatePartNumberExists } from "../middleware"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import {
     adjustmentValidator,
@@ -34,6 +35,7 @@ router.get("/:id", idValidator, handleInputErrors, validatePartNumberExists, get
 // Pieces out to a customer, and corrections of the stock. Movements are never edited
 router.post(
     "/:id/exits",
+    requirePermission("record_exits"),
     idValidator,
     exitValidator,
     handleInputErrors,
@@ -43,6 +45,7 @@ router.post(
 
 router.post(
     "/:id/adjustments",
+    requirePermission("adjust_stock"),
     idValidator,
     adjustmentValidator,
     handleInputErrors,

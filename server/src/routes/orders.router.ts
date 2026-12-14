@@ -14,6 +14,7 @@ import {
 import { createOrderHour, deleteOrderHour, updateOrderHour } from "../handlers/orderHour"
 import { handleInputErrors, validateOrderExists, validateOrderHourExists } from "../middleware"
 import { hourIdValidator, orderHourValidator } from "../validators/orderHour"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
@@ -50,10 +51,17 @@ router.post("/preview", previewOrderValidator, handleInputErrors, previewOrder)
 
 router.get("/:id", idValidator, handleInputErrors, validateOrderExists, getOrderById)
 
-router.post("/", createOrderValidator, handleInputErrors, createOrder)
+router.post(
+    "/",
+    requirePermission("manage_orders"),
+    createOrderValidator,
+    handleInputErrors,
+    createOrder
+)
 
 router.patch(
     "/:id/deactivate",
+    requirePermission("deactivate"),
     idValidator,
     deactivateOrderValidator,
     handleInputErrors,
@@ -65,6 +73,7 @@ router.patch(
 // and, if not, the leftover weighed
 router.patch(
     "/:id/close",
+    requirePermission("manage_orders"),
     idValidator,
     closeOrderValidator,
     handleInputErrors,
@@ -75,6 +84,7 @@ router.patch(
 // The hours of an order: captured, corrected or taken out while the order is open
 router.post(
     "/:id/hours",
+    requirePermission("capture_hours"),
     idValidator,
     orderHourValidator,
     handleInputErrors,
@@ -84,6 +94,7 @@ router.post(
 
 router.put(
     "/:id/hours/:hourId",
+    requirePermission("capture_hours"),
     idValidator,
     hourIdValidator,
     orderHourValidator,
@@ -95,6 +106,7 @@ router.put(
 
 router.delete(
     "/:id/hours/:hourId",
+    requirePermission("capture_hours"),
     idValidator,
     hourIdValidator,
     handleInputErrors,

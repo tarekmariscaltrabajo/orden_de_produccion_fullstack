@@ -1,6 +1,6 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { Op, OrderItem, Sequelize, WhereOptions } from "sequelize"
+import { Op, OrderItem, Sequelize, Transaction, WhereOptions } from "sequelize"
 import db from "../config/db"
 import SteelCoil, { materialInclude } from "../models/SteelCoil.model"
 import Press from "../models/Press.model"
@@ -9,11 +9,14 @@ import Material from "../models/Material.model"
 import ProductionOrder, { ORDER_STATUSES } from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import Role, { can } from "../models/Role.model"
+import User from "../models/User.model"
 import { orderDetailIncludes, orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { lockedStatus } from "./orderLock"
 import { enterProduction } from "./finishedProduct"
 import { peopleOf, recordChange } from "./changeLog"
+import { checkCredentials } from "./auth"
 import { likeContains, likeStartsWith } from "./search"
 import { column, rank, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -260,39 +263,74 @@ export const previewOrder: RequestHandler = async (req, res) => {
     res.json({ data: planBody(plan!) })
 }
 
-// What an order with a coil of another material is missing: who authorized it and why
-function authorizationErrors(authorizedBy: string | undefined, reason: string | undefined) {
-    const errors = []
-    if (!authorizedBy) {
-        errors.push({
-            msg: "Who authorized is required for a coil of another material",
-            path: "otherMaterialAuthorizedBy"
-        })
-    }
-    if (!reason) {
-        errors.push({
+type Authorization = {
+    otherMaterialReason?: string | null
+    authorizerUsername?: string | null
+    authorizerSecret?: string | null
+}
+
+const badField = (path: string, msg: string) => ({
+    status: 400,
+    body: { errors: [{ msg, path }] }
+})
+
+// Who lets a coil of another material run: the person who creates the order, if their role can,
+// or else somebody whose role can, with their username and PIN, without changing who is in.
+// Their wrong tries count as at the sign-in. Never a 401: the person who creates it stays in
+async function authorizerOf(creator: User, fields: Authorization, transaction: Transaction) {
+    const { otherMaterialReason, authorizerUsername, authorizerSecret } = fields
+    const isOwn = can(creator.role!, "authorize_material")
+    const missing = [
+        !otherMaterialReason && {
             msg: "Reason is required for a coil of another material",
             path: "otherMaterialReason"
-        })
+        },
+        !isOwn &&
+            !authorizerUsername && {
+                msg: "Username of who authorizes is required",
+                path: "authorizerUsername"
+            },
+        !isOwn &&
+            !authorizerSecret && {
+                msg: "PIN or password of who authorizes is required",
+                path: "authorizerSecret"
+            }
+    ].filter(Boolean)
+    if (missing.length > 0) return { status: 400, body: { errors: missing } }
+    if (isOwn) return { authorizer: creator }
+
+    const checked = await checkCredentials(authorizerUsername!, authorizerSecret!, transaction)
+    if ("status" in checked) {
+        const { status, msg, ...wait } = checked
+        const errors = [{ msg, path: "authorizerSecret" }]
+        return { status: status === 401 ? 400 : status, body: { errors, ...wait } }
     }
-    return errors
+    const authorizer = checked.user
+    if (authorizer.mustChangeSecret) {
+        return badField("authorizerSecret", "They must choose their own PIN or password first")
+    }
+    const role = await Role.findByPk(authorizer.roleId, { transaction, rejectOnEmpty: true })
+    if (!can(role, "authorize_material")) {
+        return badField("authorizerUsername", "Their role cannot authorize another material")
+    }
+    return { authorizer }
 }
 
 // Creates the order and puts its coil in process, in one transaction. A coil of another
-// material than the die's needs who authorized it and why; with the die's material, both
+// material than the die's needs who authorizes it and why; with the die's material, both
 // are left out even if sent
 export const createOrder: RequestHandler = async (req, res) => {
     const { number, dieId, pressId, shift, coilFolio } = matchedData(req)
-    const { otherMaterialAuthorizedBy, otherMaterialReason } = matchedData(req)
+    const authorization = matchedData(req) as Authorization
 
     const result = await db.transaction(async (transaction) => {
         const { error, plan } = await planOrder({ dieId, pressId, shift, coilFolio }, transaction)
         if (error) return { error, order: null }
-        const otherMaterial = plan!.otherMaterial !== null
-        if (otherMaterial) {
-            const errors = authorizationErrors(otherMaterialAuthorizedBy, otherMaterialReason)
-            if (errors.length > 0) return { error: null, missing: errors, order: null }
-        }
+        const answer = plan!.otherMaterial
+            ? await authorizerOf(req.user!, authorization, transaction)
+            : { authorizer: null }
+        if ("status" in answer) return { error: null, refused: answer, order: null }
+        const { authorizer } = answer
 
         const order = await ProductionOrder.create(
             {
@@ -309,8 +347,8 @@ export const createOrder: RequestHandler = async (req, res) => {
                 scrapPercent: plan!.scrapPercent,
                 strokes: plan!.strokes,
                 status: "open",
-                otherMaterialAuthorizedBy: otherMaterial ? otherMaterialAuthorizedBy : null,
-                otherMaterialReason: otherMaterial ? otherMaterialReason : null
+                otherMaterialAuthorizedBy: authorizer?.name ?? null,
+                otherMaterialReason: authorizer ? authorization.otherMaterialReason : null
             },
             { transaction }
         )
@@ -344,6 +382,21 @@ export const createOrder: RequestHandler = async (req, res) => {
             },
             transaction
         )
+        // Theirs, not of who created the order: it is what each one did
+        if (authorizer) {
+            await recordChange(
+                req,
+                {
+                    entity: "order",
+                    entityId: order.id,
+                    label: order.number,
+                    action: "material_authorized",
+                    after: { coil: plan!.subfolio, reason: order.otherMaterialReason },
+                    userId: authorizer.id
+                },
+                transaction
+            )
+        }
         return { error: null, order }
     })
 
@@ -351,8 +404,8 @@ export const createOrder: RequestHandler = async (req, res) => {
         const { status, body } = errorResponse(result.error)
         return res.status(status).json(body)
     }
-    if ("missing" in result && result.missing) {
-        return res.status(400).json({ errors: result.missing })
+    if ("refused" in result && result.refused) {
+        return res.status(result.refused.status!).json(result.refused.body)
     }
     await result.order!.reload({ include: orderIncludes })
     res.status(201).json({ data: result.order })
