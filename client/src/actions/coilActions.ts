@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import { createCoil, deactivateCoil, reactivateCoil, updateCoil } from "../services/CoilService"
 import { DeactivateFormSchema, EditCoilFormSchema, NewCoilFormSchema } from "../types/coil"
 import { idFrom } from "../utils/address"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 
 export type CoilFormErrors = Partial<
     Record<
@@ -22,25 +23,24 @@ export type CoilFormErrors = Partial<
     >
 >
 
-// The API answers in English. The form already checks every field the same way, so only
+// What the API turns down. The form already checks every field the same way, so only
 // what depends on other data reaches here: a folio in use or a material that changed
-const serverMessages: Record<string, string> = {
-    "Folio already exists": "Ya existe un rollo con ese folio.",
-    "Material does not exist": "Ese material ya no existe. Elige otro.",
-    "Material is inactive": "Ese material está inactivo. Elige otro o actívalo en Catálogos.",
-    "Supplier does not exist": "Ese proveedor ya no existe. Elige otro.",
-    "Supplier is inactive": "Ese proveedor está inactivo. Elige otro o actívalo en Catálogos.",
+const serverMessages: ErrorMessages = {
+    folio_taken: "Ya existe un rollo con ese folio.",
+    material_does_not_exist: "Ese material ya no existe. Elige otro.",
+    material_inactive: "Ese material está inactivo. Elige otro o actívalo en Catálogos.",
+    supplier_does_not_exist: "Ese proveedor ya no existe. Elige otro.",
+    supplier_inactive: "Ese proveedor está inactivo. Elige otro o actívalo en Catálogos.",
     // Only when an order took the coil while the form was open
-    "Cannot change once the coil has orders":
-        "Ya no se puede cambiar: el rollo se usó en una orden. Recarga la página."
+    coil_data_fixed: "Ya no se puede cambiar: el rollo se usó en una orden. Recarga la página."
 }
 
 function serverErrors(error: unknown): { errors: CoilFormErrors } {
     if (isAxiosError(error) && (error.response?.status === 400 || error.response?.status === 409)) {
         const errors: CoilFormErrors = {}
-        for (const { msg, path } of error.response.data.errors ?? []) {
+        for (const { code, path } of problemsOf(error)) {
             const field = (path ?? "folio") as keyof CoilFormErrors
-            errors[field] = [serverMessages[msg] ?? "Revisa este dato."]
+            errors[field] = [serverMessages[code] ?? "Revisa este dato."]
         }
         return { errors }
     }
@@ -80,12 +80,11 @@ export async function editCoilAction({ request, params }: ActionFunctionArgs) {
     return redirect(`/aceros/rollos/${params.id}`)
 }
 
-const statusMessages: Record<string, string> = {
-    "A coil in process cannot be deactivated":
-        "No se puede dar de baja: el rollo está en una orden abierta.",
-    "A consumed coil cannot be deactivated": "No se puede dar de baja: el rollo ya se consumió.",
-    "Coil is already inactive": "El rollo ya estaba dado de baja.",
-    "Coil is not inactive": "El rollo ya estaba activo."
+const statusMessages: ErrorMessages = {
+    coil_in_process_stays: "No se puede dar de baja: el rollo está en una orden abierta.",
+    coil_consumed_stays: "No se puede dar de baja: el rollo ya se consumió.",
+    coil_already_inactive: "El rollo ya estaba dado de baja.",
+    coil_not_inactive: "El rollo ya estaba activo."
 }
 
 // Deactivates or reactivates the coil, as the button that sent the form says
@@ -106,8 +105,10 @@ export async function coilStatusAction({ request, params }: ActionFunctionArgs) 
         return { done: "deactivated" as const }
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 409) {
-            const msg = error.response.data.errors?.[0]?.msg
-            return { conflict: statusMessages[msg] ?? "No se pudo cambiar el estado del rollo." }
+            const [problem] = problemsOf(error)
+            return {
+                conflict: statusMessages[problem?.code] ?? "No se pudo cambiar el estado del rollo."
+            }
         }
         throw error
     }

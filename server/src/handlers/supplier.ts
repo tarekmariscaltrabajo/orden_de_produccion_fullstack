@@ -8,6 +8,7 @@ import { recordChange } from "../domain/changeLog"
 import { likeContains } from "../domain/search"
 import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { apiError } from "../domain/errors"
 
 // How many coils of each supplier are in use: every status but inactive, as for materials
 const activeCoilCount = literal(
@@ -33,7 +34,7 @@ async function sameName(name: string, exceptId?: number) {
     })
 }
 
-const nameTaken = { errors: [{ msg: "Name already exists", path: "name" }] }
+const nameTaken = { errors: [apiError("name_taken", "name")] }
 
 export const getSuppliers: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)

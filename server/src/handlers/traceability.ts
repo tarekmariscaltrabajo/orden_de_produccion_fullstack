@@ -11,6 +11,7 @@ import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import SteelCoil, { materialInclude, supplierInclude } from "../models/SteelCoil.model"
 import Die from "../models/Die.model"
 import { findPage } from "../domain/pagination"
+import { apiError } from "../domain/errors"
 
 // Traceability only reads: from the steel to the finished product, backwards or forwards.
 // The chain: supplier and invoice → coil → subfolio → order → lot → part numbers that entered
@@ -345,7 +346,7 @@ export const getOrderTrace: RequestHandler<{ id: string }> = async (req, res) =>
         ]
     })
     if (!order) {
-        return res.status(404).json({ errors: [{ msg: "Order not found" }] })
+        return res.status(404).json({ errors: [apiError("order_not_found")] })
     }
     const parts = await partsOf([order.id])
     res.json({
@@ -370,7 +371,7 @@ export const getOrderTrace: RequestHandler<{ id: string }> = async (req, res) =>
 export const getCoilTrace: RequestHandler<{ id: string }> = async (req, res) => {
     const coil = await SteelCoil.findByPk(req.params.id, { include: coilChainIncludes })
     if (!coil) {
-        return res.status(404).json({ errors: [{ msg: "Coil not found" }] })
+        return res.status(404).json({ errors: [apiError("coil_not_found")] })
     }
     res.json({ data: { coil: await coilLink(coil), orders: await ordersOfCoil(coil.id) } })
 }
@@ -444,7 +445,7 @@ export const getInvoiceTrace: RequestHandler = async (req, res) => {
         order: [["folio", "ASC"]]
     })
     if (coils.length === 0) {
-        return res.status(404).json({ errors: [{ msg: "Invoice not found" }] })
+        return res.status(404).json({ errors: [apiError("invoice_not_found")] })
     }
     res.json({ data: coils })
 }

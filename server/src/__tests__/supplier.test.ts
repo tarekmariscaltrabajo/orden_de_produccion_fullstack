@@ -76,7 +76,9 @@ describe("POST /api/suppliers", () => {
         const res = await createSupplier({ name: "TERNIUM" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+        expect(res.body.errors).toEqual([
+            { code: "name_taken", msg: "Name already exists", path: "name" }
+        ])
     })
 })
 
@@ -218,9 +220,11 @@ describe("the supplier of a coil", () => {
         const invalid = await createCoil({ supplierId: "uno" })
 
         expect(missing.body.errors).toEqual([
-            { msg: "Supplier does not exist", path: "supplierId" }
+            { code: "supplier_does_not_exist", msg: "Supplier does not exist", path: "supplierId" }
         ])
-        expect(inactive.body.errors).toEqual([{ msg: "Supplier is inactive", path: "supplierId" }])
+        expect(inactive.body.errors).toEqual([
+            { code: "supplier_inactive", msg: "Supplier is inactive", path: "supplierId" }
+        ])
         expect(invalid.status).toBe(400)
         expect(invalid.body.errors[0].path).toBe("supplierId")
     })
@@ -290,7 +294,9 @@ describe("the supplier of a coil", () => {
             .send({ ...body, supplierId: null })
 
         expect(kept.status).toBe(200)
-        expect(moved.body.errors).toEqual([{ msg: "Supplier is inactive", path: "supplierId" }])
+        expect(moved.body.errors).toEqual([
+            { code: "supplier_inactive", msg: "Supplier is inactive", path: "supplierId" }
+        ])
         expect(removed.body.data).toMatchObject({ supplierId: null, supplier: null })
     })
 })

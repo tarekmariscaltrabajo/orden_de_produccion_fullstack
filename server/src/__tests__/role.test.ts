@@ -215,7 +215,9 @@ describe("managing roles", () => {
         for (const name of ["Líder", "LIDER", "operador"]) {
             const res = await as("ana", "post", "/api/roles", roleData({ name }))
             expect(res.status).toBe(409)
-            expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+            expect(res.body.errors).toEqual([
+                { code: "name_taken", msg: "Name already exists", path: "name" }
+            ])
         }
         expect((await edit(operador.id, { name: "Lider" })).status).toBe(409)
         expect((await edit(operador.id, { name: "OPERADOR" })).body.data.name).toBe("OPERADOR")
@@ -259,7 +261,9 @@ describe("deactivating a role", () => {
             roleId: unused.id
         })
         expect(create.status).toBe(400)
-        expect(create.body.errors).toEqual([{ msg: "Role is inactive", path: "roleId" }])
+        expect(create.body.errors).toEqual([
+            { code: "role_inactive", msg: "Role is inactive", path: "roleId" }
+        ])
 
         const juan = { username: "juan", name: "Juan Pérez", isActive: true, roleId: unused.id }
         expect((await as("ana", "put", "/api/users/2", juan)).status).toBe(400)

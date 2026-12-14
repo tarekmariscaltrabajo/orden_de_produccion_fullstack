@@ -67,7 +67,7 @@ export default function OrderPlanPanel({ result, isLoading }: OrderPlanPanelProp
 
                 {result?.state === "rejected" && (
                     <p role="alert" className="text-sm font-semibold text-error">
-                        {orderServerMessages[result.problem.msg] ??
+                        {orderServerMessages[result.problem.code] ??
                             coilProblemMessage(result.problem)}
                     </p>
                 )}

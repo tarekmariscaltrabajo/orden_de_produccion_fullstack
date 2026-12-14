@@ -20,6 +20,7 @@ import { checkCredentials } from "../domain/signIn"
 import { likeContains, likeStartsWith } from "../domain/search"
 import { column, rank, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { apiError, ErrorCode } from "../domain/errors"
 
 const errorResponse = ({ status, ...error }: PlanError) => ({ status, body: { errors: [error] } })
 
@@ -106,7 +107,7 @@ export const getCoilForOrder: RequestHandler<{ folio: string }> = async (req, re
     const { folio, dieId } = matchedData(req)
     const coil = await SteelCoil.findOne({ where: { folio }, include: [materialInclude] })
     if (!coil) {
-        return res.status(404).json({ errors: [{ msg: "Coil not found" }] })
+        return res.status(404).json({ errors: [apiError("coil_not_found")] })
     }
     // A die that does not exist checks nothing, as when none is picked
     const die = dieId
@@ -269,9 +270,9 @@ type Authorization = {
     authorizerSecret?: string | null
 }
 
-const badField = (path: string, msg: string) => ({
+const badField = (path: string, code: ErrorCode) => ({
     status: 400,
-    body: { errors: [{ msg, path }] }
+    body: { errors: [apiError(code, path)] }
 })
 
 // Who lets a coil of another material run: the person who creates the order, if their role can,
@@ -281,37 +282,28 @@ async function authorizerOf(creator: User, fields: Authorization, transaction: T
     const { otherMaterialReason, authorizerUsername, authorizerSecret } = fields
     const isOwn = can(creator.role!, "authorize_material")
     const missing = [
-        !otherMaterialReason && {
-            msg: "Reason is required for a coil of another material",
-            path: "otherMaterialReason"
-        },
+        !otherMaterialReason && apiError("reason_needed", "otherMaterialReason"),
         !isOwn &&
-            !authorizerUsername && {
-                msg: "Username of who authorizes is required",
-                path: "authorizerUsername"
-            },
-        !isOwn &&
-            !authorizerSecret && {
-                msg: "PIN or password of who authorizes is required",
-                path: "authorizerSecret"
-            }
+            !authorizerUsername &&
+            apiError("authorizer_username_needed", "authorizerUsername"),
+        !isOwn && !authorizerSecret && apiError("authorizer_secret_needed", "authorizerSecret")
     ].filter(Boolean)
     if (missing.length > 0) return { status: 400, body: { errors: missing } }
     if (isOwn) return { authorizer: creator }
 
     const checked = await checkCredentials(authorizerUsername!, authorizerSecret!, transaction)
     if ("status" in checked) {
-        const { status, msg, ...wait } = checked
-        const errors = [{ msg, path: "authorizerSecret" }]
+        const { status, error, ...wait } = checked
+        const errors = [{ ...error, path: "authorizerSecret" }]
         return { status: status === 401 ? 400 : status, body: { errors, ...wait } }
     }
     const authorizer = checked.user
     if (authorizer.mustChangeSecret) {
-        return badField("authorizerSecret", "They must choose their own PIN or password first")
+        return badField("authorizerSecret", "authorizer_own_secret_needed")
     }
     const role = await Role.findByPk(authorizer.roleId, { transaction, rejectOnEmpty: true })
     if (!can(role, "authorize_material")) {
-        return badField("authorizerUsername", "Their role cannot authorize another material")
+        return badField("authorizerUsername", "authorizer_cannot")
     }
     return { authorizer }
 }
@@ -414,16 +406,13 @@ export const createOrder: RequestHandler = async (req, res) => {
 // The weights of a closing against the steel the order started with, or the first one wrong
 function closingWeightError(start: number, tips: number | null, leftover: number | null) {
     if (tips !== null && tips >= start) {
-        return { msg: "Tips and tails must be less than the start weight", path: "tipsAndTailsKg" }
+        return apiError("tips_too_heavy", "tipsAndTailsKg")
     }
     if (leftover !== null && leftover >= start) {
-        return { msg: "Leftover must be less than the start weight", path: "leftoverKg" }
+        return apiError("leftover_too_heavy", "leftoverKg")
     }
     if (tips !== null && leftover !== null && tips + leftover > start) {
-        return {
-            msg: "Tips and tails and leftover cannot weigh more than the start weight",
-            path: "leftoverKg"
-        }
+        return apiError("closing_too_heavy", "leftoverKg")
     }
     return null
 }
@@ -441,13 +430,13 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
         return res.status(400).json({ errors: [weightError] })
     }
 
-    const conflict = await db.transaction(async (transaction) => {
+    const conflict = await db.transaction(async (transaction): Promise<ErrorCode | null> => {
         // Again under the order's lock: a deactivation or an hour may have come meanwhile
         if ((await lockedStatus(order.id, transaction)) !== "open") {
-            return "Only an open order can be closed"
+            return "order_not_open"
         }
         const hours = await ProductionOrderHour.count({ where: { orderId: order.id }, transaction })
-        if (hours === 0) return "An order needs at least one hour to close"
+        if (hours === 0) return "order_without_hours"
 
         const closedAt = new Date()
         await order.update(
@@ -480,7 +469,7 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
     })
 
     if (conflict) {
-        return res.status(409).json({ errors: [{ msg: conflict }] })
+        return res.status(409).json({ errors: [apiError(conflict)] })
     }
     await order.reload({ include: orderDetailIncludes })
     res.json({ data: order })
@@ -489,9 +478,9 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
 // An open order created by mistake. Its coil goes back to how it was before the order:
 // partial if an earlier order used it, available if not. A closed order stays: its pieces
 // were made
-const deactivateConflicts: Partial<Record<ProductionOrder["status"], string>> = {
-    inactive: "Order is already inactive",
-    closed: "A closed order cannot be deactivated"
+const deactivateConflicts: Partial<Record<ProductionOrder["status"], ErrorCode>> = {
+    inactive: "order_already_inactive",
+    closed: "closed_order_stays"
 }
 
 export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) => {
@@ -499,9 +488,10 @@ export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) 
     const { reason } = matchedData(req)
 
     // Checked under the order's lock: a closing may come at the same time
-    const conflict = await db.transaction(async (transaction) => {
+    const conflict = await db.transaction(async (transaction): Promise<ErrorCode | null> => {
         const status = await lockedStatus(order.id, transaction)
-        if (deactivateConflicts[status]) return deactivateConflicts[status]
+        const blocked = deactivateConflicts[status]
+        if (blocked) return blocked
         await order.update({ status: "inactive", inactiveReason: reason }, { transaction })
         const earlier = await ProductionOrder.count({
             where: { coilId: order.coilId, status: "closed" },
@@ -525,7 +515,7 @@ export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) 
         return null
     })
     if (conflict) {
-        return res.status(409).json({ errors: [{ msg: conflict }] })
+        return res.status(409).json({ errors: [apiError(conflict)] })
     }
     await order.reload({ include: orderIncludes })
     res.json({ data: order })

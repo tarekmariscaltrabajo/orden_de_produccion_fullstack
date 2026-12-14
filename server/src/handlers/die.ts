@@ -11,6 +11,7 @@ import { recordChange } from "../domain/changeLog"
 import { likeContains } from "../domain/search"
 import { activeFirst, column, rank, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { apiError } from "../domain/errors"
 
 // What is wrong with the presses picked for a die, if anything. Each press must exist and
 // be active; one the die already runs on can stay even after it was deactivated
@@ -18,9 +19,9 @@ async function pressesError(pressIds: number[], current: number[] = []) {
     const added = pressIds.filter((id) => !current.includes(id))
     if (added.length === 0) return undefined
     const presses = await Press.findAll({ where: { id: added } })
-    if (presses.length < added.length) return { msg: "Press does not exist", path: "pressIds" }
+    if (presses.length < added.length) return apiError("press_does_not_exist", "pressIds")
     if (presses.some((press) => !press.isActive)) {
-        return { msg: "Press is inactive", path: "pressIds" }
+        return apiError("press_inactive", "pressIds")
     }
     return undefined
 }
@@ -32,15 +33,16 @@ async function materialError(materialId: number | null | undefined, die?: Die) {
     if (materialId === undefined || materialId === null) return undefined
     if (materialId === die?.materialId) return undefined
     const material = await Material.findByPk(materialId)
-    if (!material) return { status: 400, msg: "Material does not exist", path: "materialId" }
-    if (!material.isActive) return { status: 400, msg: "Material is inactive", path: "materialId" }
+    if (!material) return { status: 400, ...apiError("material_does_not_exist", "materialId") }
+    if (!material.isActive) return { status: 400, ...apiError("material_inactive", "materialId") }
     const owner = await Die.findOne({ where: { materialId }, attributes: ["id", "name"] })
     if (owner && owner.id !== die?.id) {
         return {
             status: 409,
-            msg: "Material belongs to another die",
-            path: "materialId",
-            details: { dieId: owner.id, dieName: owner.name }
+            ...apiError("material_of_another_die", "materialId", {
+                dieId: owner.id,
+                dieName: owner.name
+            })
         }
     }
     return undefined
@@ -186,13 +188,10 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
         if (partNumbers > 0) {
             const errors = []
             if (kindChanges) {
-                errors.push({ msg: "Kind cannot change: the die has part numbers", path: "kind" })
+                errors.push(apiError("die_kind_fixed", "kind"))
             }
             if (piecesChange) {
-                errors.push({
-                    msg: "Pieces per stroke cannot change: the die has part numbers",
-                    path: "piecesPerStroke"
-                })
+                errors.push(apiError("die_pieces_fixed", "piecesPerStroke"))
             }
             return res.status(409).json({ errors })
         }

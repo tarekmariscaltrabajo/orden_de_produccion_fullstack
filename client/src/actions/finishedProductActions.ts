@@ -2,6 +2,7 @@ import { isAxiosError } from "axios"
 import type { ActionFunctionArgs } from "react-router"
 import { createAdjustment, createExit } from "../services/FinishedProductService"
 import { MAX_MOVEMENT_PIECES } from "../types/finishedProduct"
+import { problemsOf } from "../utils/apiError"
 import { formatNumber } from "../utils/format"
 import { plantDay } from "../utils/shift"
 
@@ -85,26 +86,24 @@ function readForm(form: FormData, kind: MovementKindToRecord) {
 // The API's answers, in the plant's words
 function serverErrors(error: unknown): { errors: MovementFormErrors } {
     if (isAxiosError(error) && [400, 404, 409].includes(error.response?.status ?? 0)) {
-        const problem = error.response?.data?.errors?.[0] ?? {}
-        const stock = problem.details?.stockPieces
-        switch (problem.msg) {
-            case "Not enough stock":
+        const [problem] = problemsOf(error)
+        const stock = Number(problem?.details?.stockPieces ?? 0)
+        switch (problem?.code) {
+            case "not_enough_stock":
                 return {
                     errors: {
-                        quantity: [`No hay tantas: la existencia es ${formatNumber(stock ?? 0)}.`]
+                        quantity: [`No hay tantas: la existencia es ${formatNumber(stock)}.`]
                     }
                 }
-            case "The stock cannot go below 0":
+            case "stock_below_zero":
                 return {
                     errors: {
-                        quantity: [
-                            `Dejaría la existencia abajo de 0: hay ${formatNumber(stock ?? 0)}.`
-                        ]
+                        quantity: [`Dejaría la existencia abajo de 0: hay ${formatNumber(stock)}.`]
                     }
                 }
-            case "Day cannot be in the future":
+            case "day_in_future":
                 return { errors: { day: ["No puede ser una fecha futura."] } }
-            case "Part number not found":
+            case "part_number_not_found":
                 return { errors: { partNumberId: ["Ese número de parte ya no existe."] } }
         }
         return { errors: { form: ["No se pudo registrar. Revisa los datos."] } }

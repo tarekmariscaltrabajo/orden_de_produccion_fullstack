@@ -7,6 +7,7 @@ import type { Wait } from "../hooks/useCountdown"
 import { NewOrderFormSchema, type NewOrderInput } from "../types/order"
 import { isPin } from "../types/user"
 import { idFrom } from "../utils/address"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 import { coilProblemMessage, orderServerMessages } from "../utils/orderMessages"
 
 export type OrderFormErrors = Partial<
@@ -39,17 +40,14 @@ function serverErrors(error: unknown, username: string, withPassword: boolean): 
     }
     if (isAxiosError(error) && (error.response?.status === 400 || error.response?.status === 409)) {
         const errors: OrderFormErrors = {}
-        for (const problem of error.response.data.errors ?? []) {
+        for (const problem of problemsOf(error)) {
             const field = (problem.path ?? "number") as keyof OrderFormErrors
             errors[field] = [
-                orderServerMessages[problem.msg] ??
+                orderServerMessages[problem.code] ??
                     (field === "coilFolio" ? coilProblemMessage(problem) : "Revisa este dato.")
             ]
         }
-        if (
-            withPassword &&
-            errors.authorizerSecret?.[0] === orderServerMessages["Wrong user or PIN"]
-        ) {
+        if (withPassword && problemsOf(error).some(({ code }) => code === "wrong_credentials")) {
             errors.authorizerSecret = ["Usuario o contraseña incorrectos."]
         }
         return { errors }
@@ -111,9 +109,9 @@ export async function newOrderAction({
     return redirect(`/ordenes/${id}`)
 }
 
-const deactivateMessages: Record<string, string> = {
-    "A closed order cannot be deactivated": "No se puede dar de baja: la orden ya se cerró.",
-    "Order is already inactive": "La orden ya estaba dada de baja."
+const deactivateMessages: ErrorMessages = {
+    closed_order_stays: "No se puede dar de baja: la orden ya se cerró.",
+    order_already_inactive: "La orden ya estaba dada de baja."
 }
 
 // Takes an open order out, with its reason
@@ -127,8 +125,10 @@ export async function deactivateOrderAction({ request, params }: ActionFunctionA
         return { done: true as const }
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 409) {
-            const msg = error.response.data.errors?.[0]?.msg
-            return { conflict: deactivateMessages[msg] ?? "No se pudo dar de baja la orden." }
+            const [problem] = problemsOf(error)
+            return {
+                conflict: deactivateMessages[problem?.code] ?? "No se pudo dar de baja la orden."
+            }
         }
         throw error
     }

@@ -9,6 +9,7 @@ import { recordChange } from "../domain/changeLog"
 import { hashSecret, isEasyPin, isPin, verifySecret } from "../domain/credentials"
 import { clearSession, openSession, sendSession } from "../domain/session"
 import { checkCredentials } from "../domain/signIn"
+import { apiError, ErrorCode } from "../domain/errors"
 
 // Who is in, as the screens need it: with what they can do, to show only that. The hash and the
 // tries never go out
@@ -37,8 +38,8 @@ export const login: RequestHandler = async (req, res) => {
     })
 
     if ("status" in result) {
-        const { status, msg, ...wait } = result
-        return res.status(status).json({ errors: [{ msg }], ...wait })
+        const { status, error, ...wait } = result
+        return res.status(status).json({ errors: [error], ...wait })
     }
     await result.user.reload({ include: [Role] })
     sendSession(res, result.token)
@@ -57,12 +58,12 @@ export const getMe: RequestHandler = async (req, res) => {
 }
 
 // What is wrong with the PIN or password somebody picks, if anything
-function secretError(secret: string, isAdmin: boolean) {
+function secretError(secret: string, isAdmin: boolean): ErrorCode | null {
     if (isAdmin) {
-        return secret.length < 8 ? "Password must be at least 8 characters" : null
+        return secret.length < 8 ? "password_too_short" : null
     }
-    if (!isPin(secret)) return "PIN must be 4 digits"
-    if (isEasyPin(secret)) return "PIN is too easy to guess"
+    if (!isPin(secret)) return "pin_not_4_digits"
+    if (isEasyPin(secret)) return "pin_too_easy"
     return null
 }
 
@@ -73,16 +74,14 @@ export const chooseSecret: RequestHandler = async (req, res) => {
     const user = req.user!
     if (!user.mustChangeSecret) {
         return res.status(409).json({
-            errors: [{ msg: "Only an administrator can give a new one" }]
+            errors: [apiError("secret_already_chosen")]
         })
     }
     const error =
         secretError(secret, user.role!.isAdmin) ??
-        ((await verifySecret(secret, user.secretHash))
-            ? "Choose a different one from the temporary one"
-            : null)
+        ((await verifySecret(secret, user.secretHash)) ? "secret_is_the_temporary" : null)
     if (error) {
-        return res.status(400).json({ errors: [{ msg: error, path: "secret" }] })
+        return res.status(400).json({ errors: [apiError(error, "secret")] })
     }
 
     const secretHash = await hashSecret(secret)

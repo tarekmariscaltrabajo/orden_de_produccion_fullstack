@@ -37,18 +37,16 @@ describe("what the API refuses, in the plant's words", () => {
     const material = { code: "AC-1", description: "", isActive: "on" }
 
     it.each([
-        ["Code already exists", "Ya existe un material con ese código."],
-        [
-            "Code cannot change: the material has coils",
-            "Ya no se puede cambiar: el material tiene rollos."
-        ]
-    ])("tells a material's conflicts apart: %s", async (msg, message) => {
-        vi.spyOn(api, "put").mockRejectedValue(refused(409, { msg, path: "code" }))
+        ["code_taken", "Ya existe un material con ese código."],
+        ["material_code_fixed", "Ya no se puede cambiar: el material tiene rollos."],
+        ["a_newer_code", "Revisa este dato."]
+    ])("tells a material's conflicts apart: %s", async (code, message) => {
+        vi.spyOn(api, "put").mockRejectedValue(refused(409, { code, path: "code" }))
         expect(await send(editMaterialAction, material)).toEqual({ errors: { code: [message] } })
     })
 
     it("leaves any other failure to the error screen", async () => {
-        const failure = refused(500, { msg: "Internal Server Error" })
+        const failure = refused(500, { code: "internal_error" })
         vi.spyOn(api, "put").mockRejectedValue(failure)
         await expect(send(editMaterialAction, material)).rejects.toBe(failure)
     })
@@ -56,7 +54,7 @@ describe("what the API refuses, in the plant's words", () => {
     it("says how many pieces there are when an exit takes more", async () => {
         vi.useFakeTimers({ now: new Date("2026-12-02T18:00:00Z"), toFake: ["Date"] })
         vi.spyOn(api, "post").mockRejectedValue(
-            refused(409, { msg: "Not enough stock", details: { stockPieces: 1200 } })
+            refused(409, { code: "not_enough_stock", details: { stockPieces: 1200 } })
         )
         const exit = {
             kind: "exit",
@@ -74,11 +72,9 @@ describe("what the API refuses, in the plant's words", () => {
     it("puts a closing the API refuses under its field, or on the form", async () => {
         const closing = { steelFinished: "no", leftoverKg: "900" }
         const patch = vi.spyOn(api, "patch")
-        patch.mockRejectedValueOnce(
-            refused(400, { msg: "Leftover must be less than the start weight" })
-        )
+        patch.mockRejectedValueOnce(refused(400, { code: "leftover_too_heavy" }))
         expect(await send(closeOrderAction, closing)).toHaveProperty("errors.leftoverKg")
-        patch.mockRejectedValueOnce(refused(409, { msg: "Something new" }))
+        patch.mockRejectedValueOnce(refused(409, { code: "a_newer_code" }))
         expect(await send(closeOrderAction, closing)).toHaveProperty("errors.form")
     })
 })

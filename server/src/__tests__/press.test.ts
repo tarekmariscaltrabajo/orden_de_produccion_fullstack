@@ -47,7 +47,9 @@ describe("POST /api/presses", () => {
         const res = await createPress({})
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Number is required", path: "number" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Number is required", path: "number" }
+        ])
     })
 
     it("accepts numbers from 1 to 99", async () => {
@@ -63,7 +65,11 @@ describe("POST /api/presses", () => {
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
-                { msg: "Number must be a whole number from 1 to 99", path: "number" }
+                {
+                    code: "invalid_value",
+                    msg: "Number must be a whole number from 1 to 99",
+                    path: "number"
+                }
             ])
         }
     })
@@ -73,7 +79,9 @@ describe("POST /api/presses", () => {
         const res = await createPress(validPress)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Number already exists", path: "number" }])
+        expect(res.body.errors).toEqual([
+            { code: "number_taken", msg: "Number already exists", path: "number" }
+        ])
     })
 
     it("saves the notes trimmed", async () => {
@@ -95,7 +103,7 @@ describe("POST /api/presses", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Notes must be up to 255 characters", path: "notes" }
+            { code: "invalid_value", msg: "Notes must be up to 255 characters", path: "notes" }
         ])
     })
 
@@ -110,7 +118,7 @@ describe("POST /api/presses", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "isActive must be true or false", path: "isActive" }
+            { code: "invalid_value", msg: "isActive must be true or false", path: "isActive" }
         ])
     })
 
@@ -192,14 +200,14 @@ describe("GET /api/presses/:id", () => {
         const res = await request(server).get("/api/presses/99")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Press not found" }])
+        expect(res.body.errors).toEqual([{ code: "press_not_found", msg: "Press not found" }])
     })
 
     it("returns 400 for an invalid id", async () => {
         const res = await request(server).get("/api/presses/abc")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg: "Invalid ID", path: "id" }])
     })
 })
 
@@ -253,7 +261,9 @@ describe("PUT /api/presses/:id", () => {
         const res = await request(server).put("/api/presses/2").send({ number: 4, isActive: true })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Number already exists", path: "number" }])
+        expect(res.body.errors).toEqual([
+            { code: "number_taken", msg: "Number already exists", path: "number" }
+        ])
     })
 
     it("returns 400 when isActive is missing", async () => {
@@ -262,7 +272,9 @@ describe("PUT /api/presses/:id", () => {
         const res = await request(server).put("/api/presses/1").send(validPress)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "isActive is required", path: "isActive" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "isActive is required", path: "isActive" }
+        ])
     })
 
     it("returns 400 for an invalid number", async () => {
@@ -282,7 +294,7 @@ describe("PUT /api/presses/:id", () => {
             .send({ ...validPress, isActive: true })
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Press not found" }])
+        expect(res.body.errors).toEqual([{ code: "press_not_found", msg: "Press not found" }])
     })
 
     it("returns 400 for an invalid id", async () => {
@@ -291,7 +303,7 @@ describe("PUT /api/presses/:id", () => {
             .send({ ...validPress, isActive: true })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg: "Invalid ID", path: "id" }])
     })
 })
 
@@ -361,7 +373,11 @@ describe("the number of a press in orders", () => {
         const res = await edit({ number: 5 })
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Number cannot change: the press is in orders", path: "number" }
+            {
+                code: "press_number_fixed",
+                msg: "Number cannot change: the press is in orders",
+                path: "number"
+            }
         ])
         expect((await request(server).get("/api/presses/1")).body.data.number).toBe(4)
     })

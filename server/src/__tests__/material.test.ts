@@ -41,21 +41,27 @@ describe("POST /api/materials", () => {
         const res = await createMaterial({})
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Code is required", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Code is required", path: "code" }
+        ])
     })
 
     it("rejects a code that is not a string", async () => {
         const res = await createMaterial({ code: 123 })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Code must be a string", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Code must be a string", path: "code" }
+        ])
     })
 
     it("rejects an empty code", async () => {
         const res = await createMaterial({ code: "   " })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Code cannot be empty", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Code cannot be empty", path: "code" }
+        ])
     })
 
     it("rejects a code longer than 50 characters", async () => {
@@ -98,7 +104,11 @@ describe("POST /api/materials", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Code can only have letters, numbers, spaces and _ . - /", path: "code" }
+            {
+                code: "invalid_value",
+                msg: "Code can only have letters, numbers, spaces and _ . - /",
+                path: "code"
+            }
         ])
     })
 
@@ -107,7 +117,7 @@ describe("POST /api/materials", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Code must have a letter or a number", path: "code" }
+            { code: "invalid_value", msg: "Code must have a letter or a number", path: "code" }
         ])
     })
 
@@ -116,7 +126,9 @@ describe("POST /api/materials", () => {
         const res = await createMaterial({ code: "ac-cmal3004lr" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "code_taken", msg: "Code already exists", path: "code" }
+        ])
     })
 
     it("saves the description trimmed", async () => {
@@ -151,7 +163,7 @@ describe("POST /api/materials", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "isActive must be true or false", path: "isActive" }
+            { code: "invalid_value", msg: "isActive must be true or false", path: "isActive" }
         ])
     })
 
@@ -385,7 +397,7 @@ describe("GET /api/materials?search=", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Search must be up to 50 characters", path: "search" }
+            { code: "invalid_value", msg: "Search must be up to 50 characters", path: "search" }
         ])
     })
 
@@ -393,7 +405,9 @@ describe("GET /api/materials?search=", () => {
         const res = await search("search=a&search=b")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Search must be a string", path: "search" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Search must be a string", path: "search" }
+        ])
     })
 })
 
@@ -420,14 +434,14 @@ describe("GET /api/materials/:id", () => {
         const res = await request(server).get("/api/materials/99")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Material not found" }])
+        expect(res.body.errors).toEqual([{ code: "material_not_found", msg: "Material not found" }])
     })
 
     it("returns 400 for an invalid id", async () => {
         const res = await request(server).get("/api/materials/abc")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg: "Invalid ID", path: "id" }])
     })
 })
 
@@ -469,7 +483,9 @@ describe("PUT /api/materials/:id", () => {
         const res = await request(server).put("/api/materials/1").send(validMaterial)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "isActive is required", path: "isActive" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "isActive is required", path: "isActive" }
+        ])
     })
 
     it("keeps its own code", async () => {
@@ -491,7 +507,9 @@ describe("PUT /api/materials/:id", () => {
             .send({ code: "ac-cmal3004lr", isActive: true })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "code_taken", msg: "Code already exists", path: "code" }
+        ])
     })
 
     it("returns 404 when it does not exist", async () => {

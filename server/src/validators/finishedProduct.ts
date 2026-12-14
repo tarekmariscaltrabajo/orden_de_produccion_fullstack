@@ -1,4 +1,5 @@
 import { body, query } from "express-validator"
+import { apiError } from "../domain/errors"
 import { plantDay } from "../domain/orderMath"
 import { isDay } from "./days"
 
@@ -18,7 +19,7 @@ const day = () =>
         .withMessage("Day must be a date as YYYY-MM-DD")
         .bail()
         .custom((value) => value <= plantDay(new Date()))
-        .withMessage("Day cannot be in the future")
+        .withMessage(apiError("day_in_future"))
 
 // Text the user types, trimmed: a reference or a reason
 const text = (field: string, label: string, max: number) =>

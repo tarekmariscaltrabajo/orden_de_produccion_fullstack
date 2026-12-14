@@ -122,7 +122,7 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 - **Lo último que pasó:** las 8 más recientes entre órdenes abiertas y cerradas, rollos registrados y horas capturadas. Una orden dada de baja no aparece.
 - **Sin cifras de acero:** un rollo mal registrado daría un número que no es real.
 
-Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
+Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ code, msg, path?, details? }] }`. El `code` es fijo y es por el que se guía el cliente; `msg` es el mismo error en inglés, para quien lee la respuesta, y su redacción puede cambiar. Todos los códigos están en `server/src/domain/errors.ts`; lo que rechaza un validador es `invalid_value`, salvo que tenga uno propio. Los estados son `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
 Una página después de la última responde con la última, y `meta.page` dice cuál fue; una lista vacía responde con la página 1. Así un enlace guardado sigue mostrando filas aunque la lista se haya achicado (`server/src/domain/pagination.ts`).
 
@@ -317,7 +317,7 @@ server/
     ├── __tests__/         # Tests de integración, con un cliente de prueba en fixtures/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
-    ├── domain/            # Las reglas que se comparten: los cálculos y el plan de una orden, la existencia, la bitácora, la entrada, y la paginación, búsqueda y orden de las listas
+    ├── domain/            # Las reglas que se comparten: los errores y sus códigos, los cálculos y el plan de una orden, la existencia, la bitácora, la entrada, y la paginación, búsqueda y orden de las listas
     ├── handlers/          # Un handler por ruta. Ninguno importa a otro: lo que comparten va en domain/
     ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa, de la orden y del usuario, quién está dentro y qué puede pedir, 404 y errores
     ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder, ProductionOrderPart, User, Role, Session y ChangeLog, y los include que se cruzan

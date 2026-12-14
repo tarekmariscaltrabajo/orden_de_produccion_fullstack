@@ -1,6 +1,7 @@
 import {
     array,
     boolean,
+    custom,
     integer,
     maxLength,
     maxValue,
@@ -19,6 +20,7 @@ import {
     unknown,
     type InferOutput
 } from "valibot"
+import type { ApiErrorCode } from "../utils/apiError"
 import { normalUsername } from "./user"
 import { PaginationSchema } from "."
 import { CoilSchema, COIL_STATUSES, readFolio } from "./coil"
@@ -273,7 +275,7 @@ export const OrdersResponseSchema = object({
 
 // Why a coil cannot go in a new order, with the open order or the die it ran on
 export const CoilProblemSchema = object({
-    msg: string(),
+    code: custom<ApiErrorCode>((code) => typeof code === "string"),
     details: optional(record(string(), unknown()))
 })
 

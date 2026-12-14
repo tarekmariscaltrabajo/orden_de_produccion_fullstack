@@ -3,6 +3,7 @@ import server from "../server"
 import db from "../config/db"
 import SwaggerParser from "@apidevtools/swagger-parser"
 import swaggerSpec from "../config/swagger"
+import { ERRORS } from "../domain/errors"
 
 afterAll(async () => {
     await db.close()
@@ -13,6 +14,13 @@ describe("API docs", () => {
         const docs = await SwaggerParser.validate(JSON.parse(JSON.stringify(swaggerSpec)))
 
         expect(docs.info.title).toBe("Orden de Produccion API")
+    })
+
+    it("documents the code of every error, and no other", async () => {
+        const docs = await SwaggerParser.validate(JSON.parse(JSON.stringify(swaggerSpec)))
+        const { schemas } = (docs as { components: { schemas: Record<string, any> } }).components
+
+        expect(schemas.Error.properties.code.enum).toEqual(Object.keys(ERRORS))
     })
 
     it("documents every route", async () => {

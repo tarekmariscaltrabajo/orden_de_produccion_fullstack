@@ -9,6 +9,7 @@ import { recordChange } from "../domain/changeLog"
 import { likeContains } from "../domain/search"
 import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { apiError } from "../domain/errors"
 
 // How many coils of each material are in use: every status but inactive. Counted in the same
 // query as the page of materials
@@ -98,7 +99,7 @@ export const updateMaterial: RequestHandler<{ id: string }> = async (req, res) =
         const coils = await SteelCoil.count({ where: { materialId: material.id } })
         if (coils > 0) {
             return res.status(409).json({
-                errors: [{ msg: "Code cannot change: the material has coils", path: "code" }]
+                errors: [apiError("material_code_fixed", "code")]
             })
         }
     }

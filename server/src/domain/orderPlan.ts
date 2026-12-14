@@ -6,15 +6,11 @@ import Press from "../models/Press.model"
 import PartNumber, { PartPosition } from "../models/PartNumber.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import { goalPieces, lot, plantDay, strokes } from "./orderMath"
+import { ApiError, apiError } from "./errors"
 
 // What is wrong with a request, as the API answers it: 400 for something that does not
 // exist or is inactive, 409 for a coil that cannot go in a new order now
-export type PlanError = {
-    status: 400 | 409
-    msg: string
-    path: string
-    details?: Record<string, unknown>
-}
+export type PlanError = ApiError & { status: 400 | 409 }
 
 const MAX_INT = 2147483647
 
@@ -81,21 +77,21 @@ export async function coilForOrder(
     const used = orders.filter((order) => order.status !== "inactive")
     const open = used.find((order) => order.status === "open")
 
-    let problem: Omit<PlanError, "path" | "status"> | null = null
+    let problem: ApiError | null = null
     if (coil.status === "inactive") {
-        problem = { msg: "Coil is inactive" }
+        problem = apiError("coil_inactive")
     } else if (coil.status === "consumed") {
-        problem = { msg: "Coil is consumed" }
+        problem = apiError("coil_consumed")
     } else if (open) {
-        problem = {
-            msg: "Coil is in an open order",
-            details: { orderId: open.id, orderNumber: open.number }
-        }
+        problem = apiError("coil_in_open_order", undefined, {
+            orderId: open.id,
+            orderNumber: open.number
+        })
     } else if (used.length > 0 && dieId !== undefined && used[0].dieId !== dieId) {
-        problem = {
-            msg: "Coil ran on another die",
-            details: { dieId: used[0].dieId, dieName: used[0].die?.name }
-        }
+        problem = apiError("coil_of_another_die", undefined, {
+            dieId: used[0].dieId,
+            dieName: used[0].die?.name
+        })
     }
 
     const startWeightKg = startWeightOf(coil, used[0])
@@ -125,20 +121,20 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
         ],
         transaction
     })
-    if (!die) return fail({ status: 400, msg: "Die does not exist", path: "dieId" })
-    if (!die.isActive) return fail({ status: 400, msg: "Die is inactive", path: "dieId" })
+    if (!die) return fail({ status: 400, ...apiError("die_does_not_exist", "dieId") })
+    if (!die.isActive) return fail({ status: 400, ...apiError("die_inactive", "dieId") })
     const parts = POSITIONS_BY_KIND[die.kind].map((position) =>
         (die.partNumbers ?? []).find((part) => part.position === position && part.isActive)
     )
     if (parts.some((part) => !part)) {
-        return fail({ status: 400, msg: "Die is missing part numbers", path: "dieId" })
+        return fail({ status: 400, ...apiError("die_missing_part_numbers", "dieId") })
     }
 
     const press = await Press.findByPk(input.pressId, { transaction })
-    if (!press) return fail({ status: 400, msg: "Press does not exist", path: "pressId" })
-    if (!press.isActive) return fail({ status: 400, msg: "Press is inactive", path: "pressId" })
+    if (!press) return fail({ status: 400, ...apiError("press_does_not_exist", "pressId") })
+    if (!press.isActive) return fail({ status: 400, ...apiError("press_inactive", "pressId") })
     if (!(await die.$has("presses", press, { transaction }))) {
-        return fail({ status: 400, msg: "The die does not run on that press", path: "pressId" })
+        return fail({ status: 400, ...apiError("die_not_on_press", "pressId") })
     }
 
     // Locked until the transaction ends, so two orders cannot take the same coil at once.
@@ -148,20 +144,16 @@ export async function planOrder(input: PlanInput, transaction?: Transaction) {
         transaction,
         lock: transaction ? Transaction.LOCK.UPDATE : undefined
     })
-    if (!coil) return fail({ status: 400, msg: "Coil does not exist", path: "coilFolio" })
+    if (!coil) return fail({ status: 400, ...apiError("coil_does_not_exist", "coilFolio") })
     await coil.reload({ include: [materialInclude], transaction })
     const usage = await coilForOrder(coil, die, transaction)
-    if (usage.problem) return fail({ status: 409, path: "coilFolio", ...usage.problem })
+    if (usage.problem) return fail({ ...usage.problem, status: 409, path: "coilFolio" })
 
     // The goal goes in an integer column. Only a coil with impossible measures gets there:
     // 50 t in strokes of 10 × 0.1 × 10 mm on a C4 die
     const goal = goalPieces(usage.strokes, die.piecesPerStroke, coil.scrapPercent)
     if (goal > MAX_INT) {
-        return fail({
-            status: 400,
-            msg: "The coil gives more pieces than an order can record",
-            path: "coilFolio"
-        })
+        return fail({ status: 400, ...apiError("goal_too_big", "coilFolio") })
     }
 
     const orderDate = plantDay(new Date())

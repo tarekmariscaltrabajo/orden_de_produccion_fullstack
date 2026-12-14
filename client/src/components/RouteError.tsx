@@ -8,6 +8,7 @@ import {
     SignalSlashIcon
 } from "@heroicons/react/24/outline"
 import type { Permission } from "../types/user"
+import { problemsOf } from "../utils/apiError"
 import MessageCard, { MessageCardLink } from "./MessageCard"
 
 // While the server is unreachable, the screen tries again on its own this often
@@ -60,7 +61,7 @@ function describeError(error: unknown, screen: string): ErrorView {
     }
     if (status === 403 && isAxiosError(error)) {
         // The permission was taken away while the screen was open
-        if (error.response?.data?.errors?.[0]?.msg === "Your role cannot do this") {
+        if (problemsOf(error)[0]?.code === "permission_denied") {
             return {
                 Icon: LockClosedIcon,
                 title: "Tu rol no puede hacer esto",

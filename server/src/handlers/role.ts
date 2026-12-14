@@ -6,6 +6,7 @@ import Role, { Permission, PERMISSIONS, permissionsOf } from "../models/Role.mod
 import User from "../models/User.model"
 import { normalUsername } from "../domain/username"
 import { recordChange, Snapshot } from "../domain/changeLog"
+import { apiError } from "../domain/errors"
 
 const userCount = literal(
     `(SELECT COUNT(*)::int FROM users WHERE users."roleId" = "Role"."id" AND users."isActive")`
@@ -42,7 +43,7 @@ async function sameName(name: string, exceptId?: number) {
     )
 }
 
-const nameTaken = { errors: [{ msg: "Name already exists", path: "name" }] }
+const nameTaken = { errors: [apiError("name_taken", "name")] }
 
 const withCount = {
     attributes: { include: [[userCount, "userCount"]] as [typeof userCount, string][] }
@@ -95,7 +96,7 @@ export const updateRole: RequestHandler<{ id: string }> = async (req, res) => {
     const { name, permissions, isActive } = matchedData(req)
     const { id, isAdmin } = req.role!
     if (isAdmin) {
-        return res.status(409).json({ errors: [{ msg: "The administrator's role cannot change" }] })
+        return res.status(409).json({ errors: [apiError("admin_role_fixed")] })
     }
     if (await sameName(name, id)) return res.status(409).json(nameTaken)
 
@@ -127,7 +128,7 @@ export const updateRole: RequestHandler<{ id: string }> = async (req, res) => {
     })
     if (!saved) {
         return res.status(409).json({
-            errors: [{ msg: "A role with active users cannot be deactivated", path: "isActive" }]
+            errors: [apiError("role_in_use", "isActive")]
         })
     }
     const role = await Role.findByPk(id, { ...withCount, rejectOnEmpty: true })

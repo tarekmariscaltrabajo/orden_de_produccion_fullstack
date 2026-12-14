@@ -90,7 +90,9 @@ describe("POST /api/auth/login", () => {
         ]) {
             const res = await login(username, secret)
             expect(res.status).toBe(401)
-            expect(res.body.errors).toEqual([{ msg: "Wrong user or PIN" }])
+            expect(res.body.errors).toEqual([
+                { code: "wrong_credentials", msg: "Wrong user or PIN" }
+            ])
             expect(res.headers["set-cookie"]).toBeUndefined()
         }
     })
@@ -256,7 +258,7 @@ describe("the rest of the API", () => {
         for (const path of paths) {
             const res = await request(server).get(`/api/${path}`)
             expect([path, res.status]).toEqual([path, 401])
-            expect(res.body.errors).toEqual([{ msg: "Sign in to continue" }])
+            expect(res.body.errors).toEqual([{ code: "not_signed_in", msg: "Sign in to continue" }])
         }
         expect((await request(server).post("/api/materials").send({ code: "A" })).status).toBe(401)
     })

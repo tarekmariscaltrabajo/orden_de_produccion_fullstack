@@ -5,15 +5,16 @@ import type { PressFormErrors } from "../components/PressForm"
 import { createPress, updatePress } from "../services/PressService"
 import { PressFormSchema } from "../types/press"
 import { idFrom } from "../utils/address"
+import { problemsOf } from "../utils/apiError"
 
-// The API answers in English: a number in use, or one that orders already carry in their lots
+// What the API turns down: a number in use, or one that orders already carry in their lots
 function numberErrors(error: unknown): { errors: PressFormErrors } {
     if (isAxiosError(error) && error.response?.status === 409) {
-        const msg = error.response.data?.errors?.[0]?.msg
+        const [problem] = problemsOf(error)
         return {
             errors: {
                 number: [
-                    msg === "Number cannot change: the press is in orders"
+                    problem?.code === "press_number_fixed"
                         ? "Ya no se puede cambiar: la prensa está en órdenes y sus lotes lo llevan."
                         : "Ya existe una prensa con ese número."
                 ]

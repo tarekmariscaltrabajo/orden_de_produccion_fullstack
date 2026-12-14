@@ -3,6 +3,7 @@ import { redirect, type ActionFunctionArgs } from "react-router"
 import type { Wait } from "../hooks/useCountdown"
 import { chooseSecret, signIn, signOut } from "../services/AuthService"
 import { isEasyPin, isPin, MIN_PASSWORD, type SignedInUser } from "../types/user"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 import { returnPath, signInPath, startShift, tellOtherTabs } from "../utils/session"
 
 // The fields to mark in red, and the one line that says why. After too many tries, who has to
@@ -86,8 +87,8 @@ function secretProblem(secret: string, repeated: string, isAdmin: boolean) {
     return isEasyPin(secret) ? "Ese PIN es muy fácil. Elige otro." : null
 }
 
-const serverProblems: Record<string, string> = {
-    "Choose a different one from the temporary one": "Elige uno distinto al temporal."
+const serverProblems: ErrorMessages = {
+    secret_is_the_temporary: "Elige uno distinto al temporal."
 }
 
 export async function chooseSecretAction({
@@ -105,7 +106,8 @@ export async function chooseSecretAction({
         const response = isAxiosError(error) ? error.response : undefined
         // Their session ended meanwhile, or somebody already picked it in another tab
         if (response?.status === 401 || response?.status === 409) return redirect("/entrar")
-        const known = serverProblems[response?.data?.errors?.[0]?.msg]
+        const [problem] = problemsOf(error)
+        const known = serverProblems[problem?.code]
         return { error: known ?? failureMessage(error) }
     }
 }

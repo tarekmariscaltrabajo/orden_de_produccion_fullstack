@@ -11,18 +11,19 @@ import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import { stockOf } from "../domain/stock"
 import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { apiError } from "../domain/errors"
 
 // A part number can only be put on a die that exists and is active, in a position
 // the die has: left or right on an LR die, center on a C die
 async function dieError(dieId: number, position: PartPosition) {
     const die = await Die.findByPk(dieId)
-    if (!die) return { msg: "Die does not exist", path: "dieId" }
-    if (!die.isActive) return { msg: "Die is inactive", path: "dieId" }
+    if (!die) return apiError("die_does_not_exist", "dieId")
+    if (!die.isActive) return apiError("die_inactive", "dieId")
     if (die.kind === "LR" && position === "center") {
-        return { msg: "An LR die takes a left or a right piece", path: "position" }
+        return apiError("lr_die_takes_sides", "position")
     }
     if (die.kind === "C" && position !== "center") {
-        return { msg: "A C die takes a center piece", path: "position" }
+        return apiError("c_die_takes_center", "position")
     }
     return null
 }
@@ -132,12 +133,7 @@ export const updatePartNumber: RequestHandler<{ id: string }> = async (req, res)
         const orders = await ProductionOrderPart.count({ where: { partNumberId: partNumber.id } })
         if (orders > 0) {
             return res.status(409).json({
-                errors: [
-                    {
-                        msg: "The code cannot change once the part number is in orders",
-                        path: "code"
-                    }
-                ]
+                errors: [apiError("part_number_code_fixed", "code")]
             })
         }
     }
