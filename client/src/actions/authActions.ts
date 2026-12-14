@@ -1,11 +1,17 @@
 import { isAxiosError } from "axios"
 import { redirect, type ActionFunctionArgs } from "react-router"
+import type { Wait } from "../hooks/useCountdown"
 import { chooseSecret, signIn, signOut } from "../services/AuthService"
 import { isEasyPin, isPin, MIN_PASSWORD, type SignedInUser } from "../types/user"
 import { returnPath, signInPath, startShift, tellOtherTabs } from "../utils/session"
 
-// The fields to mark in red, and the one line that says why
-export type SignInError = { message: string; fields: ("username" | "secret")[] }
+// The fields to mark in red, and the one line that says why. After too many tries, who has to
+// wait and how long
+export type SignInError = {
+    message: string
+    fields: ("username" | "secret")[]
+    wait?: Wait & { username: string }
+}
 
 function failureMessage(error: unknown) {
     return isAxiosError(error) && !error.response
@@ -52,8 +58,14 @@ export async function signInAction({
             }
         }
         if (status === 429) {
+            const seconds = Number(isAxiosError(error) && error.response?.data?.waitSeconds) || 0
+            const until = Date.now() + seconds * 1000
             return {
-                error: { message: "Demasiados intentos. Espera 5 minutos.", fields: ["secret"] }
+                error: {
+                    message: "Demasiados intentos. Espera unos minutos.",
+                    fields: ["secret"],
+                    wait: seconds > 0 ? { seconds, until, username } : undefined
+                }
             }
         }
         return { error: { message: failureMessage(error), fields: [] } }
