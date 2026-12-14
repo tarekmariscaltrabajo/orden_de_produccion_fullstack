@@ -19,6 +19,104 @@ components:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
     schemas:
+        Change:
+            type: object
+            description: One thing somebody did. Never edited nor deleted
+            properties:
+                id:
+                    type: integer
+                    example: 36
+                user:
+                    type: object
+                    nullable: true
+                    description: Who did it. Null for what was done before the app had users
+                    properties:
+                        id:
+                            type: integer
+                            example: 2
+                        name:
+                            type: string
+                            example: María López
+                        role:
+                            description: The role they have today, which may not be the one they had
+                            allOf:
+                                - $ref: "#/components/schemas/Role"
+                entity:
+                    $ref: "#/components/schemas/ChangeEntity"
+                entityId:
+                    type: integer
+                    description: The id of the record, in the table of its entity
+                    example: 24
+                label:
+                    type: string
+                    description: What the plant called the record then. The order's number, the coil's folio, a code, a name or a username
+                    example: "9917"
+                action:
+                    type: string
+                    enum:
+                        - created
+                        - edited
+                        - deactivated
+                        - reactivated
+                        - closed
+                        - material_authorized
+                        - hour_captured
+                        - hour_corrected
+                        - hour_deleted
+                        - exit
+                        - adjustment
+                        - secret_reset
+                        - secret_changed
+                    example: hour_corrected
+                changes:
+                    type: array
+                    description: Each field that changed, with codes and names instead of ids. Empty for a PIN or a password, which is never written down
+                    items:
+                        type: object
+                        properties:
+                            field:
+                                type: string
+                                example: pieces.left
+                            from:
+                                nullable: true
+                                description: A text, a number or a boolean. Null when it was empty or the record is new
+                                example: 180
+                            to:
+                                nullable: true
+                                description: A text, a number or a boolean. Null when it is empty now or was deleted
+                                example: 200
+                detail:
+                    type: object
+                    nullable: true
+                    description: Which hour or which movement it was
+                    properties:
+                        hourId:
+                            type: integer
+                        hour:
+                            type: integer
+                        movementId:
+                            type: integer
+                    example:
+                        hourId: 12
+                        hour: 8
+                createdAt:
+                    type: string
+                    format: date-time
+        ChangeEntity:
+            type: string
+            description: What was changed. An hour goes with its order, and a movement with its part number's finished product
+            enum:
+                - order
+                - coil
+                - finished_product
+                - material
+                - supplier
+                - part_number
+                - die
+                - press
+                - user
+                - role
+            example: order
         Person:
             type: object
             description: Who did something

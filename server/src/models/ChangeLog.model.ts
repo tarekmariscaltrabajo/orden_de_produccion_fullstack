@@ -3,17 +3,20 @@ import User from "./User.model"
 
 // What was changed. An hour goes with its order, and a movement with its part number's
 // finished product
-export type ChangeEntity =
-    | "order"
-    | "coil"
-    | "finished_product"
-    | "material"
-    | "supplier"
-    | "part_number"
-    | "die"
-    | "press"
-    | "user"
-    | "role"
+export const CHANGE_ENTITIES = [
+    "order",
+    "coil",
+    "finished_product",
+    "material",
+    "supplier",
+    "part_number",
+    "die",
+    "press",
+    "user",
+    "role"
+] as const
+
+export type ChangeEntity = (typeof CHANGE_ENTITIES)[number]
 
 export type ChangeAction =
     | "created"

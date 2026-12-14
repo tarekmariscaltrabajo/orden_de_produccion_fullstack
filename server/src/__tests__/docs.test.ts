@@ -23,6 +23,7 @@ describe("API docs", () => {
             "/api/auth/logout",
             "/api/auth/me",
             "/api/auth/secret",
+            "/api/change-log",
             "/api/coils",
             "/api/coils/{id}",
             "/api/coils/{id}/deactivate",
