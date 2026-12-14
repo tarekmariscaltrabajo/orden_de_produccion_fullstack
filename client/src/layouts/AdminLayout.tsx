@@ -1,5 +1,5 @@
-import { Outlet } from "react-router"
-import AdminTabs from "../components/AdminTabs"
+import TabbedContent from "../components/TabbedContent"
+import { adminTabs } from "../utils/tabs"
 
 export default function AdminLayout() {
     return (
@@ -10,8 +10,7 @@ export default function AdminLayout() {
                     Quién entra a la app, qué puede hacer y qué cambió
                 </p>
             </div>
-            <AdminTabs />
-            <Outlet />
+            <TabbedContent label="Administración" tabs={adminTabs} />
         </section>
     )
 }
