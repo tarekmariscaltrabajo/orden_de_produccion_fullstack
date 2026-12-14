@@ -2,7 +2,7 @@
 
 App web para pasar de papel a digital la orden de producción de la planta de IEMSA (formato FO-LO-002). Registra los rollos de acero, las órdenes y lo que se produce en cada prensa, para tener trazabilidad del acero al producto terminado. Un solo servidor de **Node.js** entrega la API y la pantalla de **React** desde el mismo puerto, guarda los datos en **PostgreSQL** y correrá con **PM2** en una PC de la planta.
 
-Este README es interno: es para quien mantenga la app. Describe cómo está hecha, cómo se desarrolla y cómo se montará en producción.
+Este README es interno: es para quien mantenga la app. Dice cómo está hecha, cómo se desarrolla y cómo se montará en producción; el detalle está en `docs/`.
 
 ## Documentación
 
@@ -13,9 +13,17 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 | [docs/pantallas.md](docs/pantallas.md) | Qué hace cada pantalla                                                          |
 | [docs/historial.md](docs/historial.md) | Lo que ya se hizo                                                               |
 
-## Estado
+## Qué hace
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y un Inicio con las prensas que están corriendo, los pendientes y lo último que pasó. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes. Cada persona entra con su usuario, y la app guarda quién hizo cada cosa.
+- **Inicio:** las prensas que están corriendo y su avance, los pendientes y lo último que pasó.
+- **Aceros:** registra cada rollo con los datos de su etiqueta, calcula su gross weight y sus golpes, y lleva cuánto acero le queda.
+- **Órdenes:** crea la orden con su lote, su subfolio y sus piezas meta, captura lo que sale cada hora y la cierra con el sobrante pesado.
+- **Producto terminado:** la existencia de cada número de parte, con lo que entra al cerrar cada orden, las salidas y los ajustes.
+- **Trazabilidad:** con un folio, un lote, una orden, una factura o un número de parte, muestra la cadena del proveedor al producto terminado.
+- **Catálogos:** materiales, proveedores, números de parte, troqueles y prensas.
+- **Administración:** usuarios, roles con permisos y la bitácora de quién cambió qué.
+
+Todo esto ya tiene su API y sus pantallas. Falta montar producción y probar el flujo de las órdenes en planta (ver [Pendientes](#pendientes)).
 
 ## Cómo funciona
 
@@ -71,11 +79,11 @@ server/
     ├── docs/              # Documentación de la API en YAML
     ├── domain/            # Las reglas que se comparten: los errores y sus códigos, los cálculos y el plan de una orden, la existencia, la bitácora, la entrada, y la paginación, búsqueda y orden de las listas
     ├── handlers/          # Un handler por ruta. Ninguno importa a otro: lo que comparten va en domain/
-    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa, de la orden y del usuario, quién está dentro y qué puede pedir, 404 y errores
-    ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder, ProductionOrderPart, User, Role, Session y ChangeLog, y los include que se cruzan
-    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles, prensas, órdenes, usuarios y la entrada
+    ├── middleware/        # Errores de validación, búsqueda del registro que dice la dirección, quién está dentro y qué puede pedir, 404 y errores
+    ├── models/            # Un modelo por tabla, y los include que se cruzan
+    ├── routes/            # Un router por cada parte de la API
     ├── scripts/           # El comando que crea al primer administrador
-    ├── types/             # req.material, req.coil, req.partNumber, req.die, req.press y req.order para Express
+    ├── types/             # Lo que el middleware deja en req, para Express: req.coil, req.order…
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
     └── server.ts          # La app de Express: API, Swagger y el cliente
@@ -146,7 +154,7 @@ Requisitos: [Node.js](https://nodejs.org/) 24, [PostgreSQL](https://www.postgres
     npm test
     ```
 
-    Las del cliente no usan ni la base ni el servidor. Las del servidor, si el nombre de la base de `.env.test` no termina en `_test`, se niegan a correr, así que tus datos de desarrollo no corren riesgo.
+    Las del cliente no usan ni la base ni el servidor, pero sí leen `server/src/domain/errors.ts`, así que necesitan el repositorio completo. Las del servidor, si el nombre de la base de `.env.test` no termina en `_test`, se niegan a correr, así que tus datos de desarrollo no corren riesgo.
 
 5. Para probar el cliente como en producción, con el servidor entregándolo: en `server/.env` pon `CLIENT_DIST=../client/dist`, reinicia `npm run dev` en `server/`, y desde `client/` corre `npm run build`. La app abre en `http://localhost:4721`.
 
@@ -209,3 +217,5 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Decidir si una orden dada de baja gasta su subfolio:** hoy la siguiente orden del rollo se lo brinca (9172.0, la 9172.1 dada de baja y luego 9172.2), aunque no usó acero. Propuesta: la dada de baja guarda el suyo y el siguiente se cuenta solo con las abiertas y cerradas. Depende de si en planta el subfolio se escribe en la hoja o en el rollo al crear la orden: si es así, se queda el salto para no repetir un subfolio en papel.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
+- [ ] **Hacer obligatorio el material de un troquel**, cuando todos tengan el suyo.
+- [ ] **Confirmar en planta si una salida guarda el lote que se llevó:** hoy la trazabilidad llega hasta la entrada a existencia y no dice a qué cliente salieron las piezas.
