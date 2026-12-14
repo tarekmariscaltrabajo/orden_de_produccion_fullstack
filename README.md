@@ -243,6 +243,7 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/administracion/roles`                  | Qué puede hacer cada rol, en una tabla, con `?inactivos=1` para ver también los inactivos                             |
 | `/administracion/roles/nuevo`            | El formulario de un rol nuevo, debajo de la tabla                                                                     |
 | `/administracion/roles/:id`              | El mismo formulario para editar un rol, o desactivarlo si nadie activo lo tiene                                       |
+| `/administracion/bitacora`               | Quién cambió qué y cuándo, con `?buscar=`, `?persona=`, `?que=`, `?desde=`, `?hasta=` y `?pagina=`                    |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
@@ -281,6 +282,8 @@ En **Usuarios**, nadie cambia su propio rol ni se desactiva, y el único adminis
 En **Roles**, el nombre de un rol lo abre debajo de la tabla, con su columna marcada. Lo que un rol no puede hacer no sale en ninguna pantalla: sus botones, lápices y formularios de alta se quitan, y el nombre de un troquel deja de ser enlace. Cada pantalla lo pregunta con `useCan` (`client/src/hooks/useCan.ts`), y el servidor lo revisa otra vez. Una pantalla que solo sirve para cambiar algo dice en `needs`, en `client/src/router.tsx`, el permiso que pide: abierta por su dirección sin él, sale "Tu rol no puede hacer esto". Los permisos se vuelven a leer en cada cambio de pantalla.
 
 En la nueva orden, un rollo de otro material pide el motivo. Si quien crea la orden no puede autorizarlo, pide además el usuario y el PIN de quien sí, o la contraseña si es un administrador. Un PIN equivocado se borra para escribirlo otra vez, y después de 5 intentos sale la misma cuenta regresiva que al entrar.
+
+La **Bitácora** dice en una frase qué hizo cada quien, con enlace al registro, y al lado cada valor de antes y después. De un registro nuevo solo muestra lo que lo distingue (el rollo y la prensa de una orden, el material y el peso de un rollo); lo demás está en su pantalla. El rol es el que la persona tiene hoy: `change_log` no guarda el que tenía. Los nombres de cada campo están en `client/src/utils/changes.ts`: un campo nuevo del registro se agrega ahí, o sale con su nombre en inglés.
 
 El **Inicio** está pensado para el líder y los operadores en planta:
 
@@ -444,8 +447,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
 - [ ] **Probar el flujo de las órdenes en planta:** crear, capturar por hora y cerrar órdenes reales con el líder y los operadores, antes de agregar pasos al cierre.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
-- [ ] **Pantalla de la bitácora:** quién cambió qué y cuándo, desde `change_log`.
 - [ ] **Confirmar en planta quién usa la app y cómo:** un usuario por persona, qué equipos se comparten y quiénes serán administradores.
+- [x] **Bitácora:** quién cambió qué y cuándo, con búsqueda y filtros por persona, por lo que se cambió y por fecha. Solo para administradores. Con pruebas y Swagger.
 - [x] **Pantallas de roles y permisos:** la tabla de permisos, crear y editar roles, mostrarle a cada quien solo lo que puede hacer, y autorizar un rollo de otro material con usuario y PIN.
 - [x] **API de roles y permisos:** lo que puede hacer cada rol, roles nuevos, y autorizar un rollo de otro material con el usuario y PIN de quien autoriza. Con migración, pruebas y Swagger.
 - [x] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro, cambiar de persona y de turno, el catálogo de usuarios, y quién hizo cada cosa en el detalle de una orden, de un rollo y de producto terminado. Toda la API pide entrar.

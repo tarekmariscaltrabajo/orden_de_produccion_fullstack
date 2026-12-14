@@ -82,9 +82,11 @@ import EditUser from "./views/EditUser"
 import { editUserLoader, usersLoader } from "./loaders/userLoaders"
 import { editUserAction, newUserAction } from "./actions/userActions"
 import Roles from "./views/Roles"
+import ChangeLog from "./views/ChangeLog"
 import NewRole from "./views/NewRole"
 import EditRole from "./views/EditRole"
 import { editRoleLoader, rolesLoader } from "./loaders/roleLoaders"
+import { changeLogLoader } from "./loaders/changeLogLoader"
 import { editRoleAction, newRoleAction } from "./actions/roleActions"
 import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
 import { orderHourAction } from "./actions/orderHourActions"
@@ -447,6 +449,13 @@ export const router = createBrowserRouter([
                                 } satisfies ScreenHandle
                             }
                         ]
+                    },
+                    {
+                        path: "administracion/bitacora",
+                        element: <ChangeLog />,
+                        loader: changeLogLoader,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Bitácora" } satisfies ScreenHandle
                     }
                 ]
             },
