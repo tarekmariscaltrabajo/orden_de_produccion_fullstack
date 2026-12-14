@@ -56,7 +56,14 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: "#/components/schemas/ErrorResponse"
+                                allOf:
+                                    - $ref: "#/components/schemas/ErrorResponse"
+                                    - type: object
+                                      properties:
+                                          waitSeconds:
+                                              type: integer
+                                              description: How long until the user can try again
+                                              example: 272
     /api/auth/logout:
         post:
             summary: Sign out
