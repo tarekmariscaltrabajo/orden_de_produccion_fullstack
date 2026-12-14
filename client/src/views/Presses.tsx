@@ -1,5 +1,6 @@
 import { PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, Outlet, useLoaderData, useSubmit } from "react-router"
+import { useCan } from "../hooks/useCan"
 import type { pressesLoader } from "../loaders/pressLoaders"
 import type { PressListItem } from "../types/press"
 
@@ -16,9 +17,9 @@ function dieCountText(count: number) {
 }
 
 // The number leads, big, the way it is painted on the press, so a card is found from afar.
-// The card only shows the press: its pencil opens it to edit.
+// The card only shows the press: its pencil opens it to edit, for whoever can.
 // min-w-0 lets a card shrink to its column, so long notes get cut instead of widening it
-function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) {
+function PressCard({ press, editTo }: { press: PressListItem; editTo?: string }) {
     const faded = press.isActive ? "" : "opacity-60"
     // Below the line go two rows, the dies and the notes or the inactive tag, so most cards
     // line up. Only an inactive press with notes needs a third row, and its line goes up
@@ -28,18 +29,20 @@ function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) 
             aria-label={`Prensa ${press.number}`}
             className="flex h-75 min-w-0 flex-col rounded-xl border border-line bg-white px-4 pt-2 pb-3.5"
         >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex min-h-11 items-center justify-between gap-2">
                 <span className={`text-xs font-bold tracking-widest text-ink-soft ${faded}`}>
                     PRENSA
                 </span>
-                <Link
-                    to={editTo}
-                    aria-label={`Editar prensa ${press.number}`}
-                    title="Editar"
-                    className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                >
-                    <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
-                </Link>
+                {editTo && (
+                    <Link
+                        to={editTo}
+                        aria-label={`Editar prensa ${press.number}`}
+                        title="Editar"
+                        className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                    >
+                        <PencilSquareIcon className="size-5" strokeWidth={2} aria-hidden="true" />
+                    </Link>
+                )}
             </div>
             <span
                 className={`text-[104px] leading-[0.95] font-bold tracking-tighter text-ink ${faded}`}
@@ -76,6 +79,7 @@ function PressCard({ press, editTo }: { press: PressListItem; editTo: string }) 
 export default function Presses() {
     const { presses, includeInactive } = useLoaderData<typeof pressesLoader>()
     const submit = useSubmit()
+    const canEdit = useCan()("manage_catalogs")
 
     const search = includeInactive ? "?inactivos=1" : ""
     const backTo = `/catalogos/prensas${search}`
@@ -113,13 +117,15 @@ export default function Presses() {
                             Mostrar inactivas
                         </label>
                     </Form>
-                    <Link
-                        to={`/catalogos/prensas/nueva${search}`}
-                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
-                    >
-                        <PlusIcon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
-                        Nueva prensa
-                    </Link>
+                    {canEdit && (
+                        <Link
+                            to={`/catalogos/prensas/nueva${search}`}
+                            className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
+                        >
+                            <PlusIcon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
+                            Nueva prensa
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -133,7 +139,11 @@ export default function Presses() {
                         <li key={press.id} className="grid min-w-0">
                             <PressCard
                                 press={press}
-                                editTo={`/catalogos/prensas/${press.id}/editar${search}`}
+                                editTo={
+                                    canEdit
+                                        ? `/catalogos/prensas/${press.id}/editar${search}`
+                                        : undefined
+                                }
                             />
                         </li>
                     ))}

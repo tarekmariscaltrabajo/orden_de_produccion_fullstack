@@ -1,6 +1,5 @@
 import { parse } from "valibot"
 import {
-    RolesResponseSchema,
     SavedUserResponseSchema,
     UserResponseSchema,
     UsersResponseSchema,
@@ -34,11 +33,6 @@ export async function getUsers({ page, limit, includeInactive, search, sort }: G
 export async function getUserById(id: number) {
     const { data } = await api.get(`/api/users/${id}`)
     return parse(UserResponseSchema, data).data
-}
-
-export async function getRoles() {
-    const { data } = await api.get("/api/roles")
-    return parse(RolesResponseSchema, data).data
 }
 
 // The user as it was saved, and the temporary PIN or password if it gave them one

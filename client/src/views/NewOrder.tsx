@@ -19,7 +19,7 @@ export default function NewOrder() {
                 </p>
                 <h1 className="text-3xl font-bold">Nueva orden</h1>
             </div>
-            <NewOrderForm dies={dies} errors={actionData?.errors} />
+            <NewOrderForm dies={dies} errors={actionData?.errors} wait={actionData?.wait} />
         </section>
     )
 }

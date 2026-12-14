@@ -7,6 +7,7 @@ import {
     MagnifyingGlassIcon,
     SignalSlashIcon
 } from "@heroicons/react/24/outline"
+import type { Permission } from "../types/user"
 import MessageCard, { MessageCardLink } from "./MessageCard"
 
 // While the server is unreachable, the screen tries again on its own this often
@@ -14,7 +15,12 @@ const RETRY_EVERY_MS = 15_000
 
 // A route's `handle` names its screen, so an error can say which one failed to open. A screen
 // of one record also names its list, where to go back when the record does not exist
-export type ScreenHandle = { screen: string; list?: { to: string; label: string } }
+export type ScreenHandle = {
+    screen: string
+    list?: { to: string; label: string }
+    // What the role needs to use the screen: without it, the layout does not open it
+    needs?: Permission
+}
 
 function hasScreen(handle: unknown): handle is ScreenHandle {
     return typeof (handle as ScreenHandle | undefined)?.screen === "string"
@@ -52,7 +58,19 @@ function describeError(error: unknown, screen: string): ErrorView {
             isNotFound: true
         }
     }
-    if (status === 403) {
+    if (status === 403 && isAxiosError(error)) {
+        // The permission was taken away while the screen was open
+        if (error.response?.data?.errors?.[0]?.msg === "Your role cannot do this") {
+            return {
+                Icon: LockClosedIcon,
+                title: "Tu rol no puede hacer esto",
+                message:
+                    "Un administrador cambió lo que puede hacer tu rol, y esto ya no. No se guardó nada.",
+                canRetry: false,
+                retriesAlone: false,
+                isNotFound: false
+            }
+        }
         return {
             Icon: LockClosedIcon,
             title: "Esta pantalla es del administrador",

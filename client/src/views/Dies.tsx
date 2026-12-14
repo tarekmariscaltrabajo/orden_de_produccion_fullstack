@@ -6,6 +6,7 @@ import {
     PencilSquareIcon
 } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newDieAction } from "../actions/dieActions"
 import DieForm from "../components/DieForm"
@@ -19,6 +20,7 @@ import { dieType, dieTypeDescription } from "../types/die"
 export default function Dies() {
     const { dies, presses, materials, includeInactive, search, sort } =
         useLoaderData<typeof diesLoader>()
+    const canEdit = useCan()("manage_catalogs")
     const actionData = useActionData<typeof newDieAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -150,9 +152,11 @@ export default function Dies() {
                                             sort={sort}
                                             className="w-[12%] border-b border-line px-3 py-2.5"
                                         />
-                                        <th className="w-[8%] border-b border-line px-3 py-2.5">
-                                            <span className="sr-only">Acciones</span>
-                                        </th>
+                                        {canEdit && (
+                                            <th className="w-[8%] border-b border-line px-3 py-2.5">
+                                                <span className="sr-only">Acciones</span>
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -278,20 +282,22 @@ export default function Dies() {
                                                 <td className="px-3 py-2.5">
                                                     <StatusBadge isActive={die.isActive} />
                                                 </td>
-                                                <td className="px-3 py-1 text-right">
-                                                    <Link
-                                                        to={`/catalogos/troqueles/${die.id}/editar`}
-                                                        aria-label={`Editar ${die.name}`}
-                                                        title="Editar"
-                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                                                    >
-                                                        <PencilSquareIcon
-                                                            className="size-5"
-                                                            strokeWidth={2}
-                                                            aria-hidden="true"
-                                                        />
-                                                    </Link>
-                                                </td>
+                                                {canEdit && (
+                                                    <td className="px-3 py-1 text-right">
+                                                        <Link
+                                                            to={`/catalogos/troqueles/${die.id}/editar`}
+                                                            aria-label={`Editar ${die.name}`}
+                                                            title="Editar"
+                                                            className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                                                        >
+                                                            <PencilSquareIcon
+                                                                className="size-5"
+                                                                strokeWidth={2}
+                                                                aria-hidden="true"
+                                                            />
+                                                        </Link>
+                                                    </td>
+                                                )}
                                             </tr>
                                         )
                                     })}
@@ -309,37 +315,39 @@ export default function Dies() {
                 </p>
             </div>
 
-            <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                <h2 className="text-lg font-bold">Nuevo troquel</h2>
-                {created && (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
-                    >
-                        <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
-                        Se guardó{" "}
-                        <span className="truncate font-mono font-semibold">{created.name}</span>
-                    </p>
-                )}
-                <DieForm
-                    key={formKey}
-                    presses={presses}
-                    materials={materials}
-                    errors={errors}
-                    submitLabel="Guardar"
-                />
-                <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    <InformationCircleIcon
-                        className="size-4.5 shrink-0"
-                        strokeWidth={2}
-                        aria-hidden="true"
+            {canEdit && (
+                <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Nuevo troquel</h2>
+                    {created && (
+                        <p
+                            role="status"
+                            className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
+                        >
+                            <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
+                            Se guardó{" "}
+                            <span className="truncate font-mono font-semibold">{created.name}</span>
+                        </p>
+                    )}
+                    <DieForm
+                        key={formKey}
+                        presses={presses}
+                        materials={materials}
+                        errors={errors}
+                        submitLabel="Guardar"
                     />
-                    <p>
-                        Los números de parte se le asignan desde su propio catálogo, al dar de alta
-                        cada pieza.
-                    </p>
-                </div>
-            </aside>
+                    <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                        <InformationCircleIcon
+                            className="size-4.5 shrink-0"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                        />
+                        <p>
+                            Los números de parte se le asignan desde su propio catálogo, al dar de
+                            alta cada pieza.
+                        </p>
+                    </div>
+                </aside>
+            )}
         </div>
     )
 }

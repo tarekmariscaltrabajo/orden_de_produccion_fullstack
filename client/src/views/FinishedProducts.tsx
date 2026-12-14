@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData, useSearchParams } from "react-router"
+import { useCan } from "../hooks/useCan"
 import MovementDialog from "../components/MovementDialog"
 import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
@@ -27,6 +28,7 @@ function lastMovementText(item: FinishedProductListItem) {
 }
 
 export default function FinishedProducts() {
+    const can = useCan()
     // A click anywhere on a row opens the part number's finished product
     const rowLink = useRowLink()
     const { list, filters, choices } = useLoaderData<typeof finishedProductsLoader>()
@@ -36,7 +38,7 @@ export default function FinishedProducts() {
     // The home page's shortcut comes with ?registrar=salida: the exit dialog opens at once
     const [searchParams, setSearchParams] = useSearchParams()
     const [dialog, setDialog] = useState<MovementKindToRecord | null>(() =>
-        searchParams.get("registrar") === "salida" ? "exit" : null
+        searchParams.get("registrar") === "salida" && can("record_exits") ? "exit" : null
     )
     // Once opened, the address forgets it, so a reload or Back does not open it again
     useEffect(() => {
@@ -66,20 +68,24 @@ export default function FinishedProducts() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="text-3xl font-bold">Producto terminado</h1>
                     <div className="flex flex-wrap gap-2.5">
-                        <button
-                            type="button"
-                            onClick={() => setDialog("adjustment")}
-                            className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                        >
-                            Ajustar existencia
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setDialog("exit")}
-                            className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                        >
-                            Registrar salida
-                        </button>
+                        {can("adjust_stock") && (
+                            <button
+                                type="button"
+                                onClick={() => setDialog("adjustment")}
+                                className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            >
+                                Ajustar existencia
+                            </button>
+                        )}
+                        {can("record_exits") && (
+                            <button
+                                type="button"
+                                onClick={() => setDialog("exit")}
+                                className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                            >
+                                Registrar salida
+                            </button>
+                        )}
                     </div>
                 </div>
                 {filters.sort ? (

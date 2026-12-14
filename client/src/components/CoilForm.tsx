@@ -5,6 +5,7 @@ import { safeParse } from "valibot"
 import type { CoilFormErrors } from "../actions/coilActions"
 import type { lastSupplierLoader } from "../loaders/coilLoaders"
 import type { Material } from "../types"
+import { useCan } from "../hooks/useCan"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import { EditCoilFormSchema, grossWeight, NewCoilFormSchema, type Coil } from "../types/coil"
 import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
@@ -138,6 +139,7 @@ export default function CoilForm({
     submitLabel,
     cancelTo
 }: CoilFormProps) {
+    const canEditCatalogs = useCan()("manage_catalogs")
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
     const isNew = !coil
@@ -331,18 +333,20 @@ export default function CoilForm({
                                             Del catálogo de materiales
                                         </span>
                                     )}
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsMaterialDialogOpen(true)}
-                                        className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
-                                    >
-                                        <PlusIcon
-                                            className="size-3.5"
-                                            strokeWidth={2.5}
-                                            aria-hidden="true"
-                                        />
-                                        Nuevo material
-                                    </button>
+                                    {canEditCatalogs && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsMaterialDialogOpen(true)}
+                                            className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                        >
+                                            <PlusIcon
+                                                className="size-3.5"
+                                                strokeWidth={2.5}
+                                                aria-hidden="true"
+                                            />
+                                            Nuevo material
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -376,18 +380,20 @@ export default function CoilForm({
                                           ? "Del último rollo de este material"
                                           : "El de la factura · opcional"}
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsSupplierDialogOpen(true)}
-                                    className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
-                                >
-                                    <PlusIcon
-                                        className="size-3.5"
-                                        strokeWidth={2.5}
-                                        aria-hidden="true"
-                                    />
-                                    Nuevo proveedor
-                                </button>
+                                {canEditCatalogs && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsSupplierDialogOpen(true)}
+                                        className="btn-secondary flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-white px-2.5 text-xs font-semibold text-accent"
+                                    >
+                                        <PlusIcon
+                                            className="size-3.5"
+                                            strokeWidth={2.5}
+                                            aria-hidden="true"
+                                        />
+                                        Nuevo proveedor
+                                    </button>
+                                )}
                             </div>
                         </div>
                         <Field name="invoice" label="Factura" required errors={errors}>

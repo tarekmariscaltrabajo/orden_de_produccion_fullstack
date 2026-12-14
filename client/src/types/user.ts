@@ -7,6 +7,7 @@ import {
     nullable,
     number,
     object,
+    picklist,
     pipe,
     regex,
     string,
@@ -20,16 +21,36 @@ export const PersonSchema = nullable(object({ id: number(), name: string() }))
 
 export type Person = InferOutput<typeof PersonSchema>
 
-// The administrator's role manages the users, and signs in with a password instead of a PIN
-const RoleSchema = object({ id: number(), name: string(), isAdmin: boolean() })
+// What a role can be allowed to do, as the server names it
+export const PERMISSIONS = [
+    "capture_hours",
+    "manage_orders",
+    "manage_coils",
+    "record_exits",
+    "authorize_material",
+    "deactivate",
+    "adjust_stock",
+    "manage_catalogs"
+] as const
 
-// Who is in. mustChangeSecret: they came in with a temporary PIN and have to pick their own
-export const SignedInUserSchema = object({
+export type Permission = (typeof PERMISSIONS)[number]
+
+// The administrator's role manages the users, and signs in with a password instead of a PIN
+export const RoleSchema = object({ id: number(), name: string(), isAdmin: boolean() })
+
+// mustChangeSecret: they have a temporary PIN and have to pick their own when they come in
+const userEntries = {
     id: number(),
     username: string(),
     name: string(),
     role: RoleSchema,
     mustChangeSecret: boolean()
+}
+
+// Who is in, with what they can do
+export const SignedInUserSchema = object({
+    ...userEntries,
+    role: object({ ...RoleSchema.entries, permissions: array(picklist(PERMISSIONS)) })
 })
 
 export type SignedInUser = InferOutput<typeof SignedInUserSchema>
@@ -37,7 +58,7 @@ export type SignedInUser = InferOutput<typeof SignedInUserSchema>
 export const SignedInUserResponseSchema = object({ data: SignedInUserSchema })
 
 export const UserSchema = object({
-    ...SignedInUserSchema.entries,
+    ...userEntries,
     isActive: boolean(),
     // Null until they first sign in
     lastLoginAt: nullable(string())
@@ -55,13 +76,6 @@ export const SavedUserResponseSchema = object({
 })
 
 export type SavedUser = { user: User; temporarySecret: string | null }
-
-// The roles a user can have, with the active users of each
-export const RoleListItemSchema = object({ ...RoleSchema.entries, userCount: number() })
-
-export type Role = InferOutput<typeof RoleListItemSchema>
-
-export const RolesResponseSchema = object({ data: array(RoleListItemSchema) })
 
 // The username as the server saves it: lowercase and without accents
 export const normalUsername = (value: string) =>

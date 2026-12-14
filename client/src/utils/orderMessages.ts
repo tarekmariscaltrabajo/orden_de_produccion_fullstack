@@ -37,10 +37,15 @@ export const orderServerMessages: Record<string, string> = {
     "The die does not run on that press": "Este troquel no corre en esa prensa.",
     "Coil does not exist": "No hay ningún rollo con ese folio.",
     // The coil turned out of another material only on saving: the die changed meanwhile
-    "Who authorized is required for a coil of another material":
-        "El rollo es de otro material que el del troquel: escribe quién lo autorizó.",
     "Reason is required for a coil of another material":
         "El rollo es de otro material que el del troquel: escribe el motivo.",
+    "Username of who authorizes is required": "Escribe el usuario de quien autoriza.",
+    "PIN or password of who authorizes is required": "Escribe el PIN de quien autoriza.",
+    "Wrong user or PIN": "Usuario o PIN incorrectos.",
+    "They must choose their own PIN or password first":
+        "Su PIN es temporal: primero tiene que entrar y elegir el suyo.",
+    "Their role cannot authorize another material":
+        "Su rol no puede autorizar un rollo de otro material.",
     "The coil gives more pieces than an order can record":
         "Este rollo da más piezas de las que cabe registrar. Revisa sus medidas en Aceros."
 }

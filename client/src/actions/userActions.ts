@@ -25,7 +25,11 @@ function serverAnswer(error: unknown): UserAnswer {
         return { conflict: LAST_ADMIN }
     }
     if (response?.status === 400 && problem?.path === "roleId") {
-        return { errors: { roleId: ["Ese rol ya no existe. Recarga la página."] } }
+        const message =
+            problem.msg === "Role is inactive"
+                ? "Ese rol está inactivo. Elige otro y guarda."
+                : "Ese rol ya no existe. Recarga la página."
+        return { errors: { roleId: [message] } }
     }
     throw error
 }

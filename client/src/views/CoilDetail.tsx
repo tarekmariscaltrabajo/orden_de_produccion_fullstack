@@ -6,6 +6,7 @@ import {
     PencilSquareIcon
 } from "@heroicons/react/24/outline"
 import { Link, useFetcher, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import type { coilStatusAction } from "../actions/coilActions"
 import CoilStatusBadge from "../components/CoilStatusBadge"
 import DeactivateCoilDialog from "../components/DeactivateCoilDialog"
@@ -50,6 +51,7 @@ const canDeactivate = (status: string) => status === "available" || status === "
 // A coil with what its orders say: its weight, data, consumptions, next order and log
 export default function CoilDetail() {
     const coil = useLoaderData<typeof coilLoader>()
+    const can = useCan()
     const reactivator = useFetcher<typeof coilStatusAction>()
     const [isDeactivateOpen, setIsDeactivateOpen] = useState(false)
     const closeDeactivate = useCallback(() => setIsDeactivateOpen(false), [])
@@ -87,18 +89,20 @@ export default function CoilDetail() {
                             />
                             Ver trazabilidad
                         </Link>
-                        <Link
-                            to={`/aceros/rollos/${coil.id}/editar`}
-                            className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                        >
-                            <PencilSquareIcon
-                                className="size-4.5 text-accent"
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
-                            Editar
-                        </Link>
-                        {isInactive ? (
+                        {can("manage_coils") && (
+                            <Link
+                                to={`/aceros/rollos/${coil.id}/editar`}
+                                className="btn-secondary flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                            >
+                                <PencilSquareIcon
+                                    className="size-4.5 text-accent"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                />
+                                Editar
+                            </Link>
+                        )}
+                        {!can("deactivate") ? null : isInactive ? (
                             <reactivator.Form method="post">
                                 <button
                                     type="submit"
@@ -159,9 +163,11 @@ export default function CoilDetail() {
                 <CardTitle
                     title="Datos del rollo"
                     aside={
-                        coil.orderCount === 0
-                            ? "Sin órdenes: se puede corregir todo menos el avance"
-                            : "Con órdenes: solo proveedor, factura, número de rollo y observaciones"
+                        !can("manage_coils")
+                            ? undefined
+                            : coil.orderCount === 0
+                              ? "Sin órdenes: se puede corregir todo menos el avance"
+                              : "Con órdenes: solo proveedor, factura, número de rollo y observaciones"
                     }
                 />
                 <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-4">
@@ -175,13 +181,18 @@ export default function CoilDetail() {
                             <span title={coil.supplier.name}>{coil.supplier.name}</span>
                         ) : (
                             <span className="font-normal text-warning-text">
-                                Sin proveedor ·{" "}
-                                <Link
-                                    to={`/aceros/rollos/${coil.id}/editar`}
-                                    className="font-semibold text-accent underline-offset-2 hover:underline"
-                                >
-                                    Agregar
-                                </Link>
+                                Sin proveedor
+                                {can("manage_coils") && (
+                                    <>
+                                        {" · "}
+                                        <Link
+                                            to={`/aceros/rollos/${coil.id}/editar`}
+                                            className="font-semibold text-accent underline-offset-2 hover:underline"
+                                        >
+                                            Agregar
+                                        </Link>
+                                    </>
+                                )}
                             </span>
                         )}
                     </Datum>

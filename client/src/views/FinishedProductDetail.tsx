@@ -1,5 +1,7 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { Link, useLoaderData } from "react-router"
+import CatalogLink from "../components/CatalogLink"
+import { useCan } from "../hooks/useCan"
 import type { MovementKindToRecord } from "../actions/finishedProductActions"
 import MovementDialog from "../components/MovementDialog"
 import type { finishedProductLoader } from "../loaders/finishedProductLoaders"
@@ -58,6 +60,7 @@ const signed = (value: number) =>
 // A part number's finished product: its stock, where it came from and where it went
 export default function FinishedProductDetail() {
     const product = useLoaderData<typeof finishedProductLoader>()
+    const can = useCan()
     const [dialog, setDialog] = useState<MovementKindToRecord | null>(null)
     const closeDialog = useCallback(() => setDialog(null), [])
     const { totals, movements, openOrders } = product
@@ -86,12 +89,12 @@ export default function FinishedProductDetail() {
                         {product.die ? (
                             <>
                                 ·
-                                <Link
+                                <CatalogLink
                                     to={`/catalogos/troqueles/${product.die.id}/editar`}
-                                    className="font-mono text-accent underline"
+                                    className="font-mono"
                                 >
                                     {product.die.name}
-                                </Link>
+                                </CatalogLink>
                                 {product.position && (
                                     <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11.5px] font-bold text-accent">
                                         {positionLabels[product.position]}
@@ -116,22 +119,26 @@ export default function FinishedProductDetail() {
                         />
                         De qué lotes salió
                     </Link>
-                    <button
-                        type="button"
-                        onClick={() => setDialog("adjustment")}
-                        className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                    >
-                        Ajustar existencia
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setDialog("exit")}
-                        disabled={product.stockPieces === 0}
-                        title={product.stockPieces === 0 ? "No hay existencia" : undefined}
-                        className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        Registrar salida
-                    </button>
+                    {can("adjust_stock") && (
+                        <button
+                            type="button"
+                            onClick={() => setDialog("adjustment")}
+                            className="btn-secondary flex h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        >
+                            Ajustar existencia
+                        </button>
+                    )}
+                    {can("record_exits") && (
+                        <button
+                            type="button"
+                            onClick={() => setDialog("exit")}
+                            disabled={product.stockPieces === 0}
+                            title={product.stockPieces === 0 ? "No hay existencia" : undefined}
+                            className="btn-primary flex h-11 cursor-pointer items-center rounded-lg bg-accent px-4.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            Registrar salida
+                        </button>
+                    )}
                 </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { CheckCircleIcon, MagnifyingGlassIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newSupplierAction } from "../actions/supplierActions"
 import SupplierForm from "../components/SupplierForm"
@@ -12,6 +13,7 @@ import type { suppliersLoader } from "../loaders/supplierLoaders"
 
 export default function Suppliers() {
     const { suppliers, includeInactive, search, sort } = useLoaderData<typeof suppliersLoader>()
+    const canEdit = useCan()("manage_catalogs")
     const actionData = useActionData<typeof newSupplierAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -144,9 +146,11 @@ export default function Suppliers() {
                                             sort={sort}
                                             className="w-[15%] border-b border-line px-3 py-2.5"
                                         />
-                                        <th className="w-[10%] border-b border-line px-3 py-2.5">
-                                            <span className="sr-only">Acciones</span>
-                                        </th>
+                                        {canEdit && (
+                                            <th className="w-[10%] border-b border-line px-3 py-2.5">
+                                                <span className="sr-only">Acciones</span>
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -185,20 +189,22 @@ export default function Suppliers() {
                                             <td className="px-3 py-2.5">
                                                 <StatusBadge isActive={supplier.isActive} />
                                             </td>
-                                            <td className="px-3 py-1 text-right">
-                                                <Link
-                                                    to={`/catalogos/proveedores/${supplier.id}/editar`}
-                                                    aria-label={`Editar ${supplier.name}`}
-                                                    title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                                                >
-                                                    <PencilSquareIcon
-                                                        className="size-5"
-                                                        strokeWidth={2}
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </td>
+                                            {canEdit && (
+                                                <td className="px-3 py-1 text-right">
+                                                    <Link
+                                                        to={`/catalogos/proveedores/${supplier.id}/editar`}
+                                                        aria-label={`Editar ${supplier.name}`}
+                                                        title="Editar"
+                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                                                    >
+                                                        <PencilSquareIcon
+                                                            className="size-5"
+                                                            strokeWidth={2}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -210,23 +216,25 @@ export default function Suppliers() {
                 </div>
             </div>
 
-            <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                <h2 className="text-lg font-bold">Nuevo proveedor</h2>
-                {created && (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
-                    >
-                        <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
-                        Se guardó <span className="font-semibold">{created.name}</span>
+            {canEdit && (
+                <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Nuevo proveedor</h2>
+                    {created && (
+                        <p
+                            role="status"
+                            className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
+                        >
+                            <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
+                            Se guardó <span className="font-semibold">{created.name}</span>
+                        </p>
+                    )}
+                    <SupplierForm key={formKey} errors={errors} submitLabel="Guardar" />
+                    <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                        Como los materiales, un proveedor no se borra: se desactiva, y sus rollos lo
+                        conservan.
                     </p>
-                )}
-                <SupplierForm key={formKey} errors={errors} submitLabel="Guardar" />
-                <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    Como los materiales, un proveedor no se borra: se desactiva, y sus rollos lo
-                    conservan.
-                </p>
-            </aside>
+                </aside>
+            )}
         </div>
     )
 }

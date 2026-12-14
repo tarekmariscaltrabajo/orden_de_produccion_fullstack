@@ -11,6 +11,7 @@ import {
     type NewOrderInput,
     type OrderHourInput,
     type CloseOrderInput,
+    type OrderAuthorization,
     type OrderPlanInput
 } from "../types/order"
 import { sortQuery, type ListSort } from "../utils/sort"
@@ -99,11 +100,11 @@ export async function previewOrder(plan: OrderPlanInput) {
     return parse(OrderPlanResponseSchema, data).data
 }
 
-// Who authorized a coil of another material and why go only when the coil needs them
+// The authorization goes only with a coil of another material
 export async function createOrder(
-    order: Omit<NewOrderInput, "otherMaterialAuthorizedBy" | "otherMaterialReason"> &
-        Partial<Pick<NewOrderInput, "otherMaterialAuthorizedBy" | "otherMaterialReason">>
+    order: OrderPlanInput & Pick<NewOrderInput, "number">,
+    authorization?: OrderAuthorization
 ) {
-    const { data } = await api.post("/api/orders", order)
+    const { data } = await api.post("/api/orders", { ...order, ...authorization })
     return parse(OrderResponseSchema, data).data
 }
