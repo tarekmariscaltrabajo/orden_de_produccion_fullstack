@@ -1,7 +1,12 @@
-import request from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import db from "../config/db"
 import server, { connectDB } from "../server"
 import Material from "../models/Material.model"
+
+beforeAll(async () => {
+    await db.sync({ force: true })
+    await signIn()
+})
 
 afterAll(async () => {
     await db.close()

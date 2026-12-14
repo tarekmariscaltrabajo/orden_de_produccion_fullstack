@@ -1,4 +1,5 @@
-import request from "supertest"
+import type { Response } from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Die from "../models/Die.model"
@@ -6,6 +7,7 @@ import Material from "../models/Material.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 beforeEach(async () => {
@@ -23,7 +25,7 @@ async function createDie(body: object) {
     return request(server).post("/api/dies").send(body)
 }
 
-const names = (res: request.Response) => res.body.data.map((d: { name: string }) => d.name)
+const names = (res: Response) => res.body.data.map((d: { name: string }) => d.name)
 
 describe("POST /api/dies", () => {
     it("creates a die and returns 201", async () => {

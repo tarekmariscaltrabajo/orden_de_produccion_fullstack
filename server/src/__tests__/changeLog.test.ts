@@ -33,10 +33,8 @@ afterAll(async () => {
 })
 
 type Method = "get" | "post" | "put" | "patch" | "delete"
-async function as(who: string | null, method: Method, path: string, body?: object) {
-    const call = request(server)[method](path)
-    if (who) call.set("Cookie", cookies[who])
-    const res = await call.send(body)
+async function as(who: string, method: Method, path: string, body?: object) {
+    const res = await request(server)[method](path).set("Cookie", cookies[who]).send(body)
     if (res.status >= 400) throw new Error(`${method} ${path}: ${JSON.stringify(res.body)}`)
     return res.body.data
 }
@@ -56,7 +54,7 @@ const coilData = (changes: object = {}) => ({
 })
 
 // An LR die on press 7 with its two part numbers, and one coil of its material
-async function setUp(who: string | null = "maria") {
+async function setUp(who = "maria") {
     await as(who, "post", "/api/materials", { code: "AC-1" })
     await as(who, "post", "/api/presses", { number: 7 })
     await as(who, "post", "/api/dies", {
@@ -132,7 +130,7 @@ describe("who did each thing in an order", () => {
         await as("maria", "patch", "/api/orders/1/close", { steelFinished: true })
         expect(await last()).toMatchObject({ userId: 1, action: "closed" })
 
-        expect((await as(null, "get", "/api/orders/1")).people).toEqual({
+        expect((await as("maria", "get", "/api/orders/1")).people).toEqual({
             createdBy: maria,
             closedBy: maria,
             deactivatedBy: null,
@@ -149,7 +147,7 @@ describe("who did each thing in an order", () => {
             action: "deactivated",
             changes: [{ field: "reason", from: null, to: "Duplicada" }]
         })
-        expect((await as(null, "get", "/api/orders/1")).people.deactivatedBy).toEqual(juan)
+        expect((await as("maria", "get", "/api/orders/1")).people.deactivatedBy).toEqual(juan)
     })
 })
 
@@ -180,7 +178,7 @@ describe("who did each thing to a coil", () => {
         await as("maria", "patch", "/api/coils/1/reactivate")
         expect(await last()).toMatchObject({ userId: 1, action: "reactivated" })
 
-        expect((await as(null, "get", "/api/coils/1")).people).toEqual({
+        expect((await as("maria", "get", "/api/coils/1")).people).toEqual({
             createdBy: maria,
             editedBy: juan,
             deactivatedBy: juan
@@ -207,18 +205,18 @@ describe("who made each movement", () => {
             action: "adjustment"
         })
         expect((await last()).changes[0]).toEqual({ field: "stockPieces", from: 200, to: 185 })
-        await as(null, "post", "/api/finished-products/1/exits", {
+        await as("maria", "post", "/api/finished-products/1/exits", {
             day,
             quantity: 5,
             reference: "R-1"
         })
 
-        const { movements } = await as(null, "get", "/api/finished-products/1")
+        const { movements } = await as("maria", "get", "/api/finished-products/1")
         const by = (kind: string) =>
             movements.find((movement: { kind: string }) => movement.kind === kind).by
         expect(by("production")).toEqual(maria)
         expect(by("adjustment")).toEqual(juan)
-        expect(by("exit")).toBeNull()
+        expect(by("exit")).toEqual(maria)
     })
 })
 
@@ -283,16 +281,42 @@ describe("the catalogs", () => {
         const before = await ChangeLog.count()
         await as("juan", "put", "/api/coils/1", coilData())
         await as("juan", "put", "/api/presses/1", { number: 7, isActive: true })
-        const repeated = await request(server).post("/api/presses").send({ number: 7 })
+        const repeated = await request(server)
+            .post("/api/presses")
+            .set("Cookie", cookies.juan)
+            .send({ number: 7 })
         expect(repeated.status).toBe(409)
         expect(await ChangeLog.count()).toBe(before)
     })
 })
 
-describe("without signing in", () => {
-    it("still saves the change, without a person", async () => {
-        await setUp(null)
-        expect(await last()).toMatchObject({ userId: null, entity: "coil", action: "created" })
-        expect((await as(null, "get", "/api/coils/1")).people.createdBy).toBeNull()
+describe("the coil's log", () => {
+    it("says who did each thing to the coil and to its orders", async () => {
+        await setUp()
+        await createOrder("juan")
+        await as("juan", "post", "/api/orders/1/hours", hour(200))
+        await as("maria", "patch", "/api/orders/1/close", { steelFinished: false, leftoverKg: 900 })
+        await as("juan", "patch", "/api/coils/1/deactivate", { reason: "Oxidado" })
+
+        const { log } = await as("maria", "get", "/api/coils/1")
+        expect(log.map(({ event, by }: { event: string; by: object }) => [event, by])).toEqual([
+            ["coilDeactivated", juan],
+            ["orderClosed", maria],
+            ["orderCreated", juan],
+            ["registered", maria]
+        ])
+    })
+})
+
+describe("what was done before the app had users", () => {
+    it("says nobody did it", async () => {
+        await setUp()
+        await createOrder("maria")
+        await ChangeLog.truncate()
+
+        const coil = await as("maria", "get", "/api/coils/1")
+        expect(coil.people).toEqual({ createdBy: null, editedBy: null, deactivatedBy: null })
+        expect(coil.log.map(({ by }: { by: object | null }) => by)).toEqual([null, null])
+        expect((await as("maria", "get", "/api/orders/1")).people.createdBy).toBeNull()
     })
 })

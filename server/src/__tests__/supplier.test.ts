@@ -1,4 +1,4 @@
-import request from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Material from "../models/Material.model"
@@ -10,6 +10,7 @@ import Press from "../models/Press.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 beforeEach(async () => {

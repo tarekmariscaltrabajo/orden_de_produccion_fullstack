@@ -1,4 +1,5 @@
-import request from "supertest"
+import type { Response } from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Material from "../models/Material.model"
@@ -6,6 +7,7 @@ import SteelCoil from "../models/SteelCoil.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 let materialId: number
@@ -44,7 +46,7 @@ function withoutFeed(body: Record<string, unknown>) {
     return rest
 }
 
-const folios = (res: request.Response) => res.body.data.map((c: { folio: number }) => c.folio)
+const folios = (res: Response) => res.body.data.map((c: { folio: number }) => c.folio)
 
 describe("POST /api/coils", () => {
     it("registers a coil, computes its gross weight and returns 201", async () => {
