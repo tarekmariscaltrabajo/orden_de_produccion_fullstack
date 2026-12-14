@@ -10,6 +10,26 @@ export function idFrom(value: string | undefined): number {
     return value !== undefined && /^[1-9]\d{0,14}$/.test(value) ? Number(value) : NaN
 }
 
+// A whole number in the address, from 1: an id, a folio, an order number. Anything else is none
+export const wholeNumberFrom = (value: string | null) =>
+    value && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647 ? Number(value) : undefined
+
+// A day that is in the calendar, as YYYY-MM-DD
+function isDay(value: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+    const day = new Date(`${value}T00:00:00Z`)
+    return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value)
+}
+
+// The first and the last day a list is filtered by, "" for none. Backwards, they are swapped
+export function daysFrom(params: URLSearchParams) {
+    const [from, to] = ["desde", "hasta"].map((name) => {
+        const value = params.get(name) ?? ""
+        return isDay(value) ? value : ""
+    })
+    return from && to && from > to ? { from: to, to: from } : { from, to }
+}
+
 // The list page in the address. A page the API would reject (0, -1, 1.5, letters) is page 1
 // instead, so a hand-edited address shows the list rather than an error
 export function pageFrom(url: URL): number {

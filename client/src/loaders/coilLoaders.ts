@@ -3,25 +3,22 @@ import { getCoilDetail, getCoils } from "../services/CoilService"
 import { getAllMaterials } from "../services/MaterialService"
 import { getAllSuppliers, getLastSupplier } from "../services/SupplierService"
 import { COIL_STATUSES, type CoilStatus } from "../types/coil"
-import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
+import {
+    daysFrom,
+    wholeNumberFrom,
+    idFrom,
+    pageFrom,
+    pageSizeFrom,
+    redirectPastLastPage
+} from "../utils/address"
 import { coilSortColumns, readSort } from "../utils/sort"
-
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
 
 // Reads the filters from the address. A value the API would reject is left out instead,
 // so a hand-edited address shows the list rather than an error
 function readFilters(url: URL) {
     const params = url.searchParams
     const status = params.get("estado") ?? ""
-    const materialId = Number(params.get("material"))
-    const supplierId = Number(params.get("proveedor"))
-    let registeredFrom = params.get("desde") ?? ""
-    let registeredTo = params.get("hasta") ?? ""
-    if (!isDay(registeredFrom)) registeredFrom = ""
-    if (!isDay(registeredTo)) registeredTo = ""
-    if (registeredFrom && registeredTo && registeredFrom > registeredTo) {
-        ;[registeredFrom, registeredTo] = [registeredTo, registeredFrom]
-    }
+    const days = daysFrom(params)
 
     return {
         page: pageFrom(url),
@@ -29,11 +26,11 @@ function readFilters(url: URL) {
         status: (COIL_STATUSES as readonly string[]).includes(status)
             ? (status as CoilStatus)
             : undefined,
-        materialId: Number.isInteger(materialId) && materialId > 0 ? materialId : undefined,
-        supplierId: Number.isInteger(supplierId) && supplierId > 0 ? supplierId : undefined,
+        materialId: wholeNumberFrom(params.get("material")),
+        supplierId: wholeNumberFrom(params.get("proveedor")),
         search: (params.get("buscar") ?? "").trim().slice(0, 50),
-        registeredFrom,
-        registeredTo,
+        registeredFrom: days.from,
+        registeredTo: days.to,
         sort: readSort(url, coilSortColumns)
     }
 }
