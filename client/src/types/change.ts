@@ -52,8 +52,9 @@ export type ChangeValue = InferOutput<typeof ValueSchema>
 const FieldChangeSchema = object({ field: string(), from: ValueSchema, to: ValueSchema })
 export type FieldChange = InferOutput<typeof FieldChangeSchema>
 
-// One thing somebody did. The role is the one they have today; without a user, it was done
-// before the app knew who was using it. The label is what the plant called the record then
+// One thing somebody did. The role is the one they have today; without a user, it was the
+// command for administrators, run on the server. The label is what the plant called the
+// record then
 const ChangeSchema = object({
     id: number(),
     user: nullable(object({ id: number(), name: string(), role: RoleSchema })),
