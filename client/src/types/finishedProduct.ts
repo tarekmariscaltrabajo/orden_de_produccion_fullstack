@@ -11,6 +11,7 @@ import {
 } from "valibot"
 import { PaginationSchema } from "."
 import { DIE_KINDS, PART_POSITIONS } from "./die"
+import { PersonSchema } from "./user"
 
 export const MOVEMENT_KINDS = ["production", "adjustment", "exit"] as const
 export type MovementKind = (typeof MOVEMENT_KINDS)[number]
@@ -73,7 +74,8 @@ export const FinishedProductDetailSchema = object({
     stockPieces: number(),
     totals: object({ production: number(), exits: number(), adjustments: number() }),
     openOrders: array(object({ id: number(), number: number(), pieces: number() })),
-    movements: array(object({ ...MovementSchema.entries, stockAfter: number() }))
+    // By: who recorded it or, for production, who closed the order
+    movements: array(object({ ...MovementSchema.entries, by: PersonSchema, stockAfter: number() }))
 })
 
 export type FinishedProductDetail = InferOutput<typeof FinishedProductDetailSchema>

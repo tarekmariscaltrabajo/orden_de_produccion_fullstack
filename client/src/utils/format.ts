@@ -1,4 +1,5 @@
 import { PLANT_TIME_ZONE } from "../config"
+import { plantDay, plantTime } from "./shift"
 
 // Numbers as the plant reads them: comma for thousands, point for decimals
 export function formatNumber(value: number, decimals = 0) {
@@ -35,4 +36,17 @@ export function formatMeasure(value: number) {
 export function formatDay(day: string) {
     const [year, month, date] = day.split("-")
     return `${date}/${month}/${year}`
+}
+
+// When something happened, short for a list: Hoy 08:12, 30/11 14:05 this year, and only the
+// day before that, 30/11/2025
+export function formatSeen(iso: string) {
+    const moment = new Date(iso)
+    const day = plantDay(moment)
+    const today = plantDay()
+    if (day === today) return `Hoy ${plantTime(moment)}`
+    const shown = formatDay(day)
+    return day.slice(0, 4) === today.slice(0, 4)
+        ? `${shown.slice(0, 5)} ${plantTime(moment)}`
+        : shown
 }

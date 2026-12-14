@@ -22,6 +22,7 @@ import {
 import { PaginationSchema } from "."
 import { CoilSchema, COIL_STATUSES, readNumber } from "./coil"
 import { DIE_KINDS, PART_POSITIONS } from "./die"
+import { PersonSchema } from "./user"
 
 export const ORDER_STATUSES = ["open", "closed", "inactive"] as const
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
@@ -182,6 +183,13 @@ export const OrderDetailSchema = object({
         material: nullable(object({ id: number(), code: string() }))
     }),
     press: object({ id: number(), number: number() }),
+    people: object({
+        createdBy: PersonSchema,
+        closedBy: PersonSchema,
+        deactivatedBy: PersonSchema,
+        // Who captured the last hour
+        lastHourBy: PersonSchema
+    }),
     hours: array(
         object({
             id: number(),

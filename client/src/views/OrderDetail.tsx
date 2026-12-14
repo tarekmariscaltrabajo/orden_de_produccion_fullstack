@@ -11,6 +11,7 @@ import type { orderLoader } from "../loaders/orderLoaders"
 import { centerPieces, dieType } from "../types/die"
 import type { OrderHour } from "../types/order"
 import { positionLabels } from "../types/partNumber"
+import { byPerson } from "../utils/person"
 import { traceLink } from "../utils/trace"
 import { formatDateTime, formatDay, formatGrossWeight, formatNumber } from "../utils/format"
 
@@ -75,7 +76,7 @@ export default function OrderDetail() {
     const canClose = order.hours.length > 0
     const [createdDay, createdTime] = formatDateTime(order.createdAt).split(", ")
     const [inactiveDay, inactiveTime] = formatDateTime(order.updatedAt).split(", ")
-    const { die, coil, lot } = order
+    const { die, coil, lot, people } = order
 
     return (
         <section className="flex flex-col gap-5">
@@ -95,6 +96,7 @@ export default function OrderDetail() {
                     </div>
                     <p className="text-sm text-ink-soft">
                         Creada el {createdDay} a las {createdTime}
+                        {byPerson(people.createdBy)}
                     </p>
                 </div>
                 {isOpen && (
@@ -158,6 +160,7 @@ export default function OrderDetail() {
                 >
                     <p className="font-semibold">
                         Se dio de baja el {inactiveDay} a las {inactiveTime}
+                        {byPerson(people.deactivatedBy)}
                     </p>
                     <p>{order.inactiveReason}</p>
                 </div>

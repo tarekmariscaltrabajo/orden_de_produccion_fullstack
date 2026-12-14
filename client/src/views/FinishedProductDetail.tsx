@@ -209,6 +209,9 @@ export default function FinishedProductDetail() {
                                     <th className="border-b border-line px-3 py-2.5 font-semibold">
                                         Detalle
                                     </th>
+                                    <th className="border-b border-line px-3 py-2.5 font-semibold">
+                                        Quién
+                                    </th>
                                     <th className="border-b border-line px-3 py-2.5 text-right font-semibold">
                                         Entrada
                                     </th>
@@ -238,6 +241,12 @@ export default function FinishedProductDetail() {
                                         </td>
                                         <td className="max-w-80 px-3 py-2.5 break-words">
                                             {detailOf(movement)}
+                                        </td>
+                                        <td
+                                            title={movement.by?.name}
+                                            className="max-w-40 truncate px-3 py-2.5 text-ink-soft"
+                                        >
+                                            {movement.by?.name ?? "—"}
                                         </td>
                                         <td className="px-3 py-2.5 text-right font-semibold text-success tabular-nums">
                                             {movement.quantity > 0 &&

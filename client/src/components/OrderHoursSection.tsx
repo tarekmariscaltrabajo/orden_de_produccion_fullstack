@@ -91,6 +91,7 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
                   ? `${captured}: ya están todas las del día · se corrigen mientras la orden esté abierta`
                   : `${captured} · se corrigen mientras la orden esté abierta`
               : `${captured} · quedaron fijas con la orden`
+    const { lastHourBy } = order.people
     // The hour, shift and pencil take what they need at the table's narrowest, 640px; the sides
     // split the rest, which fits a total of 24 hours at the limit: 24,000,000
     const sideWidth = `${(onEdit ? 64.25 : 72.5) / (parts.length * 2)}%`
@@ -99,7 +100,10 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
         <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
             <div>
                 <h2 className="text-lg font-bold">Producción por hora</h2>
-                <p className="text-sm text-ink-soft">{summary}</p>
+                <p className="text-sm text-ink-soft">
+                    {summary}
+                    {count > 0 && lastHourBy && ` · la última captura es de ${lastHourBy.name}`}
+                </p>
             </div>
 
             <div className="flex flex-wrap gap-3">

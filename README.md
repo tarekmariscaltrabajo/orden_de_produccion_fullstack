@@ -6,7 +6,7 @@ Este README es interno: es para quien mantenga la app. Describe cómo está hech
 
 ## Estado
 
-El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y un Inicio con las prensas que están corriendo, los pendientes y lo último que pasó. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes.
+El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene el menú lateral y un Inicio con las prensas que están corriendo, los pendientes y lo último que pasó. Ya están **Aceros** (rollos: lista, registro, detalle y edición) y los **Catálogos** de materiales, números de parte, troqueles y prensas, cada uno con su API y sus pantallas. Las **órdenes de producción** ya se crean, se capturan por hora y se cierran, y el **producto terminado** lleva la existencia de cada número de parte con sus entradas, salidas y ajustes. Cada persona entra con su usuario, y la app guarda quién hizo cada cosa.
 
 ## Qué hace
 
@@ -178,7 +178,7 @@ Las medidas se mandan como números en el JSON, no como texto, y la API las regr
 - **En la base** no hay ningún PIN, contraseña ni clave de sesión: solo sus hashes. En la red de la planta viajan sin cifrar mientras la app corra con `http`.
 - **El primer administrador** se crea con `npm run admin:create`, y con el mismo comando vuelve a entrar si olvidó su contraseña (ver [Scripts](#scripts)).
 
-Por ahora solo `/api/users` y `/api/roles` piden entrar. Las demás rutas siguen abiertas hasta que exista la pantalla de entrada; entonces se les pone `requireUser` (`server/src/middleware/auth.ts`).
+Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más que cambiarlo (`403`), salvo `/api/auth` (`requireUser`, en `server/src/middleware/auth.ts`). `/api/users` y `/api/roles` son solo para administradores. Los demás roles todavía pueden lo mismo: sus permisos son la siguiente entrega.
 
 **Quién hizo qué.** Cada cambio agrega un renglón a `change_log` en la misma transacción (`server/src/handlers/changeLog.ts`): quién, qué (`entity`, `entityId` y `label`, como el número de la orden), la acción y cada campo con su valor de antes y después, con códigos y nombres en vez de ids. Solo se agregan renglones, nunca se editan ni se borran. Guardar sin cambiar nada no cuenta. Lo que se hace sin entrar queda sin persona, y lo de antes no tiene renglón. De ahí sale `people` en el detalle de una orden y de un rollo, y `by` en cada movimiento de producto terminado.
 
@@ -191,6 +191,8 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | Ruta                                     | Pantalla                                                                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `/`                                      | Inicio: atajos, las prensas con orden abierta y su avance, los pendientes y lo último que pasó                        |
+| `/entrar`                                | Entrar con usuario y PIN, o con contraseña si es administrador                                                        |
+| `/entrar/elegir`                         | Elegir el PIN o la contraseña propia, al entrar con uno temporal                                                      |
 | `/catalogos`                             | Lleva a `/catalogos/materiales`                                                                                       |
 | `/catalogos/materiales`                  | Lista de materiales y alta de uno nuevo                                                                               |
 | `/catalogos/materiales/:id/editar`       | Editar un material, y activarlo o desactivarlo                                                                        |
@@ -211,6 +213,9 @@ En el modelo `SteelCoil`, `createdAt` y `updatedAt` van declarados antes de las 
 | `/ordenes/:id`                           | Detalle de una orden: lote, datos, rollo y piezas meta; darla de baja con motivo si está abierta                      |
 | `/producto-terminado`                    | Existencia de cada número de parte; registrar una salida o ajustar                                                    |
 | `/producto-terminado/:id`                | Detalle de un número de parte: su existencia, de dónde vino y sus movimientos                                         |
+| `/administracion`                        | Lleva a `/administracion/usuarios`                                                                                    |
+| `/administracion/usuarios`               | Lista de usuarios y alta de uno nuevo, con su PIN temporal. Solo para administradores                                 |
+| `/administracion/usuarios/:id/editar`    | Editar un usuario, ponerle un PIN nuevo, desactivarlo o activarlo                                                     |
 
 Las listas de materiales y de números de parte aceptan `?pagina=2`, `?inactivos=1` y `?buscar=cmal` en la dirección, así que un filtro, una búsqueda o una página se pueden recargar o compartir. La de rollos acepta `?buscar=`, `?material=`, `?estado=` (`available`, `inactive`…), `?desde=` y `?hasta=` (`YYYY-MM-DD`) y `?pagina=`, y la de órdenes `?buscar=`, `?prensa=`, `?desde=`, `?hasta=`, `?estado=` (`open`, `closed`, `inactive`) y `?pagina=`. Un valor que no sirve se ignora en lugar de mostrar un error.
 
@@ -239,6 +244,12 @@ En el detalle de una orden abierta, "Capturar hora" abre un modal que propone la
 "Cerrar orden" se habilita con al menos una hora y abre un modal con lo que se produjo (piezas y scrap por lado, golpes y acero usados), las puntas y colas, opcionales, y si terminó el acero. Si no terminó, se teclea el sobrante pesado y al lado sale el esperado: peso de inicio − acero usado − puntas y colas. Si difieren más de 3% del peso de inicio, o si se dice que terminó y se esperaba acero, avisa en ámbar sin impedir el cierre; también avisa si las horas usan más acero del que tenía la orden. Los pesos aceptan comas de miles y hasta 2 decimales. Una orden cerrada muestra la tarjeta Cierre: cuándo, puntas y colas, termina acero, sobrante contra esperado, acero usado y cómo quedó el rollo.
 
 En **Producto terminado**, la lista muestra la existencia de cada número de parte, las piezas que esperan en órdenes abiertas (entran al cerrarlas) y su último movimiento. Filtra por código o nombre y por con o sin existencia, y acepta `?buscar=`, `?existencia=con|sin`, `?inactivos=1` y `?pagina=`. El detalle suma lo que entró por producción, lo que salió y los ajustes, y lista los movimientos de lo más nuevo a lo más viejo por fecha (en el mismo día, en el orden en que se registraron) con la existencia que dejó cada uno; los de producción llevan a su orden. "Registrar salida" pide cantidad, fecha y la remisión o factura, y no deja sacar más de lo que hay; "Ajustar existencia" acepta positivo o negativo (`−5`) con su motivo. Desde la lista se elige el número de parte, y para una salida solo salen los que tienen existencia. Antes de guardar dice cuántas piezas quedarán, y un doble clic lo registra una sola vez. Un movimiento no se edita ni se borra: un error se corrige con un ajuste. El catálogo de números de parte tiene la columna Existencia, con enlace a su detalle.
+
+**Entrar** tiene teclas grandes para la tablet, y también funciona con teclado. Un error se dice en una línea ("Usuario o PIN incorrectos."), se queda el usuario y se borra el PIN. Quien no está dentro llega ahí desde cualquier dirección y, al entrar, regresa a la que pidió (`?volver=`). Si la sesión se acaba a media captura, lo escrito se pierde.
+
+Abajo del menú siempre se ve quién está dentro. "Cambiar de persona" lo saca en ese momento, y el siguiente entra a la misma pantalla. A las 7:30 y a las 15:30 la app pregunta "¿Quién sigue?", para que un turno no capture con el nombre del otro (`client/src/components/session/ShiftChangeDialog.tsx`): espera a quien está a media captura, hasta que guarde o pase 2 minutos sin tocar nada, y no le pregunta a quien entró en la media hora anterior. Entrar o salir en una pestaña cambia también las demás.
+
+En **Usuarios**, nadie cambia su propio rol ni se desactiva, y el único administrador activo no se puede quitar. El PIN temporal se queda en pantalla hasta tocar "Listo".
 
 El **Inicio** está pensado para el líder y los operadores en planta:
 
@@ -286,11 +297,11 @@ client/
     ├── actions/           # Lo que pasa al enviar cada formulario
     ├── components/        # Menú, pestañas, formularios, diálogos, paginación y estados
     ├── hooks/             # Formulario de filtros que vive en la dirección
-    ├── layouts/           # Menú lateral + la pantalla de cada ruta, y el título y las pestañas de Catálogos
+    ├── layouts/           # Menú lateral + la pantalla de cada ruta, y el título y las pestañas de Catálogos, Trazabilidad y Administración
     ├── loaders/           # Lo que se lee antes de mostrar cada pantalla
     ├── services/          # Axios y las llamadas a la API, validadas con Valibot
     ├── types/             # Esquemas de Valibot y sus tipos
-    ├── utils/             # Formato de números, medidas y fechas, y la lista de pestañas de Catálogos
+    ├── utils/             # Formato de números, medidas y fechas, los turnos, la sesión y la lista de pestañas de Catálogos
     ├── views/             # Una pantalla por ruta
     ├── config.ts          # Zona horaria de la planta
     └── router.tsx         # Las rutas
@@ -331,6 +342,12 @@ Requisitos: [Node.js](https://nodejs.org/) 24, [PostgreSQL](https://www.postgres
     npm install
     cp .env.example .env.local
     npm run dev
+    ```
+
+    Para entrar, crea tu administrador desde `server/`. El comando muestra una contraseña temporal, y la app pide cambiarla:
+
+    ```bash
+    npm run admin:create -- ana "Ana Torres"
     ```
 
     `.env.local` trae `VITE_API_URL=http://localhost:4721`. La app abre en `http://localhost:5721` y se actualiza cada vez que guardas un archivo.
@@ -396,9 +413,10 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
 - [ ] **Probar el flujo de las órdenes en planta:** crear, capturar por hora y cerrar órdenes reales con el líder y los operadores, antes de agregar pasos al cierre.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
-- [ ] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro y cambiar de persona, y el catálogo de usuarios. Al tenerlas, pedir entrar en toda la API.
 - [ ] **Roles y permisos:** lo que puede hacer cada rol, roles nuevos con sus permisos y autorizar un rollo de otro material con el usuario y PIN de quien autoriza.
 - [ ] **Pantalla de la bitácora:** quién cambió qué y cuándo, desde `change_log`.
+- [ ] **Confirmar en planta quién usa la app y cómo:** un usuario por persona, qué equipos se comparten y quiénes serán administradores.
+- [x] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro, cambiar de persona y de turno, el catálogo de usuarios, y quién hizo cada cosa en el detalle de una orden, de un rollo y de producto terminado. Toda la API pide entrar.
 - [x] **API de usuarios:** entrar con PIN o contraseña, usuarios con sus roles, el comando del primer administrador y quién hizo cada cambio. Con pruebas y Swagger.
 - [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.
 - [ ] **Confirmar si la fecha de una orden se puede corregir** al capturar un papel de otro día.
