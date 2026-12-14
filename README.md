@@ -335,7 +335,7 @@ client/
     ├── loaders/           # Lo que se lee antes de mostrar cada pantalla
     ├── services/          # Axios y las llamadas a la API, validadas con Valibot
     ├── types/             # Esquemas de Valibot y sus tipos
-    ├── utils/             # Formato de números, medidas y fechas, los turnos, la sesión y la lista de pestañas de Catálogos
+    ├── utils/             # Formato de números, medidas y fechas, los turnos, la sesión y las pestañas de Catálogos y Administración
     ├── views/             # Una pantalla por ruta
     ├── config.ts          # Zona horaria de la planta
     └── router.tsx         # Las rutas

@@ -9,39 +9,33 @@ import {
     useRevalidator,
     type Location
 } from "react-router"
-import { isCatalogTab } from "../utils/catalogTabs"
 import NotAllowed from "../components/NotAllowed"
 import type { ScreenHandle } from "../components/RouteError"
 import Sidebar from "../components/Sidebar"
 import ShiftChangeDialog from "../components/session/ShiftChangeDialog"
 import type { layoutLoader } from "../loaders/authLoaders"
 import { onOtherTab } from "../utils/session"
-
-const ROLES = "/administracion/roles"
+import { keepsTitle } from "../utils/tabs"
 
 // A new screen opens at the top, and Back returns to where the page was. The press modals
 // have their own address but open over the cards: they share the cards' place, so opening,
 // closing or saving one leaves the cards where they were. The roles do too: one opens under
 // their table
 const scrollKey = ({ pathname, key }: Location) =>
-    ["/catalogos/prensas", ROLES].find((place) => pathname.startsWith(place)) ?? key
-
-// Whether going from one to the other keeps part of the screen: the tabs of the catalogs, or
-// the table of the roles
-const isSamePlace = (from: string, to: string) =>
-    (isCatalogTab(from) && isCatalogTab(to)) || (from.startsWith(ROLES) && to.startsWith(ROLES))
+    ["/catalogos/prensas", "/administracion/roles"].find((place) => pathname.startsWith(place)) ??
+    key
 
 export default function Layout() {
     const { user } = useLoaderData<typeof layoutLoader>()
     const navigation = useNavigation()
     const location = useLocation()
     // Only a change of screen dims the page. A search or a filter on the same screen
-    // dims just what it reloads, inside that screen. Moving between catalog tabs dims
-    // only the catalog: the catalogs layout keeps the title and the tabs as they are
+    // dims just what it reloads, inside that screen. Moving between screens that share their
+    // title, like the catalogs, dims only what is under it: their layout does that
     const isChangingScreen =
         navigation.state === "loading" &&
         navigation.location.pathname !== location.pathname &&
-        !isSamePlace(location.pathname, navigation.location.pathname)
+        !keepsTitle(location.pathname, navigation.location.pathname)
 
     // A screen their role cannot use, like one opened by its address
     const needs = useMatches()
