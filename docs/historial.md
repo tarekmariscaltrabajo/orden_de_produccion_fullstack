@@ -1,0 +1,54 @@
+# Historial
+
+Lo que ya se hizo, de lo más nuevo a lo más viejo. Lo que falta está en [Pendientes](../README.md#pendientes).
+
+- [x] **Bitácora:** quién cambió qué y cuándo, con búsqueda y filtros por persona, por lo que se cambió y por fecha. Solo para administradores. Con pruebas y Swagger.
+- [x] **Pantallas de roles y permisos:** la tabla de permisos, crear y editar roles, mostrarle a cada quien solo lo que puede hacer, y autorizar un rollo de otro material con usuario y PIN.
+- [x] **API de roles y permisos:** lo que puede hacer cada rol, roles nuevos, y autorizar un rollo de otro material con el usuario y PIN de quien autoriza. Con migración, pruebas y Swagger.
+- [x] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro, cambiar de persona y de turno, el catálogo de usuarios, y quién hizo cada cosa en el detalle de una orden, de un rollo y de producto terminado. Toda la API pide entrar.
+- [x] **API de usuarios:** entrar con PIN o contraseña, usuarios con sus roles, el comando del primer administrador y quién hizo cada cambio. Con pruebas y Swagger.
+- [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.
+- [x] **Caracteres del código en pantalla:** los formularios de material, número de parte y troquel dicen qué caracteres acepta el código y marcan el que sobra mientras se escribe ("El código no puede llevar «ñ»").
+- [x] **API de los caracteres del código:** el código de materiales y números de parte y el nombre de los troqueles aceptan letras A–Z, números, espacio y `_ . - /`, con al menos una letra o un número, y guardan un solo espacio por cada grupo. Con pruebas y Swagger.
+- [x] **Páginas con número en las seis listas:** "Mostrando 101–120 de 456", filas por página (20, 50 o 100) y las páginas con la primera, la última y las vecinas de la actual, todo en la dirección; en pantallas angostas, "Página 6 de 23".
+- [x] **API de la última página:** una página después de la última responde con la última, y una lista vacía con la página 1, en las seis listas. Con pruebas y Swagger.
+- [x] **Candado en el número de una prensa usada en órdenes:** en el modal de editar prensa, el número se ve en gris con candado y dice en cuántas órdenes está; las notas y si está activa siguen editables.
+- [x] **API del bloqueo del número de una prensa:** con órdenes abiertas o cerradas el número queda fijo (`409`), porque sus lotes lo llevan; una orden dada de baja no bloquea. La lista y el detalle traen `orderCount`. Con pruebas y Swagger.
+- [x] **Pantalla del Inicio:** los atajos, las prensas con orden abierta y su avance con el aviso en ámbar, los pendientes y lo último que pasó, al día cada minuto.
+- [x] **API del Inicio:** `GET /api/home` con las órdenes abiertas por prensa y su avance, el aviso a las 2 horas sin captura, los pendientes de órdenes y catálogos, y lo último que pasó. Con pruebas y Swagger.
+- [x] **Títulos ordenables en las seis listas:** las dos flechas, el 1er clic según el dato, el 2do al revés y el 3ro al orden de siempre, el aviso de cómo está ordenada y el orden en la dirección, que se conserva con los filtros y las páginas.
+- [x] **API para ordenar las listas por columna:** `sort` y `direction` en rollos, órdenes, producto terminado, materiales, números de parte y troqueles, con los vacíos al final y el estado en su orden lógico. Con pruebas y Swagger.
+- [x] **Pantallas de producto terminado:** la lista con su existencia y las piezas en órdenes abiertas, el detalle con sus movimientos por fecha, registrar salida y ajustar, y la columna Existencia en el catálogo de números de parte.
+- [x] **Pantalla de la captura por hora** en el detalle de la orden: el avance contra la meta, la tabla por hora con sus totales, y el modal para capturar, corregir o borrar una hora.
+- [x] **API de producto terminado:** la existencia de cada número de parte con sus movimientos, las entradas al cerrar una orden, las salidas y los ajustes, y el código de un número de parte en órdenes bloqueado. Con pruebas y Swagger.
+- [x] **Editar un rollo con órdenes:** folio, material, peso, medidas y scrap en gris con candado, el aviso de qué órdenes lo usan y por qué, y en el detalle la regla en la tarjeta Datos del rollo.
+- [x] **API del bloqueo de un rollo con órdenes:** folio, material, peso, ancho, espesor y scrap quedan fijos (`409` por campo); una orden dada de baja no bloquea; al reactivarlo vuelve a `partial` si ya se usó. Con pruebas y Swagger.
+- [x] **Consumos en el detalle del rollo:** la barra del peso (acero usado, puntas y colas, diferencia y lo disponible o en prensa), la tabla de consumos con sus totales, la meta de la siguiente orden con su troquel y la bitácora.
+- [x] **API de los consumos del rollo:** sus órdenes con su diferencia, la siguiente orden con sus piezas meta y la bitácora. Con pruebas y Swagger.
+- [x] **Columnas Disponible (kg) y Órdenes en la lista de rollos:** el acero para la siguiente orden, “En prensa N” con enlace a su orden mientras una lo tiene, y “2 · 1 abierta”.
+- [x] **API de Disponible y Órdenes en la lista de rollos**, con pruebas y Swagger.
+- [x] **Pantalla del cierre de la orden:** el botón y el modal en el detalle, con el sobrante pesado contra el esperado y sus avisos, y la tarjeta Cierre de una orden cerrada.
+- [x] **API del cierre de la orden:** puntas y colas, termina acero y sobrante; el rollo pasa a `partial` o `consumed`, y su siguiente orden arranca con el sobrante. Con pruebas y Swagger.
+- [x] **API de la captura por hora**, con pruebas y Swagger.
+- [x] **Detalle de una orden:** se abre desde la lista y al crearla, con el lote por partes, sus datos, el rollo y las piezas meta, y el modal para darla de baja con motivo.
+- [x] **Lista de órdenes:** búsqueda por número, lote o folio, filtros de prensa, fecha y estado como en la lista de rollos, y las dadas de baja solo en su filtro.
+- [x] **Sugerir rollos mientras se teclea el folio** en la nueva orden: por el inicio del folio o por el material, con mouse, dedo o teclado.
+- [x] **Pantalla para crear una orden:** el folio del rollo con su tarjeta, que dice si se puede usar y por qué no, y el lote, los golpes y las piezas meta que calcula el servidor antes de guardar.
+- [x] **API para crear órdenes**, con vista previa, revisión del rollo, baja, pruebas y Swagger.
+- [x] **API del catálogo de materiales**, con pruebas y Swagger.
+- [x] **API de rollos de acero**, con pruebas y Swagger.
+- [x] **Pantallas de las prensas de cada troquel:** casillas en el formulario del troquel, una columna Prensas en la lista de troqueles, y en cada carta de prensa cuántos troqueles corren ahí y cuáles.
+- [x] **Ligar troqueles y prensas en la API:** `pressIds` al crear o editar un troquel, y `dieCount` y los troqueles de cada prensa.
+- [x] **Catálogo de prensas:** API con pruebas y Swagger, y la pantalla en cartas, con el alta y la edición en un modal.
+- [x] **Elegir el troquel y la posición en el formulario de números de parte:** solo aparecen los troqueles con un lugar libre; un C sale al centro y en un LR se elige IZQ o DER. La lista muestra el troquel de cada uno y busca también por su nombre.
+- [x] **Pantallas del catálogo de troqueles:** lista, alta y edición. La búsqueda también encuentra un troquel por el código de sus números de parte, y el tipo se elige solo con el final del nombre.
+- [x] **Ligar cada número de parte a su troquel** y a su posición, en la API.
+- [x] **API del catálogo de troqueles**, con pruebas y Swagger.
+- [x] **API del catálogo de números de parte**, con pruebas y Swagger.
+- [x] **Pantallas del catálogo de números de parte:** lista, alta y edición.
+- [x] **Pantallas de rollos:** lista, registro, detalle y edición.
+- [x] **Bloquear el código de un material con rollos.**
+- [x] **Pantallas del catálogo de materiales:** lista, alta y edición.
+- [x] **Búsqueda de materiales** por código o descripción, en la API y en la lista.
+- [x] **Columna Rollos en la lista de materiales:** cuenta los rollos en uso, todos menos los dados de baja, y lleva a la lista de rollos de ese material.
+- [x] **Comparar migraciones contra modelos en la CI.**
