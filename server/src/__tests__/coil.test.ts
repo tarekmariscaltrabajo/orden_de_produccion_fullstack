@@ -287,6 +287,18 @@ describe("GET /api/coils/:id", () => {
     })
 })
 
+describe("strokes of a coil", () => {
+    it("does not lose one when the weight is an exact multiple of its gross weight", async () => {
+        // 133.45 kg ÷ 0.0785 kg = 1700, and 1699.9999999999998 in floating point
+        const res = await createCoil(
+            validCoil({ weightKg: 133.45, widthMm: 100, thicknessMm: 1, feedMm: 100 })
+        )
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.strokes).toBe(1700)
+    })
+})
+
 describe("PUT /api/coils/:id", () => {
     beforeEach(async () => {
         await createCoil(validCoil())

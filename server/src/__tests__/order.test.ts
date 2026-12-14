@@ -1,3 +1,4 @@
+import type { Response } from "supertest"
 import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
@@ -770,6 +771,16 @@ describe("hours of an order", () => {
                 { orderPartId: 2, pieces: 478, scrapPieces: 8 }
             ]
         })
+    })
+
+    it("takes only the fields of each part, when capturing and when correcting", async () => {
+        const extra = parts().map((part, i) => ({ ...part, id: 5000 + i, createdAt: "2000-01-01" }))
+        const captured = await capture({ parts: extra })
+        const corrected = await correct(1, { parts: extra })
+
+        expect(captured.body.data.parts.map((part: { id: number }) => part.id)).toEqual([1, 2])
+        expect(corrected.status).toBe(200)
+        expect(corrected.body.data.parts.map((part: { id: number }) => part.id)).toEqual([3, 4])
     })
 
     it("takes an hour with 0 pieces, for a stop", async () => {
@@ -1594,6 +1605,45 @@ describe("PUT /api/coils/:id once it has orders", () => {
 
         expect(res.status).toBe(200)
         expect(res.body.data.weightKg).toBe(1100)
+    })
+})
+
+describe("PATCH /api/coils/:id/deactivate while an order takes the coil", () => {
+    // Holds the coil as an order that is being created does, until the request waits for it
+    async function whileTaken(send: () => Promise<Response>) {
+        let answer!: Promise<Response>
+        await db.transaction(async (transaction) => {
+            const coil = await SteelCoil.findByPk(1, {
+                transaction,
+                lock: transaction.LOCK.UPDATE,
+                rejectOnEmpty: true
+            })
+            await coil.update({ status: "in_process" }, { transaction })
+            answer = send()
+            await new Promise((resolve) => setTimeout(resolve, 300))
+        })
+        return answer
+    }
+
+    it("refuses when the order took it meanwhile", async () => {
+        const res = await whileTaken(async () =>
+            request(server).patch("/api/coils/1/deactivate").send({ reason: "A la vez" })
+        )
+
+        expect(res.status).toBe(409)
+        expect(res.body.errors).toEqual([{ msg: "A coil in process cannot be deactivated" }])
+        expect(await coilStatus(9054)).toBe("in_process")
+    })
+
+    it("reactivates once when two ask at the same time", async () => {
+        await request(server).patch("/api/coils/1/deactivate").send({ reason: "Golpeado" })
+        await ChangeLog.truncate()
+        const results = await Promise.all(
+            [1, 2, 3].map(() => request(server).patch("/api/coils/1/reactivate"))
+        )
+
+        expect(results.map((res) => res.status).sort()).toEqual([200, 409, 409])
+        expect(await ChangeLog.count({ where: { action: "reactivated" } })).toBe(1)
     })
 })
 

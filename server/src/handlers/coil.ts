@@ -342,14 +342,22 @@ const deactivateBlocked: Partial<Record<SteelCoil["status"], string>> = {
     inactive: "Coil is already inactive"
 }
 
+// Brings the coil as it is now and locks it, as an order does when it takes it: one may have
+// taken it, or left it, since the request came in
+const lockCoil = (coil: SteelCoil, transaction: Transaction) =>
+    coil.reload({
+        include: [materialInclude, supplierInclude],
+        transaction,
+        lock: { level: transaction.LOCK.UPDATE, of: SteelCoil }
+    })
+
 export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) => {
     const coil = req.coil!
-    const blocked = deactivateBlocked[coil.status]
-    if (blocked) {
-        return res.status(409).json({ errors: [{ msg: blocked }] })
-    }
     const { reason } = matchedData(req)
-    await db.transaction(async (transaction) => {
+    const blocked = await db.transaction(async (transaction) => {
+        await lockCoil(coil, transaction)
+        const blocked = deactivateBlocked[coil.status]
+        if (blocked) return blocked
         const before = { status: coil.status }
         await coil.update({ status: "inactive", inactiveReason: reason }, { transaction })
         await recordChange(
@@ -365,6 +373,9 @@ export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
             transaction
         )
     })
+    if (blocked) {
+        return res.status(409).json({ errors: [{ msg: blocked }] })
+    }
     res.json({ data: coil })
 }
 
@@ -372,12 +383,14 @@ export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
 // go back to partial instead
 export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) => {
     const coil = req.coil!
-    if (coil.status !== "inactive") {
-        return res.status(409).json({ errors: [{ msg: "Coil is not inactive" }] })
-    }
-    // Back to how its orders left it: partial if a closed one took steel from it
-    const closed = await ProductionOrder.count({ where: { coilId: coil.id, status: "closed" } })
-    await db.transaction(async (transaction) => {
+    const reactivated = await db.transaction(async (transaction) => {
+        await lockCoil(coil, transaction)
+        if (coil.status !== "inactive") return false
+        // Back to how its orders left it: partial if a closed one took steel from it
+        const closed = await ProductionOrder.count({
+            where: { coilId: coil.id, status: "closed" },
+            transaction
+        })
         await coil.update(
             { status: closed > 0 ? "partial" : "available", inactiveReason: null },
             { transaction }
@@ -394,6 +407,10 @@ export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
             },
             transaction
         )
+        return true
     })
+    if (!reactivated) {
+        return res.status(409).json({ errors: [{ msg: "Coil is not inactive" }] })
+    }
     res.json({ data: coil })
 }

@@ -1,4 +1,4 @@
-import { RequestHandler } from "express"
+import { Request, RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Transaction } from "sequelize"
 import db from "../config/db"
@@ -9,6 +9,25 @@ import { recordChange, Snapshot } from "./changeLog"
 import { lockedStatus } from "./orderLock"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
+
+// What an hour sends. Only the fields of each part are taken: the rest of what came in the body,
+// like an id, would be saved with them
+function readHour(req: Request) {
+    const { hour, shift, parts } = matchedData(req) as {
+        hour: number
+        shift: number
+        parts: HourPart[]
+    }
+    return {
+        hour,
+        shift,
+        parts: parts.map(({ orderPartId, pieces, scrapPieces }) => ({
+            orderPartId,
+            pieces,
+            scrapPieces
+        }))
+    }
+}
 
 const hourParts = {
     model: ProductionOrderHourPart,
@@ -63,11 +82,7 @@ const partsOf = (orderHour: ProductionOrderHour, transaction: Transaction) =>
 // Captures one clock hour of an open order
 export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) => {
     const order = req.order!
-    const { hour, shift, parts } = matchedData(req) as {
-        hour: number
-        shift: number
-        parts: HourPart[]
-    }
+    const { hour, shift, parts } = readHour(req)
     const problem = writeError(order, parts)
     if (problem) {
         return res.status(problem.status).json({ errors: [problem.error] })
@@ -108,11 +123,7 @@ export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) 
 export const updateOrderHour: RequestHandler<{ id: string; hourId: string }> = async (req, res) => {
     const order = req.order!
     const orderHour = req.orderHour!
-    const { hour, shift, parts } = matchedData(req) as {
-        hour: number
-        shift: number
-        parts: HourPart[]
-    }
+    const { hour, shift, parts } = readHour(req)
     const problem = writeError(order, parts)
     if (problem) {
         return res.status(problem.status).json({ errors: [problem.error] })

@@ -2,6 +2,7 @@ import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from "sequelize
 import Material from "./Material.model"
 import Supplier from "./Supplier.model"
 import { decimal } from "./decimal"
+import { strokes } from "../handlers/orderMath"
 
 export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
 export type CoilStatus = (typeof COIL_STATUSES)[number]
@@ -91,13 +92,14 @@ class SteelCoil extends Model {
     })
     declare supplierId: number | null
 
-    // Strokes the coil gives: whole pieces of steel of one feed each. Not stored
+    // Strokes the coil gives: whole pieces of steel of one feed each, as its orders count them.
+    // Not stored
     @Column({
         type: DataType.VIRTUAL,
         get(this: SteelCoil) {
             const weight = this.weightKg
             const gross = this.grossWeightKg
-            return weight && gross ? Math.floor(weight / gross) : 0
+            return weight && gross ? strokes(weight, gross) : 0
         }
     })
     declare strokes: number
