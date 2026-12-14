@@ -81,6 +81,11 @@ import Users from "./views/Users"
 import EditUser from "./views/EditUser"
 import { editUserLoader, usersLoader } from "./loaders/userLoaders"
 import { editUserAction, newUserAction } from "./actions/userActions"
+import Roles from "./views/Roles"
+import NewRole from "./views/NewRole"
+import EditRole from "./views/EditRole"
+import { editRoleLoader, rolesLoader } from "./loaders/roleLoaders"
+import { editRoleAction, newRoleAction } from "./actions/roleActions"
 import { deactivateOrderAction, newOrderAction } from "./actions/orderActions"
 import { orderHourAction } from "./actions/orderHourActions"
 import { closeOrderAction } from "./actions/orderCloseActions"
@@ -143,9 +148,14 @@ export const router = createBrowserRouter([
         element: <Navigate to="/producto-terminado" replace />
     },
     {
+        // The id is how a screen asks what the person who is in can do (useCan)
+        id: "app",
         path: "/",
         element: <Layout />,
         loader: layoutLoader,
+        // On every change of screen, so what an administrator changes in a role shows without
+        // reloading the page
+        shouldRevalidate: () => true,
         hydrateFallbackElement: <Loading />,
         errorElement: <RouteError />,
         children: [
@@ -164,7 +174,7 @@ export const router = createBrowserRouter([
                 loader: newCoilLoader,
                 action: newCoilAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Registrar rollo" } satisfies ScreenHandle
+                handle: { needs: "manage_coils", screen: "Registrar rollo" } satisfies ScreenHandle
             },
             {
                 path: "aceros/rollos/:id",
@@ -184,6 +194,7 @@ export const router = createBrowserRouter([
                 action: editCoilAction,
                 errorElement: <RouteError />,
                 handle: {
+                    needs: "manage_coils",
                     screen: "Editar rollo",
                     list: { to: "/aceros/rollos", label: "Rollos" }
                 } satisfies ScreenHandle
@@ -201,7 +212,7 @@ export const router = createBrowserRouter([
                 loader: newOrderLoader,
                 action: newOrderAction,
                 errorElement: <RouteError />,
-                handle: { screen: "Nueva orden" } satisfies ScreenHandle
+                handle: { needs: "manage_orders", screen: "Nueva orden" } satisfies ScreenHandle
             },
             {
                 path: "ordenes/:id",
@@ -330,7 +341,15 @@ export const router = createBrowserRouter([
                         errorElement: <RouteError />,
                         handle: { screen: "Catálogos" } satisfies ScreenHandle,
                         children: [
-                            { path: "nueva", element: <NewPressDialog />, action: newPressAction },
+                            {
+                                path: "nueva",
+                                element: <NewPressDialog />,
+                                action: newPressAction,
+                                handle: {
+                                    screen: "Nueva prensa",
+                                    needs: "manage_catalogs"
+                                } satisfies ScreenHandle
+                            },
                             {
                                 path: ":id/editar",
                                 element: <EditPressDialog />,
@@ -339,6 +358,7 @@ export const router = createBrowserRouter([
                                 errorElement: <EditPressDialogError />,
                                 handle: {
                                     screen: "la prensa",
+                                    needs: "manage_catalogs",
                                     list: { to: "/catalogos/prensas", label: "Prensas" }
                                 } satisfies ScreenHandle
                             }
@@ -353,6 +373,7 @@ export const router = createBrowserRouter([
                 action: editMaterialAction,
                 errorElement: <RouteError />,
                 handle: {
+                    needs: "manage_catalogs",
                     screen: "Editar material",
                     list: { to: "/catalogos/materiales", label: "Materiales" }
                 } satisfies ScreenHandle
@@ -364,6 +385,7 @@ export const router = createBrowserRouter([
                 action: editSupplierAction,
                 errorElement: <RouteError />,
                 handle: {
+                    needs: "manage_catalogs",
                     screen: "Editar proveedor",
                     list: { to: "/catalogos/proveedores", label: "Proveedores" }
                 } satisfies ScreenHandle
@@ -375,6 +397,7 @@ export const router = createBrowserRouter([
                 action: editPartNumberAction,
                 errorElement: <RouteError />,
                 handle: {
+                    needs: "manage_catalogs",
                     screen: "Editar número de parte",
                     list: { to: "/catalogos/numeros-de-parte", label: "Números de parte" }
                 } satisfies ScreenHandle
@@ -386,6 +409,7 @@ export const router = createBrowserRouter([
                 action: editDieAction,
                 errorElement: <RouteError />,
                 handle: {
+                    needs: "manage_catalogs",
                     screen: "Editar troquel",
                     list: { to: "/catalogos/troqueles", label: "Troqueles" }
                 } satisfies ScreenHandle
@@ -401,6 +425,28 @@ export const router = createBrowserRouter([
                         action: newUserAction,
                         errorElement: <RouteError />,
                         handle: { screen: "Usuarios" } satisfies ScreenHandle
+                    },
+                    // A role opens under the table, which stays
+                    {
+                        path: "administracion/roles",
+                        element: <Roles />,
+                        loader: rolesLoader,
+                        errorElement: <RouteError />,
+                        handle: { screen: "Roles" } satisfies ScreenHandle,
+                        children: [
+                            { path: "nuevo", element: <NewRole />, action: newRoleAction },
+                            {
+                                path: ":id",
+                                element: <EditRole />,
+                                loader: editRoleLoader,
+                                action: editRoleAction,
+                                errorElement: <RouteError />,
+                                handle: {
+                                    screen: "el rol",
+                                    list: { to: "/administracion/roles", label: "Roles" }
+                                } satisfies ScreenHandle
+                            }
+                        ]
                     }
                 ]
             },

@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { CheckCircleIcon, MagnifyingGlassIcon, PencilSquareIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData } from "react-router"
+import CatalogLink from "../components/CatalogLink"
+import { useCan } from "../hooks/useCan"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newMaterialAction } from "../actions/materialActions"
 import MaterialForm from "../components/MaterialForm"
@@ -12,6 +14,7 @@ import type { materialsLoader } from "../loaders/materialLoaders"
 
 export default function Materials() {
     const { materials, includeInactive, search, sort } = useLoaderData<typeof materialsLoader>()
+    const canEdit = useCan()("manage_catalogs")
     const actionData = useActionData<typeof newMaterialAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -149,9 +152,11 @@ export default function Materials() {
                                             sort={sort}
                                             className="w-[14%] border-b border-line px-3 py-2.5"
                                         />
-                                        <th className="w-[9%] border-b border-line px-3 py-2.5">
-                                            <span className="sr-only">Acciones</span>
-                                        </th>
+                                        {canEdit && (
+                                            <th className="w-[9%] border-b border-line px-3 py-2.5">
+                                                <span className="sr-only">Acciones</span>
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -174,16 +179,17 @@ export default function Materials() {
                                                     title={material.die.name}
                                                     className="truncate px-3 py-2.5"
                                                 >
-                                                    <Link
+                                                    <CatalogLink
                                                         to={`/catalogos/troqueles/${material.die.id}/editar`}
-                                                        className={`font-mono text-[13px] text-accent underline-offset-2 hover:underline ${
+                                                        linkClassName="text-accent underline-offset-2 hover:underline"
+                                                        className={`font-mono text-[13px] ${
                                                             material.die.isActive
                                                                 ? ""
                                                                 : "line-through"
                                                         }`}
                                                     >
                                                         {material.die.name}
-                                                    </Link>
+                                                    </CatalogLink>
                                                 </td>
                                             ) : (
                                                 <td className="truncate px-3 py-2.5 text-[13px] text-warning-text">
@@ -212,20 +218,22 @@ export default function Materials() {
                                             <td className="px-3 py-2.5">
                                                 <StatusBadge isActive={material.isActive} />
                                             </td>
-                                            <td className="px-3 py-1 text-right">
-                                                <Link
-                                                    to={`/catalogos/materiales/${material.id}/editar`}
-                                                    aria-label={`Editar ${material.code}`}
-                                                    title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                                                >
-                                                    <PencilSquareIcon
-                                                        className="size-5"
-                                                        strokeWidth={2}
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </td>
+                                            {canEdit && (
+                                                <td className="px-3 py-1 text-right">
+                                                    <Link
+                                                        to={`/catalogos/materiales/${material.id}/editar`}
+                                                        aria-label={`Editar ${material.code}`}
+                                                        title="Editar"
+                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                                                    >
+                                                        <PencilSquareIcon
+                                                            className="size-5"
+                                                            strokeWidth={2}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -237,26 +245,29 @@ export default function Materials() {
                 </div>
             </div>
 
-            <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                <h2 className="text-lg font-bold">Nuevo material</h2>
-                {created && (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
-                    >
-                        <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
-                        Se guardó <span className="font-mono font-semibold">{created.code}</span>
+            {canEdit && (
+                <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Nuevo material</h2>
+                    {created && (
+                        <p
+                            role="status"
+                            className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
+                        >
+                            <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
+                            Se guardó{" "}
+                            <span className="font-mono font-semibold">{created.code}</span>
+                        </p>
+                    )}
+                    <MaterialForm key={formKey} errors={errors} submitLabel="Guardar" />
+                    <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                        Las medidas no van aquí: el peso, el ancho, el espesor y el avance se
+                        capturan en cada rollo.
                     </p>
-                )}
-                <MaterialForm key={formKey} errors={errors} submitLabel="Guardar" />
-                <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    Las medidas no van aquí: el peso, el ancho, el espesor y el avance se capturan
-                    en cada rollo.
-                </p>
-                <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    El troquel no se elige aquí: cada troquel elige su material en Troqueles.
-                </p>
-            </aside>
+                    <p className="rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                        El troquel no se elige aquí: cada troquel elige su material en Troqueles.
+                    </p>
+                </aside>
+            )}
         </div>
     )
 }

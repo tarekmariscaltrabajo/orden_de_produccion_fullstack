@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Form, Link, useFetcher, useNavigation } from "react-router"
-import type { OrderFormErrors } from "../actions/orderActions"
+import type { NewOrderAnswer, OrderFormErrors } from "../actions/orderActions"
 import { useFieldErrors } from "../hooks/useFieldErrors"
 import type {
     coilForOrderLoader,
@@ -18,10 +18,12 @@ import CoilFolioField from "./CoilFolioField"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 import OrderPlanPanel from "./OrderPlanPanel"
+import OtherMaterialFields from "./OtherMaterialFields"
 
 type NewOrderFormProps = {
     dies: Die[]
     errors?: OrderFormErrors
+    wait?: NewOrderAnswer["wait"]
 }
 
 const inputClass = `h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 ${invalidField}`
@@ -47,7 +49,7 @@ function Required() {
 // The presses an order can pick for a die: its active ones, in number order
 const activePresses = (die?: Die) => (die?.presses ?? []).filter((press) => press.isActive)
 
-export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFormProps) {
+export default function NewOrderForm({ dies, errors: actionErrors, wait }: NewOrderFormProps) {
     const navigation = useNavigation()
     const isSubmitting = navigation.state === "submitting"
     const { errors, onChange, onBlur, clearError } = useFieldErrors<keyof OrderFormErrors>(
@@ -136,11 +138,11 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
             ? coilFetcher.data
             : undefined
     const coilUsable = coilResult?.state === "found" && coilResult.check.usable
-    // A coil of another material than the die's: the order needs who authorized it and why
-    const needsAuthorization = coilUsable && coilResult.check.otherMaterial !== null
-    const showAuthorization =
-        needsAuthorization ||
-        Boolean(errors.otherMaterialAuthorizedBy || errors.otherMaterialReason)
+    // A coil of another material than the die's: the order needs who authorizes it and why.
+    // On saving it can turn out to be of another material, if the die changed meanwhile
+    const needsAuthorization =
+        (coilUsable && coilResult.check.otherMaterial !== null) ||
+        Boolean(errors.otherMaterialReason || errors.authorizerUsername || errors.authorizerSecret)
 
     // What the server would save, once everything is picked and the coil can be used
     const previewFetcher = useFetcher<typeof orderPreviewLoader>()
@@ -400,65 +402,7 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                     <div id="coil-card" aria-live="polite">
                         {coilResult && !isChoosing && <CoilCard result={coilResult} />}
                     </div>
-                    {showAuthorization && (
-                        <>
-                            {needsAuthorization && (
-                                <input type="hidden" name="otherMaterial" value="1" />
-                            )}
-                            <div className="flex min-w-0 flex-col gap-1.5">
-                                <label
-                                    htmlFor="otherMaterialAuthorizedBy"
-                                    className="text-sm font-semibold"
-                                >
-                                    Quién autorizó
-                                    <Required />
-                                </label>
-                                <input
-                                    id="otherMaterialAuthorizedBy"
-                                    name="otherMaterialAuthorizedBy"
-                                    autoComplete="off"
-                                    maxLength={80}
-                                    placeholder="Nombre"
-                                    aria-required="true"
-                                    aria-invalid={Boolean(errors.otherMaterialAuthorizedBy)}
-                                    aria-describedby="authorizedBy-help authorizedBy-error"
-                                    className={`${inputClass} max-w-105`}
-                                />
-                                <FieldError
-                                    id="authorizedBy-error"
-                                    messages={errors.otherMaterialAuthorizedBy}
-                                    help="El nombre de quien lo aprobó en planta."
-                                    helpId="authorizedBy-help"
-                                />
-                            </div>
-                            <div className="flex min-w-0 flex-col gap-1.5">
-                                <label
-                                    htmlFor="otherMaterialReason"
-                                    className="text-sm font-semibold"
-                                >
-                                    Motivo
-                                    <Required />
-                                </label>
-                                <textarea
-                                    id="otherMaterialReason"
-                                    name="otherMaterialReason"
-                                    rows={2}
-                                    maxLength={255}
-                                    placeholder="Por qué se usa este rollo"
-                                    aria-required="true"
-                                    aria-invalid={Boolean(errors.otherMaterialReason)}
-                                    aria-describedby="reason-help reason-error"
-                                    className={`${inputClass} h-auto resize-y py-2.5`}
-                                />
-                                <FieldError
-                                    id="reason-error"
-                                    messages={errors.otherMaterialReason}
-                                    help="Corto. Sin los dos no se puede crear la orden."
-                                    helpId="reason-help"
-                                />
-                            </div>
-                        </>
-                    )}
+                    {needsAuthorization && <OtherMaterialFields errors={errors} wait={wait} />}
                 </fieldset>
             </Form>
 

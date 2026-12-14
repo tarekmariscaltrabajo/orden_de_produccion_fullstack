@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import OrderStatusBadge from "../components/OrderStatusBadge"
 import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
@@ -35,6 +36,7 @@ const orderWidths = [
 ]
 
 export default function Orders() {
+    const can = useCan()
     // A click anywhere on a row opens the order
     const rowLink = useRowLink()
     const { orders, presses, filters } = useLoaderData<typeof ordersLoader>()
@@ -78,13 +80,15 @@ export default function Orders() {
             <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="text-3xl font-bold">Órdenes</h1>
-                    <Link
-                        to="/ordenes/nueva"
-                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                    >
-                        <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
-                        Nueva orden
-                    </Link>
+                    {can("manage_orders") && (
+                        <Link
+                            to="/ordenes/nueva"
+                            className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        >
+                            <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
+                            Nueva orden
+                        </Link>
+                    )}
                 </div>
                 {filters.sort ? (
                     <SortNote columns={orderSortColumns} sort={filters.sort} noun="Ordenadas" />

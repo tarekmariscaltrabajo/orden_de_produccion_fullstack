@@ -1,6 +1,8 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { ArchiveBoxXMarkIcon, CheckIcon, LinkIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData } from "react-router"
+import CatalogLink from "../components/CatalogLink"
+import { useCan } from "../hooks/useCan"
 import CloseOrderDialog from "../components/CloseOrderDialog"
 import DeactivateOrderDialog from "../components/DeactivateOrderDialog"
 import OrderClosingSection from "../components/OrderClosingSection"
@@ -63,6 +65,7 @@ const julianOf = (lot: string) => Number(lot.slice(0, 3))
 
 export default function OrderDetail() {
     const order = useLoaderData<typeof orderLoader>()
+    const can = useCan()
     const [isDeactivateOpen, setIsDeactivateOpen] = useState(false)
     const closeDeactivate = useCallback(() => setIsDeactivateOpen(false), [])
     // The hour dialog: closed, capturing a new hour, or correcting one
@@ -102,48 +105,56 @@ export default function OrderDetail() {
                 {isOpen && (
                     <div className="flex flex-col items-end gap-1.5">
                         <div className="flex flex-wrap justify-end gap-2.5">
-                            <button
-                                type="button"
-                                onClick={() => setHourDialog({})}
-                                disabled={allHoursTaken}
-                                title={allHoursTaken ? "La orden ya tiene las 24 horas" : undefined}
-                                className="btn-primary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <PlusIcon
-                                    className="size-4.5"
-                                    strokeWidth={2.4}
-                                    aria-hidden="true"
-                                />
-                                Capturar hora
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setIsCloseOpen(true)}
-                                disabled={!canClose}
-                                aria-describedby={canClose ? undefined : "close-order-hint"}
-                                className="btn-secondary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <CheckIcon
-                                    className="size-4.5"
-                                    strokeWidth={2.4}
-                                    aria-hidden="true"
-                                />
-                                Cerrar orden
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setIsDeactivateOpen(true)}
-                                className="btn-secondary flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
-                            >
-                                <ArchiveBoxXMarkIcon
-                                    className="size-4.5"
-                                    strokeWidth={2}
-                                    aria-hidden="true"
-                                />
-                                Dar de baja
-                            </button>
+                            {can("capture_hours") && (
+                                <button
+                                    type="button"
+                                    onClick={() => setHourDialog({})}
+                                    disabled={allHoursTaken}
+                                    title={
+                                        allHoursTaken ? "La orden ya tiene las 24 horas" : undefined
+                                    }
+                                    className="btn-primary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    <PlusIcon
+                                        className="size-4.5"
+                                        strokeWidth={2.4}
+                                        aria-hidden="true"
+                                    />
+                                    Capturar hora
+                                </button>
+                            )}
+                            {can("manage_orders") && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCloseOpen(true)}
+                                    disabled={!canClose}
+                                    aria-describedby={canClose ? undefined : "close-order-hint"}
+                                    className="btn-secondary flex h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    <CheckIcon
+                                        className="size-4.5"
+                                        strokeWidth={2.4}
+                                        aria-hidden="true"
+                                    />
+                                    Cerrar orden
+                                </button>
+                            )}
+                            {can("deactivate") && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDeactivateOpen(true)}
+                                    className="btn-secondary flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold text-error"
+                                >
+                                    <ArchiveBoxXMarkIcon
+                                        className="size-4.5"
+                                        strokeWidth={2}
+                                        aria-hidden="true"
+                                    />
+                                    Dar de baja
+                                </button>
+                            )}
                         </div>
-                        {!canClose && (
+                        {!canClose && can("manage_orders") && (
                             <p id="close-order-hint" className="text-xs text-ink-soft">
                                 Captura al menos una hora para cerrar la orden.
                             </p>
@@ -210,13 +221,13 @@ export default function OrderDetail() {
                                     : `${dieType(die.kind, die.piecesPerStroke)} · ${centerPieces(die.piecesPerStroke)} por golpe`
                             }
                         >
-                            <Link
+                            <CatalogLink
                                 to={`/catalogos/troqueles/${die.id}/editar`}
                                 title={die.name}
-                                className="font-mono text-sm text-accent underline"
+                                className="font-mono text-sm"
                             >
                                 {die.name}
-                            </Link>
+                            </CatalogLink>
                         </Datum>
                     </dl>
                 </Card>
@@ -334,7 +345,9 @@ export default function OrderDetail() {
 
             <OrderHoursSection
                 order={order}
-                onEdit={isOpen ? (hour) => setHourDialog({ hour }) : undefined}
+                onEdit={
+                    isOpen && can("capture_hours") ? (hour) => setHourDialog({ hour }) : undefined
+                }
             />
 
             <CloseOrderDialog order={order} open={isCloseOpen} onClose={closeCloseDialog} />

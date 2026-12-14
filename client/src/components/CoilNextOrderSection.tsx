@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
-import { Link } from "react-router"
 import type { CoilDetail } from "../types/coilDetail"
 import { positionLabels } from "../types/partNumber"
 import { formatGrossWeight, formatNumber } from "../utils/format"
+import CatalogLink from "./CatalogLink"
 import OrderLink from "./OrderLink"
 
 function Step({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
@@ -51,23 +51,23 @@ export default function CoilNextOrderSection({ coil }: { coil: CoilDetail }) {
                     {nextOrder.die && nextOrder.dieFrom === "material" ? (
                         <>
                             En{" "}
-                            <Link
+                            <CatalogLink
                                 to={`/catalogos/troqueles/${nextOrder.die.id}/editar`}
-                                className="font-mono text-accent underline"
+                                className="font-mono"
                             >
                                 {nextOrder.die.name}
-                            </Link>
+                            </CatalogLink>
                             , el troquel de su material. Con otro troquel, la meta cambia.
                         </>
                     ) : nextOrder.die ? (
                         <>
                             Con el troquel de sus órdenes,{" "}
-                            <Link
+                            <CatalogLink
                                 to={`/catalogos/troqueles/${nextOrder.die.id}/editar`}
-                                className="font-mono text-accent underline"
+                                className="font-mono"
                             >
                                 {nextOrder.die.name}
-                            </Link>
+                            </CatalogLink>
                             : el rollo siempre va con él.
                         </>
                     ) : (

@@ -6,6 +6,7 @@ import {
     PencilSquareIcon
 } from "@heroicons/react/24/outline"
 import { Form, Link, useActionData, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import { useFilterForm } from "../hooks/useFilterForm"
 import type { newPartNumberAction } from "../actions/partNumberActions"
 import PartNumberForm from "../components/PartNumberForm"
@@ -20,6 +21,7 @@ import { formatNumber } from "../utils/format"
 export default function PartNumbers() {
     const { partNumbers, dies, includeInactive, search, sort } =
         useLoaderData<typeof partNumbersLoader>()
+    const canEdit = useCan()("manage_catalogs")
     const actionData = useActionData<typeof newPartNumberAction>()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(search)
     const created = actionData && "created" in actionData ? actionData.created : undefined
@@ -157,9 +159,11 @@ export default function PartNumbers() {
                                             sort={sort}
                                             className="w-[12%] border-b border-line px-3 py-2.5"
                                         />
-                                        <th className="w-[8%] border-b border-line px-3 py-2.5">
-                                            <span className="sr-only">Acciones</span>
-                                        </th>
+                                        {canEdit && (
+                                            <th className="w-[8%] border-b border-line px-3 py-2.5">
+                                                <span className="sr-only">Acciones</span>
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -215,20 +219,22 @@ export default function PartNumbers() {
                                             <td className="px-3 py-2.5">
                                                 <StatusBadge isActive={partNumber.isActive} />
                                             </td>
-                                            <td className="px-3 py-1 text-right">
-                                                <Link
-                                                    to={`/catalogos/numeros-de-parte/${partNumber.id}/editar`}
-                                                    aria-label={`Editar ${partNumber.code}`}
-                                                    title="Editar"
-                                                    className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                                                >
-                                                    <PencilSquareIcon
-                                                        className="size-5"
-                                                        strokeWidth={2}
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </td>
+                                            {canEdit && (
+                                                <td className="px-3 py-1 text-right">
+                                                    <Link
+                                                        to={`/catalogos/numeros-de-parte/${partNumber.id}/editar`}
+                                                        aria-label={`Editar ${partNumber.code}`}
+                                                        title="Editar"
+                                                        className="inline-flex size-9 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                                                    >
+                                                        <PencilSquareIcon
+                                                            className="size-5"
+                                                            strokeWidth={2}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -240,29 +246,41 @@ export default function PartNumbers() {
                 </div>
             </div>
 
-            <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
-                <h2 className="text-lg font-bold">Nuevo número de parte</h2>
-                {created && (
-                    <p
-                        role="status"
-                        className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
-                    >
-                        <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
-                        Se guardó <span className="font-mono font-semibold">{created.code}</span>
-                    </p>
-                )}
-                <PartNumberForm key={formKey} dies={dies} errors={errors} submitLabel="Guardar" />
-                <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
-                    <CubeIcon className="size-4.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    <p>
-                        <span className="font-semibold text-ink">
-                            La existencia de PT no se captura aquí.
-                        </span>{" "}
-                        La calculará la app con las órdenes: inventario inicial + piezas buenas de
-                        las órdenes cerradas − salidas.
-                    </p>
-                </div>
-            </aside>
+            {canEdit && (
+                <aside className="flex min-w-0 flex-[1_1_350px] flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                    <h2 className="text-lg font-bold">Nuevo número de parte</h2>
+                    {created && (
+                        <p
+                            role="status"
+                            className="flex items-center gap-2 rounded-lg bg-success-bg px-3 py-2 text-sm text-success"
+                        >
+                            <CheckCircleIcon className="size-5 shrink-0" strokeWidth={2} />
+                            Se guardó{" "}
+                            <span className="font-mono font-semibold">{created.code}</span>
+                        </p>
+                    )}
+                    <PartNumberForm
+                        key={formKey}
+                        dies={dies}
+                        errors={errors}
+                        submitLabel="Guardar"
+                    />
+                    <div className="flex gap-2.5 rounded-lg bg-page px-3 py-2.5 text-xs text-ink-soft">
+                        <CubeIcon
+                            className="size-4.5 shrink-0"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                        />
+                        <p>
+                            <span className="font-semibold text-ink">
+                                La existencia de PT no se captura aquí.
+                            </span>{" "}
+                            La calculará la app con las órdenes: inventario inicial + piezas buenas
+                            de las órdenes cerradas − salidas.
+                        </p>
+                    </div>
+                </aside>
+            )}
         </div>
     )
 }

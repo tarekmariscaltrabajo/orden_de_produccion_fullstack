@@ -1,5 +1,6 @@
 import { MagnifyingGlassIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline"
 import { Form, Link, useLoaderData } from "react-router"
+import { useCan } from "../hooks/useCan"
 import CoilStatusBadge from "../components/CoilStatusBadge"
 import Pagination, { PageSizeInput } from "../components/Pagination"
 import { SortableHeader, SortInputs, SortNote } from "../components/SortableHeader"
@@ -33,6 +34,7 @@ function Available({ coil }: { coil: CoilListItem }) {
 
 export default function Coils() {
     const { coils, materials, suppliers, filters } = useLoaderData<typeof coilsLoader>()
+    const can = useCan()
     // A click anywhere on a row opens the coil
     const rowLink = useRowLink()
     const { searchRef, submitFilters, submitWhileTyping, isReloadingList } = useFilterForm(
@@ -83,13 +85,15 @@ export default function Coils() {
                         <p className="text-sm text-ink-soft">Aceros</p>
                         <h1 className="text-3xl font-bold">Rollos de acero</h1>
                     </div>
-                    <Link
-                        to="/aceros/rollos/nuevo"
-                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                    >
-                        <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
-                        Registrar rollo
-                    </Link>
+                    {can("manage_coils") && (
+                        <Link
+                            to="/aceros/rollos/nuevo"
+                            className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        >
+                            <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
+                            Registrar rollo
+                        </Link>
+                    )}
                 </div>
                 {filters.sort ? (
                     <SortNote columns={coilSortColumns} sort={filters.sort} noun="Ordenados" />
@@ -302,9 +306,11 @@ export default function Coils() {
                                         sort={filters.sort}
                                         className="w-[10%] border-b border-line px-2 py-2.5"
                                     />
-                                    <th className="w-[4%] border-b border-line py-3">
-                                        <span className="sr-only">Editar</span>
-                                    </th>
+                                    {can("manage_coils") && (
+                                        <th className="w-[4%] border-b border-line py-3">
+                                            <span className="sr-only">Editar</span>
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody>
@@ -373,20 +379,22 @@ export default function Coils() {
                                             >
                                                 <CoilStatusBadge status={coil.status} />
                                             </td>
-                                            <td className="py-1 pr-1 text-right">
-                                                <Link
-                                                    to={`/aceros/rollos/${coil.id}/editar`}
-                                                    aria-label={`Editar rollo ${coil.folio}`}
-                                                    title="Editar"
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
-                                                >
-                                                    <PencilSquareIcon
-                                                        className="size-5"
-                                                        strokeWidth={2}
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </td>
+                                            {can("manage_coils") && (
+                                                <td className="py-1 pr-1 text-right">
+                                                    <Link
+                                                        to={`/aceros/rollos/${coil.id}/editar`}
+                                                        aria-label={`Editar rollo ${coil.folio}`}
+                                                        title="Editar"
+                                                        className="inline-flex size-8 items-center justify-center rounded-lg text-accent hover:bg-accent-soft transition-colors active:bg-stock"
+                                                    >
+                                                        <PencilSquareIcon
+                                                            className="size-5"
+                                                            strokeWidth={2}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Link>
+                                                </td>
+                                            )}
                                         </tr>
                                     )
                                 })}

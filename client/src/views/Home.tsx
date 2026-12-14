@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { PlusIcon } from "@heroicons/react/24/outline"
 import { Link, useLoaderData, useRevalidator } from "react-router"
+import { useCan } from "../hooks/useCan"
 import { rowLinkClass, useRowLink } from "../hooks/useRowLink"
 import type { homeLoader } from "../loaders/homeLoader"
 import type { HomeEvent, HomeOpenOrder } from "../types/home"
@@ -207,6 +208,7 @@ function eventText(event: HomeEvent): { what: string; detail: string; to?: strin
 // The dies that do not say their material yet, in one line: one is named, several are
 // counted. Until none is left, a coil of any material goes in their orders without asking
 function DiesWithoutMaterial({ dies }: { dies: { id: number; name: string }[] }) {
+    const can = useCan()
     const [only] = dies
     return (
         <PendingItem tone="neutral">
@@ -214,19 +216,26 @@ function DiesWithoutMaterial({ dies }: { dies: { id: number; name: string }[] })
                 <>
                     El troquel <span className="font-mono">{only.name}</span> no tiene material
                     todavía.{" "}
-                    <Link
-                        to={`/catalogos/troqueles/${only.id}/editar`}
-                        className="font-semibold text-accent underline"
-                    >
-                        Asignar
-                    </Link>
+                    {can("manage_catalogs") && (
+                        <Link
+                            to={`/catalogos/troqueles/${only.id}/editar`}
+                            className="font-semibold text-accent underline"
+                        >
+                            Asignar
+                        </Link>
+                    )}
                 </>
             ) : (
                 <>
                     {dies.length} troqueles no tienen material todavía.{" "}
-                    <Link to="/catalogos/troqueles" className="font-semibold text-accent underline">
-                        Asignar
-                    </Link>
+                    {can("manage_catalogs") && (
+                        <Link
+                            to="/catalogos/troqueles"
+                            className="font-semibold text-accent underline"
+                        >
+                            Asignar
+                        </Link>
+                    )}
                 </>
             )}
         </PendingItem>
@@ -235,6 +244,7 @@ function DiesWithoutMaterial({ dies }: { dies: { id: number; name: string }[] })
 
 export default function Home() {
     const home = useLoaderData<typeof homeLoader>()
+    const can = useCan()
     const revalidator = useRevalidator()
     // The plant's clock for the header and the "since" texts, moved on with each refresh
     const [now, setNow] = useState(() => new Date())
@@ -270,25 +280,31 @@ export default function Home() {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2.5">
-                    <Link
-                        to="/aceros/rollos/nuevo"
-                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                    >
-                        Registrar rollo
-                    </Link>
-                    <Link
-                        to="/producto-terminado?registrar=salida"
-                        className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
-                    >
-                        Registrar salida de PT
-                    </Link>
-                    <Link
-                        to="/ordenes/nueva"
-                        className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
-                    >
-                        <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
-                        Nueva orden
-                    </Link>
+                    {can("manage_coils") && (
+                        <Link
+                            to="/aceros/rollos/nuevo"
+                            className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        >
+                            Registrar rollo
+                        </Link>
+                    )}
+                    {can("record_exits") && (
+                        <Link
+                            to="/producto-terminado?registrar=salida"
+                            className="btn-secondary flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-sm font-semibold"
+                        >
+                            Registrar salida de PT
+                        </Link>
+                    )}
+                    {can("manage_orders") && (
+                        <Link
+                            to="/ordenes/nueva"
+                            className="btn-primary flex h-11 items-center gap-2 rounded-lg bg-accent px-4.5 text-sm font-semibold text-white"
+                        >
+                            <PlusIcon className="size-4.5" strokeWidth={2.5} aria-hidden="true" />
+                            Nueva orden
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -306,9 +322,14 @@ export default function Home() {
                 {home.openOrders.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-line-strong bg-white px-5 py-6 text-center text-sm text-ink-soft">
                         No hay órdenes abiertas.{" "}
-                        <Link to="/ordenes/nueva" className="font-semibold text-accent underline">
-                            Crear una
-                        </Link>
+                        {can("manage_orders") && (
+                            <Link
+                                to="/ordenes/nueva"
+                                className="font-semibold text-accent underline"
+                            >
+                                Crear una
+                            </Link>
+                        )}
                     </p>
                 ) : (
                     <>
@@ -339,7 +360,7 @@ export default function Home() {
                                         to={`/ordenes/${order.id}`}
                                         className="font-semibold text-accent underline"
                                     >
-                                        Capturar
+                                        {can("capture_hours") ? "Capturar" : "Ver la orden"}
                                     </Link>
                                 </PendingItem>
                             ))}
@@ -351,12 +372,14 @@ export default function Home() {
                                         .map((position) => positionLabels[position])
                                         .join(" ni ")}
                                     : no entra en una orden.{" "}
-                                    <Link
-                                        to="/catalogos/numeros-de-parte"
-                                        className="font-semibold text-accent underline"
-                                    >
-                                        Asignar
-                                    </Link>
+                                    {can("manage_catalogs") && (
+                                        <Link
+                                            to="/catalogos/numeros-de-parte"
+                                            className="font-semibold text-accent underline"
+                                        >
+                                            Asignar
+                                        </Link>
+                                    )}
                                 </PendingItem>
                             ))}
                             {pending.partNumbersWithoutDie.map((partNumber) => (
@@ -364,12 +387,14 @@ export default function Home() {
                                     El número de parte{" "}
                                     <span className="font-mono">{partNumber.code}</span> no tiene
                                     troquel.{" "}
-                                    <Link
-                                        to={`/catalogos/numeros-de-parte/${partNumber.id}/editar`}
-                                        className="font-semibold text-accent underline"
-                                    >
-                                        Asignar
-                                    </Link>
+                                    {can("manage_catalogs") && (
+                                        <Link
+                                            to={`/catalogos/numeros-de-parte/${partNumber.id}/editar`}
+                                            className="font-semibold text-accent underline"
+                                        >
+                                            Asignar
+                                        </Link>
+                                    )}
                                 </PendingItem>
                             ))}
                             {pending.diesWithoutMaterial.length > 0 && (

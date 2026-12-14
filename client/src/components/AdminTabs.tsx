@@ -1,9 +1,9 @@
 import { NavLink } from "react-router"
 
-// The ones without an address are not built yet
+// The one without an address is not built yet
 const tabs = [
     { label: "Usuarios", to: "/administracion/usuarios" },
-    { label: "Roles" },
+    { label: "Roles", to: "/administracion/roles" },
     { label: "Bitácora" }
 ]
 

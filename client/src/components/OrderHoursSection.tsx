@@ -6,7 +6,8 @@ import { hourLabel } from "../utils/shift"
 
 type OrderHoursSectionProps = {
     order: OrderDetail
-    // Opens the hour to correct it. Only an open order passes it: the others keep their hours
+    // Opens the hour to correct it. Only an open order passes it, to whoever can: the others keep
+    // their hours
     onEdit?: (hour: OrderHour) => void
 }
 
@@ -114,9 +115,11 @@ export default function OrderHoursSection({ order, onEdit }: OrderHoursSectionPr
 
             {count === 0 ? (
                 <p className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-sm text-ink-soft">
-                    {order.status === "open"
+                    {onEdit
                         ? "Aún no hay horas. Al terminar cada hora, captúrala con “Capturar hora”."
-                        : "La orden no tuvo horas capturadas."}
+                        : order.status === "open"
+                          ? "Aún no hay horas capturadas."
+                          : "La orden no tuvo horas capturadas."}
                 </p>
             ) : (
                 <div className="relative overflow-x-auto rounded-lg border border-line">

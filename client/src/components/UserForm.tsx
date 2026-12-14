@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { Form, Link, useNavigation } from "react-router"
 import { useFieldErrors } from "../hooks/useFieldErrors"
-import { secretNoun, UserFieldsSchema, type Role, type User } from "../types/user"
+import type { Role } from "../types/role"
+import { secretNoun, UserFieldsSchema, type User } from "../types/user"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
 
@@ -129,6 +130,7 @@ export default function UserForm({
                     {roles.map((role) => (
                         <option key={role.id} value={role.id}>
                             {role.name}
+                            {role.isActive ? "" : " (inactivo)"}
                         </option>
                     ))}
                 </select>

@@ -19,6 +19,7 @@ import {
     unknown,
     type InferOutput
 } from "valibot"
+import { normalUsername } from "./user"
 import { PaginationSchema } from "."
 import { CoilSchema, COIL_STATUSES, readNumber } from "./coil"
 import { DIE_KINDS, PART_POSITIONS } from "./die"
@@ -358,11 +359,12 @@ export const NewOrderFormSchema = object({
     ),
     coilFolio: wholeNumber("el folio del rollo"),
     // Only asked with a coil of another material than the die's: the action checks them then
-    otherMaterialAuthorizedBy: pipe(
+    authorizerUsername: pipe(
         optional(string(), ""),
-        trim(),
-        maxLength(80, "Quién autorizó puede tener hasta 80 caracteres.")
+        transform(normalUsername),
+        maxLength(100, "Ese usuario es demasiado largo.")
     ),
+    authorizerSecret: optional(string(), ""),
     otherMaterialReason: pipe(
         optional(string(), ""),
         trim(),
@@ -371,7 +373,10 @@ export const NewOrderFormSchema = object({
 })
 
 export type NewOrderInput = InferOutput<typeof NewOrderFormSchema>
-export type OrderPlanInput = Omit<
-    NewOrderInput,
-    "number" | "otherMaterialAuthorizedBy" | "otherMaterialReason"
->
+
+// Why a coil of another material is used, and who lets it when the one who creates the order
+// cannot: without them, it is the creator's own authorization
+export type OrderAuthorization = Pick<NewOrderInput, "otherMaterialReason"> &
+    Partial<Pick<NewOrderInput, "authorizerUsername" | "authorizerSecret">>
+
+export type OrderPlanInput = Omit<NewOrderInput, "number" | keyof OrderAuthorization>

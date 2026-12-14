@@ -4,6 +4,7 @@ import {
     ExclamationTriangleIcon
 } from "@heroicons/react/24/outline"
 import { Link } from "react-router"
+import { useCan } from "../hooks/useCan"
 import type { coilForOrderLoader } from "../loaders/orderLoaders"
 import { formatGrossWeight, formatNumber } from "../utils/format"
 import type { OtherMaterial } from "../types/order"
@@ -86,6 +87,7 @@ function OtherMaterialMessage({ otherMaterial }: { otherMaterial: OtherMaterial 
 // Under the folio: the coil it names, or why it cannot go in this order. Red stops the order;
 // amber lets it go once someone authorizes it
 export default function CoilCard({ result }: CoilCardProps) {
+    const canRegister = useCan()("manage_coils")
     if (result.state === "invalid") return null
 
     if (result.state === "failed") {
@@ -107,9 +109,13 @@ export default function CoilCard({ result }: CoilCardProps) {
                         </p>
                         <p className="text-sm text-error">
                             No hay ningún rollo con ese folio. Revisa la etiqueta, o{" "}
-                            <Link to="/aceros/rollos/nuevo" className="font-semibold underline">
-                                regístralo primero en Aceros
-                            </Link>
+                            {canRegister ? (
+                                <Link to="/aceros/rollos/nuevo" className="font-semibold underline">
+                                    regístralo primero en Aceros
+                                </Link>
+                            ) : (
+                                "pide que lo registren primero en Aceros"
+                            )}
                             .
                         </p>
                     </>

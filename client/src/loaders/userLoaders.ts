@@ -1,6 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getMe } from "../services/AuthService"
-import { getRoles, getUserById, getUsers } from "../services/UserService"
+import { getRoleById, getRoles } from "../services/RoleService"
+import { getUserById, getUsers } from "../services/UserService"
 import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import { readSort, userSortColumns } from "../utils/sort"
 
@@ -26,6 +27,10 @@ export async function editUserLoader({ params }: LoaderFunctionArgs) {
     // First the API's own answer, which sends whoever is not signed in to the sign-in screen
     const [user, roles] = await Promise.all([getUserById(idFrom(params.id)), getRoles()])
     const me = await getMe()
+    // Somebody inactive can still have a role that was deactivated later
+    if (!roles.some((role) => role.id === user.role.id)) {
+        roles.push(await getRoleById(user.role.id))
+    }
     const admins = roles.find((role) => role.isAdmin)?.userCount ?? 0
     return {
         user,
