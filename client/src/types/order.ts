@@ -21,7 +21,7 @@ import {
 } from "valibot"
 import { normalUsername } from "./user"
 import { PaginationSchema } from "."
-import { CoilSchema, COIL_STATUSES, readNumber } from "./coil"
+import { CoilSchema, COIL_STATUSES, readFolio } from "./coil"
 import { DIE_KINDS, PART_POSITIONS } from "./die"
 import { PersonSchema } from "./user"
 
@@ -334,8 +334,8 @@ const wholeNumber = (label: string) =>
         string(),
         trim(),
         nonEmpty(`Escribe ${label}.`),
-        transform(readNumber),
-        number(`${capitalize(label)} debe ser un número entero.`),
+        transform(readFolio),
+        number(`${capitalize(label)} debe ser un número entero, sin comas.`),
         integer(`${capitalize(label)} debe ser un número entero.`),
         minValue(1, `${capitalize(label)} debe ser mayor que 0.`),
         maxValue(2147483647, `${capitalize(label)} es demasiado grande.`)

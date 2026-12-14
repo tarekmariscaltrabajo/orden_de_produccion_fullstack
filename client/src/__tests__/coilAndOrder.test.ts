@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { safeParse } from "valibot"
 import { grossWeight, NewCoilFormSchema, readNumber, strokesOf } from "../types/coil"
-import { expectedLeftoverKg, partTotals, type OrderDetail, type OrderHour } from "../types/order"
+import {
+    expectedLeftoverKg,
+    NewOrderFormSchema,
+    partTotals,
+    type OrderDetail,
+    type OrderHour
+} from "../types/order"
 
 // The same cases as the server's tests: the preview has to say what will be saved
 describe("the preview of a coil", () => {
@@ -85,11 +91,28 @@ describe("the coil form", () => {
         ["thicknessMm", "0.05"],
         ["scrapPercent", "100"],
         ["folio", "9054.5"],
+        ["folio", "9,000"],
+        ["folio", "9,054"],
         ["materialId", ""],
         ["invoice", "  "]
     ])("does not take %s %j", (field, value) => {
         const result = read({ [field]: value })
         expect(result.issues?.map((issue) => issue.path?.[0].key)).toEqual([field])
+    })
+})
+
+// 9,000 used to be read as 9
+describe("the number and the coil's folio of a new order", () => {
+    const { number, coilFolio } = NewOrderFormSchema.entries
+
+    it("reads whole numbers", () => {
+        expect(safeParse(number, " 9973 ").output).toBe(9973)
+        expect(safeParse(coilFolio, "9000").output).toBe(9000)
+    })
+
+    it.each(["9,000", "10,000", "9,973", "9973.5", "0", ""])("does not take %j", (text) => {
+        expect(safeParse(number, text).success).toBe(false)
+        expect(safeParse(coilFolio, text).success).toBe(false)
     })
 })
 
