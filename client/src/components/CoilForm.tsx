@@ -7,7 +7,13 @@ import type { lastSupplierLoader } from "../loaders/coilLoaders"
 import type { Material } from "../types"
 import { useCan } from "../hooks/useCan"
 import { useFieldErrors } from "../hooks/useFieldErrors"
-import { EditCoilFormSchema, grossWeight, NewCoilFormSchema, type Coil } from "../types/coil"
+import {
+    EditCoilFormSchema,
+    grossWeight,
+    NewCoilFormSchema,
+    strokesOf,
+    type Coil
+} from "../types/coil"
 import { formatGrossWeight, formatMeasure, formatNumber } from "../utils/format"
 import FieldError from "./FieldError"
 import { invalidField } from "./fieldStyles"
@@ -230,7 +236,7 @@ export default function CoilForm({
     const feed = validMeasure("feedMm")
     const weight = validMeasure("weightKg")
     const gross = width && thickness && feed ? grossWeight(width, thickness, feed) : null
-    const strokes = gross && weight ? Math.floor(weight / gross) : null
+    const strokes = gross && weight ? strokesOf(weight, gross) : null
 
     return (
         <div className="flex flex-wrap items-start gap-5">

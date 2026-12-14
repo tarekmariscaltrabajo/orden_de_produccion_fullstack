@@ -11,9 +11,18 @@ async function readMaterialForm(request: Request) {
     return safeParse(MaterialFormSchema, formData)
 }
 
-function duplicateCodeErrors(error: unknown): { errors: MaterialFormErrors } {
+// The API answers in English. The form already checks every field the same way, so only what
+// depends on other data reaches here: a code in use, or one that can no longer change
+const serverMessages: Record<string, string> = {
+    "Code already exists": "Ya existe un material con ese código.",
+    "Code cannot change: the material has coils":
+        "Ya no se puede cambiar: el material tiene rollos."
+}
+
+function codeErrors(error: unknown): { errors: MaterialFormErrors } {
     if (isAxiosError(error) && error.response?.status === 409) {
-        return { errors: { code: ["Ya existe un material con ese código."] } }
+        const msg = error.response.data.errors?.[0]?.msg
+        return { errors: { code: [serverMessages[msg] ?? "Revisa este dato."] } }
     }
     throw error
 }
@@ -28,7 +37,7 @@ export async function newMaterialAction({ request }: ActionFunctionArgs) {
         const created = await createMaterial(result.output)
         return { created }
     } catch (error) {
-        return duplicateCodeErrors(error)
+        return codeErrors(error)
     }
 }
 
@@ -41,7 +50,7 @@ export async function editMaterialAction({ request, params }: ActionFunctionArgs
     try {
         await updateMaterial(idFrom(params.id), result.output)
     } catch (error) {
-        return duplicateCodeErrors(error)
+        return codeErrors(error)
     }
     return redirect("/catalogos/materiales")
 }

@@ -91,6 +91,14 @@ export function grossWeight(widthMm: number, thicknessMm: number, feedMm: number
     return Number((widthMm * thicknessMm * feedMm * STEEL_DENSITY_KG_PER_MM3).toFixed(10))
 }
 
+// Whole strokes a weight gives, as the server counts them: in whole numbers, so an exact
+// multiple does not lose a stroke to the rounding of the decimals
+export function strokesOf(weightKg: number, grossWeightKg: number) {
+    const weight = BigInt(Math.round(weightKg * 100)) * 100_000_000n
+    const gross = BigInt(grossWeightKg.toFixed(10).replace(".", ""))
+    return gross > 0n ? Number(weight / gross) : 0
+}
+
 // Reads a number typed in the plant: a decimal comma or point, no thousands separator
 export function readNumber(text: string) {
     const normalized = text.trim().replace(",", ".")

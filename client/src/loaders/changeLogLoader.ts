@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { getChanges } from "../services/ChangeLogService"
-import { getUsers } from "../services/UserService"
+import { getAllUsers } from "../services/UserService"
 import { CHANGE_ENTITIES, type ChangeEntity, type ChangeFilters } from "../types/change"
 import {
     daysFrom,
@@ -32,10 +32,7 @@ export async function changeLogLoader({ request }: LoaderFunctionArgs) {
     const url = new URL(request.url)
     const filters = readFilters(url)
     // Inactive users too: what they did stays
-    const [changes, users] = await Promise.all([
-        getChanges(filters),
-        getUsers({ page: 1, limit: 100, includeInactive: true })
-    ])
+    const [changes, users] = await Promise.all([getChanges(filters), getAllUsers()])
     redirectPastLastPage(url, changes.meta)
-    return { changes, users: users.data, filters }
+    return { changes, users, filters }
 }

@@ -47,3 +47,9 @@ export async function chooseSecretLoader({ request }: LoaderFunctionArgs) {
     if (!user.mustChangeSecret) throw redirect(from)
     return { user }
 }
+
+// Signing out has no screen of its own: opened by hand, or tried again after it failed, it goes
+// back to the screen they came from
+export function signOutLoader({ request }: LoaderFunctionArgs) {
+    return redirect(returnPath(new URL(request.url)))
+}

@@ -1,5 +1,9 @@
 import type { LoaderFunctionArgs } from "react-router"
-import { getFinishedProduct, getFinishedProducts } from "../services/FinishedProductService"
+import {
+    getAllActiveFinishedProducts,
+    getFinishedProduct,
+    getFinishedProducts
+} from "../services/FinishedProductService"
 import type { FinishedProductFilters } from "../types/finishedProduct"
 import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
 import { finishedProductSortColumns, readSort } from "../utils/sort"
@@ -24,10 +28,10 @@ export async function finishedProductsLoader({ request }: LoaderFunctionArgs) {
     const filters = readFilters(url)
     const [list, choices] = await Promise.all([
         getFinishedProducts(filters),
-        getFinishedProducts({ page: 1, search: "", includeInactive: false }, 100)
+        getAllActiveFinishedProducts()
     ])
     redirectPastLastPage(url, list.meta)
-    return { list, filters, choices: choices.data }
+    return { list, filters, choices }
 }
 
 export async function finishedProductLoader({ params }: LoaderFunctionArgs) {

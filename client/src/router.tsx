@@ -74,7 +74,12 @@ import {
 } from "./loaders/orderLoaders"
 import SignIn from "./views/SignIn"
 import ChooseSecret from "./views/ChooseSecret"
-import { chooseSecretLoader, layoutLoader, signInLoader } from "./loaders/authLoaders"
+import {
+    chooseSecretLoader,
+    layoutLoader,
+    signInLoader,
+    signOutLoader
+} from "./loaders/authLoaders"
 import { chooseSecretAction, signInAction, signOutAction } from "./actions/authActions"
 import AdminLayout from "./layouts/AdminLayout"
 import Users from "./views/Users"
@@ -114,8 +119,16 @@ export const router = createBrowserRouter([
         hydrateFallbackElement: <></>,
         errorElement: <RouteError />
     },
-    // Signs out, from the menu. Opened by hand, it signs nobody out
-    { path: "salir", action: signOutAction, element: <Navigate to="/" replace /> },
+    // Signs out, from the menu. Opened by hand, it signs nobody out. If it fails, trying again
+    // goes back to the screen they were on, with the same person still in
+    {
+        path: "salir",
+        action: signOutAction,
+        loader: signOutLoader,
+        handle: { screen: "el cambio de persona" },
+        hydrateFallbackElement: <></>,
+        errorElement: <RouteError />
+    },
     // Data for the new order form while it is filled in: the order that has the number typed, the
     // coils to suggest, the coil a folio names, and the order as the server would save it. No
     // screen of their own: opened by hand, they go to the form. Their loaders never throw

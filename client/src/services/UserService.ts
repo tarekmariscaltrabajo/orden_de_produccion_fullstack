@@ -4,6 +4,7 @@ import {
     UserResponseSchema,
     UsersResponseSchema,
     type SavedUser,
+    type User,
     type UserInput
 } from "../types/user"
 import { sortQuery, type ListSort } from "../utils/sort"
@@ -28,6 +29,20 @@ export async function getUsers({ page, limit, includeInactive, search, sort }: G
         }
     })
     return parse(UsersResponseSchema, data)
+}
+
+// Every user, the inactive too, for a list to choose from. The API gives up to 100 per page
+export async function getAllUsers() {
+    const users: User[] = []
+    let page = 1
+    let totalPages = 1
+    do {
+        const result = await getUsers({ page, includeInactive: true, limit: 100 })
+        users.push(...result.data)
+        totalPages = result.meta.totalPages
+        page++
+    } while (page <= totalPages)
+    return users
 }
 
 export async function getUserById(id: number) {
