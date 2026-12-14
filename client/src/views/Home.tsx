@@ -7,12 +7,10 @@ import type { HomeEvent, HomeOpenOrder } from "../types/home"
 import { positionLabels } from "../types/partNumber"
 import { PLANT_TIME_ZONE } from "../config"
 import { formatNumber } from "../utils/format"
-import { hourLabel, plantDay, SHIFT_1_END, SHIFT_1_START, suggestedShift } from "../utils/shift"
+import { hourLabel, plantDay, SHIFT_HOURS, suggestedShift } from "../utils/shift"
 
 // How often the page asks again, so a floor tablet left open keeps up
 const REFRESH_MS = 60_000
-
-const pad = (value: number) => String(value).padStart(2, "0")
 
 // The plant's date and time now, as Jueves 03/12/2026 · 19:40
 function plantNow(moment: Date) {
@@ -54,11 +52,6 @@ function shortMoment(iso: string) {
     const [, month, date] = plantDay(new Date(iso)).split("-")
     return `${date}/${month} ${plantTime(iso)}`
 }
-
-const shiftHours = (shift: number) =>
-    shift === 1
-        ? `${pad(SHIFT_1_START)}:00 – ${pad(SHIFT_1_END)}:00`
-        : `${pad(SHIFT_1_END)}:00 – ${pad(SHIFT_1_START)}:00`
 
 // One side of an order against its goal
 function Side({ part }: { part: HomeOpenOrder["parts"][number] }) {
@@ -272,7 +265,8 @@ export default function Home() {
                 <div className="flex flex-col gap-1">
                     <h1 className="text-3xl font-bold">Inicio</h1>
                     <p className="text-sm text-ink-soft">
-                        {plantNow(now)} · Turno {shift} ({shiftHours(shift)})
+                        {plantNow(now)} · Turno {shift} ({SHIFT_HOURS[shift].start} –{" "}
+                        {SHIFT_HOURS[shift].end})
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2.5">
