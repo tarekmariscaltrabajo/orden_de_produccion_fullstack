@@ -99,11 +99,22 @@ export function strokesOf(weightKg: number, grossWeightKg: number) {
     return gross > 0n ? Number(weight / gross) : 0
 }
 
-// Reads a number typed in the plant: a decimal comma or point, no thousands separator
+// Reads a measure typed in the plant: a decimal comma or point, no thousands separator.
+// A weight reads its commas as thousands: see weightOf
 export function readNumber(text: string) {
     const normalized = text.trim().replace(",", ".")
     if (!/^\d+(\.\d+)?$/.test(normalized)) return NaN
     return Number(normalized)
+}
+
+// A weight as typed, or NaN: up to 2 decimals, with commas read as thousands, as the plant
+// writes them: 1,250.5. A point may start or end it (.5, 5.). A number with commas does not
+// start with 0, since 0,250 could be a decimal comma
+export function weightOf(value: string) {
+    const text = value.trim()
+    if (/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(text)) return Number(text)
+    if (/^[1-9]\d{0,2}(,\d{3})+(\.\d{0,2})?$/.test(text)) return Number(text.replaceAll(",", ""))
+    return NaN
 }
 
 // The same check as the server: rounding to `decimals` leaves the number as it was.
@@ -113,13 +124,21 @@ const hasDecimalsUpTo = (value: number, decimals: number) =>
 
 // A measure typed as text: required, a number from min to max, with up to `decimals` decimals.
 // The same limits as the server
-const measure = (label: string, unit: string, min: number, max: number, decimals: number) =>
+const measure = (
+    label: string,
+    unit: string,
+    min: number,
+    max: number,
+    decimals: number,
+    read = readNumber,
+    format = "como 1.75 o 1,75, sin separar los miles"
+) =>
     pipe(
         string(),
         trim(),
         nonEmpty(`Escribe ${label}.`),
-        transform(readNumber),
-        number(`${capitalize(label)} debe ser un número, como 1.75 o 1,75, sin separar los miles.`),
+        transform(read),
+        number(`${capitalize(label)} debe ser un número ${format}.`),
         minValue(
             min,
             `${capitalize(label)} debe ser de al menos ${min.toLocaleString("es-MX")} ${unit}.`
@@ -166,7 +185,15 @@ const coilFields = {
     ),
     invoice: text("la factura"),
     coilNumber: text("el número de rollo"),
-    weightKg: measure("el peso", "kg", 1, 50000, 2),
+    weightKg: measure(
+        "el peso",
+        "kg",
+        1,
+        50000,
+        2,
+        weightOf,
+        "con hasta 2 decimales, como 1250.5 o 1,250.5"
+    ),
     widthMm: measure("el ancho", "mm", 10, 3000, 4),
     thicknessMm: measure("el espesor", "mm", 0.1, 50, 4),
     scrapPercent: pipe(

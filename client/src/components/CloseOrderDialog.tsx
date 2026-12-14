@@ -4,11 +4,11 @@ import { useFetcher } from "react-router"
 import { check, pipe, string, type GenericSchema } from "valibot"
 import {
     weightError,
-    weightOf,
     type CloseFormErrors,
     type closeOrderAction
 } from "../actions/orderCloseActions"
 import { useFieldErrors } from "../hooks/useFieldErrors"
+import { weightOf } from "../types/coil"
 import {
     expectedLeftoverKg,
     LEFTOVER_TOLERANCE,

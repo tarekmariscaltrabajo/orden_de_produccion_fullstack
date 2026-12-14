@@ -40,7 +40,7 @@ describe("the coil form", () => {
     }
     const read = (changes: object = {}) => safeParse(NewCoilFormSchema, { ...label, ...changes })
 
-    it("reads the label, with a decimal comma or point", () => {
+    it("reads the label, and a decimal comma or point in the measures", () => {
         expect(read().output).toEqual({
             folio: 9054,
             materialId: 1,
@@ -57,11 +57,31 @@ describe("the coil form", () => {
         expect(readNumber("1.75")).toBe(1.75)
     })
 
+    // 1,250 kg used to be saved as 1.25
+    it.each([
+        ["1250.5", 1250.5],
+        ["1,250", 1250],
+        ["12,500.75", 12500.75],
+        ["50,000", 50000]
+    ])("reads a weight of %s as %d kg, with commas for thousands", (text, weight) => {
+        expect(read({ weightKg: text }).output).toMatchObject({ weightKg: weight })
+    })
+
+    it("says how to write a weight it cannot read", () => {
+        expect(read({ weightKg: "1250,5" }).issues?.map((issue) => issue.message)).toEqual([
+            "El peso debe ser un número con hasta 2 decimales, como 1250.5 o 1,250.5."
+        ])
+    })
+
     it.each([
         ["weightKg", "0.5"],
         ["weightKg", "50000.01"],
         ["weightKg", "1000.555"],
-        ["weightKg", "1,000.5"],
+        ["weightKg", "50,000.01"],
+        ["weightKg", "1250,5"],
+        ["weightKg", "1,25"],
+        ["weightKg", "0,250"],
+        ["widthMm", "1,200"],
         ["thicknessMm", "0.05"],
         ["scrapPercent", "100"],
         ["folio", "9054.5"],

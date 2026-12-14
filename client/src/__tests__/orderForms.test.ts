@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { readCloseForm, weightError, weightOf } from "../actions/orderCloseActions"
+import { readCloseForm, weightError } from "../actions/orderCloseActions"
 import { countError, countOf, readHourForm } from "../actions/orderHourActions"
+import { weightOf } from "../types/coil"
 
 function form(values: Record<string, string | string[]>) {
     const data = new FormData()
@@ -80,7 +81,7 @@ describe("the hour form", () => {
     })
 })
 
-describe("weights typed when closing an order", () => {
+describe("weights typed for a coil or when closing an order", () => {
     it.each([
         ["38.5", 38.5],
         [".5", 0.5],
