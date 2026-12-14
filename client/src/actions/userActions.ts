@@ -5,6 +5,7 @@ import type { UserFormErrors } from "../components/UserForm"
 import { createUser, getUserById, resetSecret, updateUser } from "../services/UserService"
 import { UserFieldsSchema, type SavedUser } from "../types/user"
 import { idFrom } from "../utils/address"
+import { problemsOf } from "../utils/apiError"
 
 type UserAnswer = { saved?: SavedUser; errors?: UserFormErrors; conflict?: string }
 
@@ -14,19 +15,19 @@ const LAST_ADMIN =
 // What the server turns down that the form could not know
 function serverAnswer(error: unknown): UserAnswer {
     const response = isAxiosError(error) ? error.response : undefined
-    const problem = response?.data?.errors?.[0]
+    const [problem] = problemsOf(error)
     if (response?.status === 409) {
         if (problem?.path === "username") {
             return { errors: { username: ["Ya existe alguien con ese usuario."] } }
         }
-        if (problem?.msg === "User is inactive") {
+        if (problem?.code === "user_inactive") {
             return { conflict: "Está inactivo: actívalo antes de darle acceso." }
         }
         return { conflict: LAST_ADMIN }
     }
     if (response?.status === 400 && problem?.path === "roleId") {
         const message =
-            problem.msg === "Role is inactive"
+            problem.code === "role_inactive"
                 ? "Ese rol está inactivo. Elige otro y guarda."
                 : "Ese rol ya no existe. Recarga la página."
         return { errors: { roleId: [message] } }

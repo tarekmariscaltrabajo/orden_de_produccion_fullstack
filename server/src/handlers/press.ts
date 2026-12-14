@@ -6,6 +6,7 @@ import Die from "../models/Die.model"
 import Press, { pressOrderCount } from "../models/Press.model"
 import { diesInclude } from "../models/includes"
 import { recordChange } from "../domain/changeLog"
+import { apiError } from "../domain/errors"
 
 // How many active dies can run on each press. Counted in the same query as the presses
 const activeDieCount = literal(
@@ -75,7 +76,7 @@ export const updatePress: RequestHandler<{ id: string }> = async (req, res) => {
     const press = req.press!
     if (number !== press.number && Number(press.get("orderCount")) > 0) {
         return res.status(409).json({
-            errors: [{ msg: "Number cannot change: the press is in orders", path: "number" }]
+            errors: [apiError("press_number_fixed", "number")]
         })
     }
     await db.transaction(async (transaction) => {

@@ -5,30 +5,30 @@ import type { PartNumberFormErrors } from "../components/PartNumberForm"
 import { createPartNumber, updatePartNumber } from "../services/PartNumberService"
 import { PartNumberFormSchema } from "../types/partNumber"
 import { idFrom } from "../utils/address"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 
 async function readPartNumberForm(request: Request) {
     const formData = Object.fromEntries(await request.formData())
     return safeParse(PartNumberFormSchema, formData)
 }
 
-// The API answers in English. The form already checks every field the same way, so only
+// What the API turns down. The form already checks every field the same way, so only
 // what depends on other data reaches here: a code in use, or a die that changed meanwhile
-const serverMessages: Record<string, string> = {
-    "Code already exists": "Ya existe un número de parte con ese código.",
-    "The code cannot change once the part number is in orders":
+const serverMessages: ErrorMessages = {
+    code_taken: "Ya existe un número de parte con ese código.",
+    part_number_code_fixed:
         "Ya no se puede cambiar: el número de parte está en órdenes y sus etiquetas lo llevan.",
-    "The die already has a part number in that position":
-        "Ese lugar del troquel ya tiene número de parte. Elige otro.",
-    "Die does not exist": "Ese troquel ya no existe. Elige otro.",
-    "Die is inactive": "Ese troquel está inactivo. Elige otro o actívalo en Catálogos."
+    position_taken: "Ese lugar del troquel ya tiene número de parte. Elige otro.",
+    die_does_not_exist: "Ese troquel ya no existe. Elige otro.",
+    die_inactive: "Ese troquel está inactivo. Elige otro o actívalo en Catálogos."
 }
 
 function serverErrors(error: unknown): { errors: PartNumberFormErrors } {
     if (isAxiosError(error) && (error.response?.status === 400 || error.response?.status === 409)) {
         const errors: PartNumberFormErrors = {}
-        for (const { msg, path } of error.response.data.errors ?? []) {
+        for (const { code, path } of problemsOf(error)) {
             const field = (path ?? "code") as keyof PartNumberFormErrors
-            errors[field] = [serverMessages[msg] ?? "Revisa este dato."]
+            errors[field] = [serverMessages[code] ?? "Revisa este dato."]
         }
         return { errors }
     }

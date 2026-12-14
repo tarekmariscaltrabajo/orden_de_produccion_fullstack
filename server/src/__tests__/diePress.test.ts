@@ -68,7 +68,9 @@ describe("presses of a die", () => {
         const res = await createDie({ ...validDie, pressIds: [4, 99] })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Press does not exist", path: "pressIds" }])
+        expect(res.body.errors).toEqual([
+            { code: "press_does_not_exist", msg: "Press does not exist", path: "pressIds" }
+        ])
         expect(await Die.count()).toBe(0)
     })
 
@@ -76,7 +78,9 @@ describe("presses of a die", () => {
         const res = await createDie({ ...validDie, pressIds: [4, 6] })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Press is inactive", path: "pressIds" }])
+        expect(res.body.errors).toEqual([
+            { code: "press_inactive", msg: "Press is inactive", path: "pressIds" }
+        ])
     })
 
     it("rejects pressIds that is not a list", async () => {
@@ -85,7 +89,11 @@ describe("presses of a die", () => {
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
-                { msg: "pressIds must be a list of up to 99 press ids", path: "pressIds" }
+                {
+                    code: "invalid_value",
+                    msg: "pressIds must be a list of up to 99 press ids",
+                    path: "pressIds"
+                }
             ])
         }
     })
@@ -96,7 +104,11 @@ describe("presses of a die", () => {
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
-                { msg: "Each press id must be a whole number", path: "pressIds" }
+                {
+                    code: "invalid_value",
+                    msg: "Each press id must be a whole number",
+                    path: "pressIds"
+                }
             ])
         }
     })
@@ -106,7 +118,7 @@ describe("presses of a die", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "pressIds cannot repeat a press", path: "pressIds" }
+            { code: "invalid_value", msg: "pressIds cannot repeat a press", path: "pressIds" }
         ])
     })
 
@@ -188,7 +200,9 @@ describe("presses of a die", () => {
         const die = await request(server).get("/api/dies/1")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Press is inactive", path: "pressIds" }])
+        expect(res.body.errors).toEqual([
+            { code: "press_inactive", msg: "Press is inactive", path: "pressIds" }
+        ])
         expect(pressNumbers(die.body.data)).toEqual([1])
     })
 
@@ -198,7 +212,9 @@ describe("presses of a die", () => {
         const res = await updateDie(1, { pressIds: [99] })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Press does not exist", path: "pressIds" }])
+        expect(res.body.errors).toEqual([
+            { code: "press_does_not_exist", msg: "Press does not exist", path: "pressIds" }
+        ])
     })
 })
 

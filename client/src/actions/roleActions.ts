@@ -4,6 +4,7 @@ import { flatten, safeParse } from "valibot"
 import { createRole, getRoleById, updateRole } from "../services/RoleService"
 import { RoleFieldsSchema } from "../types/role"
 import { idFrom } from "../utils/address"
+import { problemsOf } from "../utils/apiError"
 
 export type RoleFormErrors = { name?: string[] }
 type RoleAnswer = { errors?: RoleFormErrors; conflict?: string }
@@ -22,7 +23,7 @@ const backToTable = (request: Request) =>
 function serverAnswer(error: unknown): RoleAnswer {
     const response = isAxiosError(error) ? error.response : undefined
     if (response?.status !== 409) throw error
-    return response.data?.errors?.[0]?.path === "name"
+    return problemsOf(error)[0]?.path === "name"
         ? { errors: { name: ["Ya hay un rol con ese nombre."] } }
         : { conflict: "Alguien activo tiene este rol. Ponle otro antes de desactivarlo." }
 }

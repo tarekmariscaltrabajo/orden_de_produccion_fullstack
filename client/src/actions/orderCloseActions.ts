@@ -4,6 +4,7 @@ import { closeOrder } from "../services/OrderService"
 import { weightOf } from "../types/coil"
 import { MAX_COIL_KG, type CloseOrderInput } from "../types/order"
 import { idFrom } from "../utils/address"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 
 export type CloseFormErrors = Partial<
     Record<"tipsAndTailsKg" | "steelFinished" | "leftoverKg" | "form", string[]>
@@ -55,24 +56,24 @@ export function readCloseForm(form: FormData): {
 }
 
 // What the API says, in the plant's words, and the field it goes under
-const serverMessages: Record<string, { field: keyof CloseFormErrors; message: string }> = {
-    "Only an open order can be closed": {
+const serverMessages: ErrorMessages<{ field: keyof CloseFormErrors; message: string }> = {
+    order_not_open: {
         field: "form",
         message: "La orden ya no está abierta. Recarga la página."
     },
-    "An order needs at least one hour to close": {
+    order_without_hours: {
         field: "form",
         message: "Captura al menos una hora para cerrar la orden."
     },
-    "Leftover must be less than the start weight": {
+    leftover_too_heavy: {
         field: "leftoverKg",
         message: "El sobrante tiene que pesar menos que el peso de inicio."
     },
-    "Tips and tails must be less than the start weight": {
+    tips_too_heavy: {
         field: "tipsAndTailsKg",
         message: "Las puntas y colas tienen que pesar menos que el peso de inicio."
     },
-    "Tips and tails and leftover cannot weigh more than the start weight": {
+    closing_too_heavy: {
         field: "leftoverKg",
         message: "Puntas y colas y sobrante, juntos, no pueden pesar más que el peso de inicio."
     }
@@ -87,7 +88,8 @@ export async function closeOrderAction({ request, params }: ActionFunctionArgs) 
         return { done: true as const }
     } catch (error) {
         if (isAxiosError(error) && [400, 404, 409].includes(error.response?.status ?? 0)) {
-            const known = serverMessages[error.response?.data?.errors?.[0]?.msg] ?? {
+            const [problem] = problemsOf(error)
+            const known = serverMessages[problem?.code] ?? {
                 field: "form",
                 message: "No se pudo cerrar la orden. Revisa los datos."
             }

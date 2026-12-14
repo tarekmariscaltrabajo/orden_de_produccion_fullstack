@@ -180,17 +180,17 @@ describe("POST /api/orders/preview", () => {
     })
 
     it.each([
-        [{ dieId: 99 }, "Die does not exist", "dieId"],
-        [{ dieId: 3 }, "Die is missing part numbers", "dieId"],
-        [{ pressId: 99 }, "Press does not exist", "pressId"],
-        [{ pressId: 3 }, "Press is inactive", "pressId"],
-        [{ dieId: 2, pressId: 1 }, "The die does not run on that press", "pressId"],
-        [{ coilFolio: 1 }, "Coil does not exist", "coilFolio"]
-    ])("returns 400 for %j: %s", async (changes, msg, path) => {
+        [{ dieId: 99 }, "die_does_not_exist", "dieId"],
+        [{ dieId: 3 }, "die_missing_part_numbers", "dieId"],
+        [{ pressId: 99 }, "press_does_not_exist", "pressId"],
+        [{ pressId: 3 }, "press_inactive", "pressId"],
+        [{ dieId: 2, pressId: 1 }, "die_not_on_press", "pressId"],
+        [{ coilFolio: 1 }, "coil_does_not_exist", "coilFolio"]
+    ])("returns 400 for %j: %s", async (changes, code, path) => {
         const res = await preview(changes)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path }])
+        expect(res.body.errors).toEqual([expect.objectContaining({ code, path })])
     })
 
     it("returns 400 when the die is inactive", async () => {
@@ -198,7 +198,9 @@ describe("POST /api/orders/preview", () => {
         const res = await preview()
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
+        expect(res.body.errors).toEqual([
+            { code: "die_inactive", msg: "Die is inactive", path: "dieId" }
+        ])
     })
 
     it("returns 400 when a part number of the die is inactive", async () => {
@@ -206,7 +208,9 @@ describe("POST /api/orders/preview", () => {
         const res = await preview()
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Die is missing part numbers", path: "dieId" }])
+        expect(res.body.errors).toEqual([
+            { code: "die_missing_part_numbers", msg: "Die is missing part numbers", path: "dieId" }
+        ])
     })
 
     it("returns 400 when the goal would not fit an integer", async () => {
@@ -220,7 +224,11 @@ describe("POST /api/orders/preview", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "The coil gives more pieces than an order can record", path: "coilFolio" }
+            {
+                code: "goal_too_big",
+                msg: "The coil gives more pieces than an order can record",
+                path: "coilFolio"
+            }
         ])
     })
 })
@@ -275,7 +283,9 @@ describe("POST /api/orders", () => {
         const res = await createOrder({ coilFolio: 9055 })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Number already exists", path: "number" }])
+        expect(res.body.errors).toEqual([
+            { code: "number_taken", msg: "Number already exists", path: "number" }
+        ])
         expect(await coilStatus(9055)).toBe("available")
     })
 
@@ -286,6 +296,7 @@ describe("POST /api/orders", () => {
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
             {
+                code: "coil_in_open_order",
                 msg: "Coil is in an open order",
                 path: "coilFolio",
                 details: { orderId: 1, orderNumber: 9973 }
@@ -296,14 +307,14 @@ describe("POST /api/orders", () => {
     })
 
     it.each([
-        ["consumed", "Coil is consumed"],
-        ["inactive", "Coil is inactive"]
-    ] as const)("returns 409 when the coil is %s", async (status, msg) => {
+        ["consumed", "coil_consumed"],
+        ["inactive", "coil_inactive"]
+    ] as const)("returns 409 when the coil is %s", async (status, code) => {
         await SteelCoil.update({ status }, { where: { folio: 9054 } })
         const res = await createOrder()
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg, path: "coilFolio" }])
+        expect(res.body.errors).toEqual([expect.objectContaining({ code, path: "coilFolio" })])
     })
 
     it("only lets a coil go back to the die it ran on", async () => {
@@ -315,6 +326,7 @@ describe("POST /api/orders", () => {
         expect(other.status).toBe(409)
         expect(other.body.errors).toEqual([
             {
+                code: "coil_of_another_die",
                 msg: "Coil ran on another die",
                 path: "coilFolio",
                 details: { dieId: 1, dieName: "TRP-CO-ALB-3004-LR" }
@@ -341,7 +353,7 @@ describe("POST /api/orders", () => {
         const res = await createOrder(changes)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg, path }])
     })
 })
 
@@ -388,7 +400,9 @@ describe("PATCH /api/orders/:id/deactivate", () => {
         const res = await deactivate(1)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "A closed order cannot be deactivated" }])
+        expect(res.body.errors).toEqual([
+            { code: "closed_order_stays", msg: "A closed order cannot be deactivated" }
+        ])
     })
 
     it("returns 409 when it is already inactive", async () => {
@@ -397,7 +411,9 @@ describe("PATCH /api/orders/:id/deactivate", () => {
         const res = await deactivate(1)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Order is already inactive" }])
+        expect(res.body.errors).toEqual([
+            { code: "order_already_inactive", msg: "Order is already inactive" }
+        ])
     })
 
     it("returns 400 without a reason", async () => {
@@ -405,14 +421,16 @@ describe("PATCH /api/orders/:id/deactivate", () => {
         const res = await deactivate(1, "  ")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Reason cannot be empty", path: "reason" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Reason cannot be empty", path: "reason" }
+        ])
     })
 
     it("returns 404 when the order does not exist", async () => {
         const res = await deactivate(99)
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+        expect(res.body.errors).toEqual([{ code: "order_not_found", msg: "Order not found" }])
     })
 })
 
@@ -451,7 +469,7 @@ describe("GET /api/orders/number/:number", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Number must be a whole number from 1", path: "number" }
+            { code: "invalid_value", msg: "Number must be a whole number from 1", path: "number" }
         ])
     })
 })
@@ -478,7 +496,11 @@ describe("GET /api/orders/coil/:folio", () => {
 
         expect(res.body.data).toMatchObject({
             usable: false,
-            problem: { msg: "Coil is in an open order", details: { orderNumber: 9973 } }
+            problem: {
+                code: "coil_in_open_order",
+                msg: "Coil is in an open order",
+                details: { orderNumber: 9973 }
+            }
         })
     })
 
@@ -491,14 +513,17 @@ describe("GET /api/orders/coil/:folio", () => {
         const other = await request(server).get("/api/orders/coil/9054?dieId=2")
 
         expect(any.body.data.usable).toBe(true)
-        expect(other.body.data.problem).toMatchObject({ msg: "Coil ran on another die" })
+        expect(other.body.data.problem).toMatchObject({
+            code: "coil_of_another_die",
+            msg: "Coil ran on another die"
+        })
     })
 
     it("returns 404 when no coil has that folio", async () => {
         const res = await request(server).get("/api/orders/coil/1")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Coil not found" }])
+        expect(res.body.errors).toEqual([{ code: "coil_not_found", msg: "Coil not found" }])
     })
 
     it("returns 400 for a folio that is not a number", async () => {
@@ -506,7 +531,7 @@ describe("GET /api/orders/coil/:folio", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Folio must be a whole number from 1", path: "folio" }
+            { code: "invalid_value", msg: "Folio must be a whole number from 1", path: "folio" }
         ])
     })
 })
@@ -606,7 +631,9 @@ describe("GET /api/orders/coils", () => {
         const res = await request(server).get("/api/orders/coils?dieId=abc")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Die must be a valid id", path: "dieId" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Die must be a valid id", path: "dieId" }
+        ])
     })
 })
 
@@ -684,7 +711,7 @@ describe("GET /api/orders", () => {
         const res = await request(server).get(`/api/orders?${query}`)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg, path }])
     })
 
     it.each([
@@ -702,7 +729,11 @@ describe("GET /api/orders", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Status must be one of: open, closed, inactive", path: "status" }
+            {
+                code: "invalid_value",
+                msg: "Status must be one of: open, closed, inactive",
+                path: "status"
+            }
         ])
     })
 })
@@ -721,7 +752,7 @@ describe("GET /api/orders/:id", () => {
         const res = await request(server).get("/api/orders/99")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+        expect(res.body.errors).toEqual([{ code: "order_not_found", msg: "Order not found" }])
     })
 })
 
@@ -733,7 +764,9 @@ describe("coils in orders", () => {
             .send({ reason: "Dañado" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "A coil in process cannot be deactivated" }])
+        expect(res.body.errors).toEqual([
+            { code: "coil_in_process_stays", msg: "A coil in process cannot be deactivated" }
+        ])
     })
 })
 
@@ -818,7 +851,9 @@ describe("hours of an order", () => {
         const res = await capture({ shift: 2 })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "The order already has that hour", path: "hour" }])
+        expect(res.body.errors).toEqual([
+            { code: "hour_taken", msg: "The order already has that hour", path: "hour" }
+        ])
     })
 
     it.each([
@@ -842,7 +877,11 @@ describe("hours of an order", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Parts must be the order's part numbers, each once", path: "parts" }
+            {
+                code: "wrong_parts",
+                msg: "Parts must be the order's part numbers, each once",
+                path: "parts"
+            }
         ])
         expect(await hoursOf()).toEqual([])
     })
@@ -872,7 +911,7 @@ describe("hours of an order", () => {
         const res = await capture(body)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg, path }])
     })
 
     it("corrects an hour: its hour, shift and numbers", async () => {
@@ -897,7 +936,9 @@ describe("hours of an order", () => {
         const res = await correct(2, { hour: 7 })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "The order already has that hour", path: "hour" }])
+        expect(res.body.errors).toEqual([
+            { code: "hour_taken", msg: "The order already has that hour", path: "hour" }
+        ])
     })
 
     it("takes an hour out", async () => {
@@ -914,7 +955,7 @@ describe("hours of an order", () => {
         const res = await request(server).delete("/api/orders/2/hours/1")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Hour not found" }])
+        expect(res.body.errors).toEqual([{ code: "hour_not_found", msg: "Hour not found" }])
     })
 
     it.each([["closed"], ["inactive"]] as const)(
@@ -922,7 +963,9 @@ describe("hours of an order", () => {
         async (status) => {
             await capture({})
             await ProductionOrder.update({ status }, { where: { id: 1 } })
-            const error = [{ msg: "Hours change only while the order is open" }]
+            const error = [
+                { code: "order_hours_fixed", msg: "Hours change only while the order is open" }
+            ]
 
             const added = await capture({ hour: 8 })
             const corrected = await correct(1, { hour: 9 })
@@ -940,7 +983,7 @@ describe("hours of an order", () => {
         const res = await capture({}, 99)
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+        expect(res.body.errors).toEqual([{ code: "order_not_found", msg: "Order not found" }])
     })
 })
 
@@ -1030,7 +1073,11 @@ describe("PATCH /api/orders/:id/close", () => {
 
         const next = await createOrder({ number: 9974 })
         expect(next.status).toBe(409)
-        expect(next.body.errors[0]).toMatchObject({ msg: "Coil is consumed", path: "coilFolio" })
+        expect(next.body.errors[0]).toMatchObject({
+            code: "coil_consumed",
+            msg: "Coil is consumed",
+            path: "coilFolio"
+        })
     })
 
     it.each([
@@ -1050,7 +1097,9 @@ describe("PATCH /api/orders/:id/close", () => {
         const res = await captureHour(1, 8)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Hours change only while the order is open" }])
+        expect(res.body.errors).toEqual([
+            { code: "order_hours_fixed", msg: "Hours change only while the order is open" }
+        ])
     })
 
     it("brings the strokes and steel used in the detail, not in the list", async () => {
@@ -1066,7 +1115,9 @@ describe("PATCH /api/orders/:id/close", () => {
         const res = await close(leftSteel)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "An order needs at least one hour to close" }])
+        expect(res.body.errors).toEqual([
+            { code: "order_without_hours", msg: "An order needs at least one hour to close" }
+        ])
         expect(await coilStatus(9054)).toBe("in_process")
     })
 
@@ -1082,7 +1133,9 @@ describe("PATCH /api/orders/:id/close", () => {
         const res = await close(leftSteel)
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Only an open order can be closed" }])
+        expect(res.body.errors).toEqual([
+            { code: "order_not_open", msg: "Only an open order can be closed" }
+        ])
     })
 
     it.each<[string, object, string, string]>([
@@ -1135,27 +1188,27 @@ describe("PATCH /api/orders/:id/close", () => {
         [
             "a leftover of the whole start weight",
             { steelFinished: false, leftoverKg: 1000 },
-            "Leftover must be less than the start weight",
+            "leftover_too_heavy",
             "leftoverKg"
         ],
         [
             "tips and tails of the whole start weight",
             { steelFinished: true, tipsAndTailsKg: 1000 },
-            "Tips and tails must be less than the start weight",
+            "tips_too_heavy",
             "tipsAndTailsKg"
         ],
         [
             "tips, tails and leftover over the start weight",
             { steelFinished: false, tipsAndTailsKg: 600, leftoverKg: 400.01 },
-            "Tips and tails and leftover cannot weigh more than the start weight",
+            "closing_too_heavy",
             "leftoverKg"
         ]
-    ])("returns 400 for %s", async (_, body, msg, path) => {
+    ])("returns 400 for %s", async (_, body, code, path) => {
         await captureHour()
         const res = await close(body)
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path }])
+        expect(res.body.errors).toEqual([expect.objectContaining({ code, path })])
     })
 
     it("closes once when several closings come at the same time", async () => {
@@ -1215,14 +1268,16 @@ describe("PATCH /api/orders/:id/close", () => {
         const res = await write()
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Hours change only while the order is open" }])
+        expect(res.body.errors).toEqual([
+            { code: "order_hours_fixed", msg: "Hours change only while the order is open" }
+        ])
     })
 
     it("returns 404 when the order does not exist", async () => {
         const res = await close(leftSteel, 99)
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Order not found" }])
+        expect(res.body.errors).toEqual([{ code: "order_not_found", msg: "Order not found" }])
     })
 })
 
@@ -1569,7 +1624,11 @@ describe("PUT /api/coils/:id once it has orders", () => {
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual(
             ["folio", "materialId", "weightKg", "widthMm", "thicknessMm", "scrapPercent"].map(
-                (path) => ({ msg: "Cannot change once the coil has orders", path })
+                (path) => ({
+                    code: "coil_data_fixed",
+                    msg: "Cannot change once the coil has orders",
+                    path
+                })
             )
         )
         expect((await SteelCoil.findByPk(1))!.weightKg).toBe(1000)
@@ -1594,7 +1653,11 @@ describe("PUT /api/coils/:id once it has orders", () => {
 
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Cannot change once the coil has orders", path: "weightKg" }
+            {
+                code: "coil_data_fixed",
+                msg: "Cannot change once the coil has orders",
+                path: "weightKg"
+            }
         ])
     })
 
@@ -1631,7 +1694,9 @@ describe("PATCH /api/coils/:id/deactivate while an order takes the coil", () => 
         )
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "A coil in process cannot be deactivated" }])
+        expect(res.body.errors).toEqual([
+            { code: "coil_in_process_stays", msg: "A coil in process cannot be deactivated" }
+        ])
         expect(await coilStatus(9054)).toBe("in_process")
     })
 
@@ -1747,6 +1812,7 @@ describe("coil of another material than the die's", () => {
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
             {
+                code: "reason_needed",
                 msg: "Reason is required for a coil of another material",
                 path: "otherMaterialReason"
             }
@@ -1786,7 +1852,11 @@ describe("coil of another material than the die's", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Reason must be up to 255 characters", path: "otherMaterialReason" }
+            {
+                code: "invalid_value",
+                msg: "Reason must be up to 255 characters",
+                path: "otherMaterialReason"
+            }
         ])
     })
 
@@ -1867,7 +1937,11 @@ describe("coil of another material than the die's", () => {
                 const res = await createOrder({ ...signed, authorizerSecret: "9999" })
                 expect(res.status).toBe(400)
                 expect(res.body.errors).toEqual([
-                    { msg: "Wrong user or PIN", path: "authorizerSecret" }
+                    {
+                        code: "wrong_credentials",
+                        msg: "Wrong user or PIN",
+                        path: "authorizerSecret"
+                    }
                 ])
             }
             const res = await createOrder(signed)

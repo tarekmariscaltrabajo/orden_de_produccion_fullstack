@@ -3,6 +3,7 @@ import type { ActionFunctionArgs } from "react-router"
 import { createOrderHour, deleteOrderHour, updateOrderHour } from "../services/OrderService"
 import { MAX_PIECES_PER_HOUR, type OrderHourInput } from "../types/order"
 import { idFrom } from "../utils/address"
+import { problemsOf, type ErrorMessages } from "../utils/apiError"
 
 // The fields of the hour form. Each part number of the order has two, named with its id:
 // pieces-12 and scrap-12
@@ -53,17 +54,17 @@ export function readHourForm(form: FormData): { input?: OrderHourInput; errors?:
 }
 
 // What the API says, in the plant's words
-const serverMessages: Record<string, { field: string; message: string }> = {
-    "The order already has that hour": { field: "hour", message: "Esa hora ya está capturada." },
-    "Hours change only while the order is open": {
+const serverMessages: ErrorMessages<{ field: string; message: string }> = {
+    hour_taken: { field: "hour", message: "Esa hora ya está capturada." },
+    order_hours_fixed: {
         field: "form",
         message: "La orden ya no está abierta: sus horas quedaron fijas."
     },
-    "Parts must be the order's part numbers, each once": {
+    wrong_parts: {
         field: "form",
         message: "La orden cambió mientras capturabas. Recarga la página y vuelve a capturar."
     },
-    "Hour not found": {
+    hour_not_found: {
         field: "form",
         message: "Esa hora ya no existe. Recarga la página."
     }
@@ -91,8 +92,8 @@ export async function orderHourAction({ request, params }: ActionFunctionArgs) {
         return { done: true as const }
     } catch (error) {
         if (isAxiosError(error) && [400, 404, 409].includes(error.response?.status ?? 0)) {
-            const msg = error.response?.data?.errors?.[0]?.msg
-            const known = serverMessages[msg] ?? {
+            const [problem] = problemsOf(error)
+            const known = serverMessages[problem?.code] ?? {
                 field: "form",
                 message: "No se pudo guardar la hora. Revisa los datos."
             }

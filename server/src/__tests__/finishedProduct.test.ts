@@ -187,7 +187,12 @@ describe("POST /api/finished-products/:id/exits and adjustments", () => {
 
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Not enough stock", path: "quantity", details: { stockPieces: 480 } }
+            {
+                code: "not_enough_stock",
+                msg: "Not enough stock",
+                path: "quantity",
+                details: { stockPieces: 480 }
+            }
         ])
     })
 
@@ -224,7 +229,12 @@ describe("POST /api/finished-products/:id/exits and adjustments", () => {
 
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "The stock cannot go below 0", path: "quantity", details: { stockPieces: 480 } }
+            {
+                code: "stock_below_zero",
+                msg: "The stock cannot go below 0",
+                path: "quantity",
+                details: { stockPieces: 480 }
+            }
         ])
     })
 
@@ -274,6 +284,14 @@ describe("POST /api/finished-products/:id/exits and adjustments", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([expect.objectContaining({ msg, path })])
+    })
+
+    it("tells a day ahead apart from other wrong values", async () => {
+        const ahead = await exit(2, { day: "2026-12-03" })
+        const wrong = await exit(2, { day: "2026-02-30" })
+
+        expect(ahead.body.errors[0].code).toBe("day_in_future")
+        expect(wrong.body.errors[0].code).toBe("invalid_value")
     })
 
     it.each<[string, object, string, string]>([
@@ -381,7 +399,11 @@ describe("part numbers with finished product", () => {
 
         expect(changed.status).toBe(409)
         expect(changed.body.errors).toEqual([
-            { msg: "The code cannot change once the part number is in orders", path: "code" }
+            {
+                code: "part_number_code_fixed",
+                msg: "The code cannot change once the part number is in orders",
+                path: "code"
+            }
         ])
         expect(renamed.status).toBe(200)
         expect(renamed.body.data.name).toBe("Izquierda")

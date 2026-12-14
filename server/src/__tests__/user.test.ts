@@ -132,7 +132,9 @@ describe("POST /api/users", () => {
         await create()
         const res = await create({ username: "Juan", name: "Juan Díaz" })
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Username already exists", path: "username" }])
+        expect(res.body.errors).toEqual([
+            { code: "username_taken", msg: "Username already exists", path: "username" }
+        ])
     })
 })
 

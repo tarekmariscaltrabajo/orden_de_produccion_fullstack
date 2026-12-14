@@ -19,12 +19,13 @@ import { startWeightOf } from "../domain/orderPlan"
 import { historyOf } from "../domain/coilHistory"
 import { column, groupFirst, rank, sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
+import { ApiError, apiError, ErrorCode } from "../domain/errors"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
     const material = await Material.findByPk(materialId)
-    if (!material) return "Material does not exist"
-    if (!material.isActive) return "Material is inactive"
+    if (!material) return apiError("material_does_not_exist", "materialId")
+    if (!material.isActive) return apiError("material_inactive", "materialId")
     return null
 }
 
@@ -32,8 +33,8 @@ async function materialError(materialId: number) {
 async function supplierError(supplierId: number | null | undefined) {
     if (!supplierId) return null
     const supplier = await Supplier.findByPk(supplierId)
-    if (!supplier) return "Supplier does not exist"
-    if (!supplier.isActive) return "Supplier is inactive"
+    if (!supplier) return apiError("supplier_does_not_exist", "supplierId")
+    if (!supplier.isActive) return apiError("supplier_inactive", "supplierId")
     return null
 }
 
@@ -195,11 +196,11 @@ export const createCoil: RequestHandler = async (req, res) => {
     const data = matchedData(req)
     const error = await materialError(data.materialId)
     if (error) {
-        return res.status(400).json({ errors: [{ msg: error, path: "materialId" }] })
+        return res.status(400).json({ errors: [error] })
     }
     const supplierProblem = await supplierError(data.supplierId)
     if (supplierProblem) {
-        return res.status(400).json({ errors: [{ msg: supplierProblem, path: "supplierId" }] })
+        return res.status(400).json({ errors: [supplierProblem] })
     }
 
     const coil = await db.transaction(async (transaction) => {
@@ -257,8 +258,7 @@ const LOCKED_FIELDS = [
     "scrapPercent"
 ] as const
 
-type UpdateResult =
-    { coil: SteelCoil } | { status: 400 | 409; errors: { msg: string; path: string }[] }
+type UpdateResult = { coil: SteelCoil } | { status: 400 | 409; errors: ApiError[] }
 
 // Corrects the data from the label. The feed never changes, and neither does the status
 export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
@@ -275,23 +275,20 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
             if (changed.length > 0) {
                 return {
                     status: 409,
-                    errors: changed.map((path) => ({
-                        msg: "Cannot change once the coil has orders",
-                        path
-                    }))
+                    errors: changed.map((path) => apiError("coil_data_fixed", path))
                 }
             }
         }
         if (data.materialId !== coil.materialId) {
             const error = await materialError(data.materialId)
-            if (error) return { status: 400, errors: [{ msg: error, path: "materialId" }] }
+            if (error) return { status: 400, errors: [error] }
         }
         // Not locked by its orders: no calculation depends on it. Only a new one is checked, so
         // a coil keeps a supplier deactivated since
         const supplierId = data.supplierId ?? null
         if (supplierId !== coil.supplierId) {
             const error = await supplierError(supplierId)
-            if (error) return { status: 400, errors: [{ msg: error, path: "supplierId" }] }
+            if (error) return { status: 400, errors: [error] }
         }
 
         await coil.reload({ include: [materialInclude, supplierInclude], transaction })
@@ -336,10 +333,10 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
 
 // Only a coil nobody is using can be taken out: one in process belongs to an open order,
 // and a consumed one has no steel left
-const deactivateBlocked: Partial<Record<SteelCoil["status"], string>> = {
-    in_process: "A coil in process cannot be deactivated",
-    consumed: "A consumed coil cannot be deactivated",
-    inactive: "Coil is already inactive"
+const deactivateBlocked: Partial<Record<SteelCoil["status"], ErrorCode>> = {
+    in_process: "coil_in_process_stays",
+    consumed: "coil_consumed_stays",
+    inactive: "coil_already_inactive"
 }
 
 // Brings the coil as it is now and locks it, as an order does when it takes it: one may have
@@ -374,7 +371,7 @@ export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
         )
     })
     if (blocked) {
-        return res.status(409).json({ errors: [{ msg: blocked }] })
+        return res.status(409).json({ errors: [apiError(blocked)] })
     }
     res.json({ data: coil })
 }
@@ -410,7 +407,7 @@ export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
         return true
     })
     if (!reactivated) {
-        return res.status(409).json({ errors: [{ msg: "Coil is not inactive" }] })
+        return res.status(409).json({ errors: [apiError("coil_not_inactive")] })
     }
     res.json({ data: coil })
 }

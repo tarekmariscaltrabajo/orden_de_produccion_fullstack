@@ -107,7 +107,9 @@ describe("POST /api/coils", () => {
         const res = await createCoil(validCoil({ invoice: "   " }))
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invoice cannot be empty", path: "invoice" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Invoice cannot be empty", path: "invoice" }
+        ])
     })
 
     it("rejects a folio that is not a whole number from 1", async () => {
@@ -181,14 +183,18 @@ describe("POST /api/coils", () => {
         const res = await createCoil(validCoil({ coilNumber: "R-9999" }))
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Folio already exists", path: "folio" }])
+        expect(res.body.errors).toEqual([
+            { code: "folio_taken", msg: "Folio already exists", path: "folio" }
+        ])
     })
 
     it("returns 400 when the material does not exist", async () => {
         const res = await createCoil(validCoil({ materialId: 999 }))
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Material does not exist", path: "materialId" }])
+        expect(res.body.errors).toEqual([
+            { code: "material_does_not_exist", msg: "Material does not exist", path: "materialId" }
+        ])
     })
 
     it("returns 400 when the material is inactive", async () => {
@@ -196,7 +202,9 @@ describe("POST /api/coils", () => {
         const res = await createCoil(validCoil({ materialId: inactive.id }))
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Material is inactive", path: "materialId" }])
+        expect(res.body.errors).toEqual([
+            { code: "material_inactive", msg: "Material is inactive", path: "materialId" }
+        ])
     })
 })
 
@@ -277,7 +285,7 @@ describe("GET /api/coils/:id", () => {
         const res = await request(server).get("/api/coils/999")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Coil not found" }])
+        expect(res.body.errors).toEqual([{ code: "coil_not_found", msg: "Coil not found" }])
     })
 
     it("returns 400 for an invalid id", async () => {
@@ -324,14 +332,18 @@ describe("PUT /api/coils/:id", () => {
             .send({ ...validCoil(), scrapPercent: 2 })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Feed cannot change", path: "feedMm" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Feed cannot change", path: "feedMm" }
+        ])
     })
 
     it("requires the scrap", async () => {
         const res = await request(server).put("/api/coils/1").send(withoutFeed(validCoil()))
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Scrap is required", path: "scrapPercent" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Scrap is required", path: "scrapPercent" }
+        ])
     })
 
     it("keeps the status", async () => {
@@ -352,7 +364,9 @@ describe("PUT /api/coils/:id", () => {
             .send(withoutFeed(validCoil({ folio: 9054, scrapPercent: 2 })))
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Folio already exists", path: "folio" }])
+        expect(res.body.errors).toEqual([
+            { code: "folio_taken", msg: "Folio already exists", path: "folio" }
+        ])
     })
 
     it("refuses to move the coil to an inactive material", async () => {
@@ -363,7 +377,9 @@ describe("PUT /api/coils/:id", () => {
             .send(withoutFeed(validCoil({ materialId: inactive.id, scrapPercent: 2 })))
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Material is inactive", path: "materialId" }])
+        expect(res.body.errors).toEqual([
+            { code: "material_inactive", msg: "Material is inactive", path: "materialId" }
+        ])
     })
 
     it("keeps its own material even after that material is deactivated", async () => {
@@ -404,7 +420,9 @@ describe("PATCH /api/coils/:id/deactivate and /reactivate", () => {
         const res = await request(server).patch("/api/coils/1/deactivate").send({ reason: " " })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Reason cannot be empty", path: "reason" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Reason cannot be empty", path: "reason" }
+        ])
     })
 
     it("returns 409 when it is already inactive", async () => {
@@ -412,19 +430,21 @@ describe("PATCH /api/coils/:id/deactivate and /reactivate", () => {
         const res = await request(server).patch("/api/coils/1/deactivate").send({ reason: "Otra" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Coil is already inactive" }])
+        expect(res.body.errors).toEqual([
+            { code: "coil_already_inactive", msg: "Coil is already inactive" }
+        ])
     })
 
     it("refuses to deactivate a coil in process or consumed", async () => {
-        for (const [status, msg] of [
-            ["in_process", "A coil in process cannot be deactivated"],
-            ["consumed", "A consumed coil cannot be deactivated"]
+        for (const [status, code] of [
+            ["in_process", "coil_in_process_stays"],
+            ["consumed", "coil_consumed_stays"]
         ]) {
             await SteelCoil.update({ status }, { where: { id: 1 } })
             const res = await request(server).patch("/api/coils/1/deactivate").send({ reason: "X" })
 
             expect(res.status).toBe(409)
-            expect(res.body.errors).toEqual([{ msg }])
+            expect(res.body.errors).toEqual([expect.objectContaining({ code })])
         }
     })
 
@@ -441,7 +461,9 @@ describe("PATCH /api/coils/:id/deactivate and /reactivate", () => {
         const res = await request(server).patch("/api/coils/1/reactivate")
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Coil is not inactive" }])
+        expect(res.body.errors).toEqual([
+            { code: "coil_not_inactive", msg: "Coil is not inactive" }
+        ])
     })
 
     it("returns 404 when it does not exist", async () => {
@@ -463,7 +485,11 @@ describe("a material with coils", () => {
 
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Code cannot change: the material has coils", path: "code" }
+            {
+                code: "material_code_fixed",
+                msg: "Code cannot change: the material has coils",
+                path: "code"
+            }
         ])
     })
 
@@ -493,7 +519,7 @@ describe("coil notes", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Notes must be up to 255 characters", path: "notes" }
+            { code: "invalid_value", msg: "Notes must be up to 255 characters", path: "notes" }
         ])
     })
 
@@ -568,7 +594,11 @@ describe("GET /api/coils?registeredFrom=&registeredTo=", () => {
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
-                { msg: "registeredFrom must be a date as YYYY-MM-DD", path: "registeredFrom" }
+                {
+                    code: "invalid_value",
+                    msg: "registeredFrom must be a date as YYYY-MM-DD",
+                    path: "registeredFrom"
+                }
             ])
         }
     })
@@ -580,7 +610,11 @@ describe("GET /api/coils?registeredFrom=&registeredTo=", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "registeredTo cannot be before registeredFrom", path: "registeredTo" }
+            {
+                code: "invalid_value",
+                msg: "registeredTo cannot be before registeredFrom",
+                path: "registeredTo"
+            }
         ])
     })
 })

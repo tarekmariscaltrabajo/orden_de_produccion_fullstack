@@ -10,6 +10,7 @@ import { findPage } from "../domain/pagination"
 import { likeContains } from "../domain/search"
 import { activeFirst, column, sortOrder, SortColumns, text } from "../domain/sort"
 import { newSecret, roleInclude, userSnapshot } from "../domain/users"
+import { apiError } from "../domain/errors"
 
 // The columns the list can be sorted by
 export const userSorts: SortColumns = {
@@ -62,8 +63,8 @@ export const getUserById: RequestHandler<{ id: string }> = async (req, res) => {
     res.json({ data: userBody(req.targetUser!) })
 }
 
-const roleMissing = { errors: [{ msg: "Role does not exist", path: "roleId" }] }
-const roleInactive = { errors: [{ msg: "Role is inactive", path: "roleId" }] }
+const roleMissing = { errors: [apiError("role_does_not_exist", "roleId")] }
+const roleInactive = { errors: [apiError("role_inactive", "roleId")] }
 
 // Whether the role is still active once it is locked: it cannot be deactivated until the user
 // who gets it is saved, so nobody active is left with an inactive role
@@ -137,7 +138,7 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
         if (leavesAdmins && !(await anotherAdmin(user.id, transaction))) {
             return {
                 status: 409,
-                body: { errors: [{ msg: "At least one active administrator must stay" }] }
+                body: { errors: [apiError("last_admin")] }
             }
         }
 
@@ -171,7 +172,7 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
 export const resetSecret: RequestHandler<{ id: string }> = async (req, res) => {
     const user = req.targetUser!
     if (!user.isActive) {
-        return res.status(409).json({ errors: [{ msg: "User is inactive" }] })
+        return res.status(409).json({ errors: [apiError("user_inactive")] })
     }
     const { secret, values } = await newSecret(user.role!.isAdmin)
     await db.transaction(async (transaction) => {

@@ -7,6 +7,7 @@ import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
 import { recordChange, Snapshot } from "../domain/changeLog"
 import { lockedStatus } from "../domain/orderLock"
+import { apiError } from "../domain/errors"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
 
@@ -38,7 +39,7 @@ const hourParts = {
 
 // Hours change only while the order is open: a closed or inactive order keeps them fixed
 function closedError(order: ProductionOrder) {
-    return order.status === "open" ? null : { msg: "Hours change only while the order is open" }
+    return order.status === "open" ? null : apiError("order_hours_fixed")
 }
 
 // Every part number of the order, each once: an hour says what each one gave, 0 included
@@ -46,10 +47,10 @@ function partsError(order: ProductionOrder, parts: HourPart[]) {
     const expected = (order.parts ?? []).map((part) => part.id).sort((a, b) => a - b)
     const given = parts.map((part) => part.orderPartId).sort((a, b) => a - b)
     const same = expected.length === given.length && expected.every((id, i) => id === given[i])
-    return same ? null : { msg: "Parts must be the order's part numbers, each once", path: "parts" }
+    return same ? null : apiError("wrong_parts", "parts")
 }
 
-const closedConflict = { status: 409, error: { msg: "Hours change only while the order is open" } }
+const closedConflict = { status: 409, error: apiError("order_hours_fixed") }
 
 // The checks every write does, in the order the user should hear them. They answer quickly;
 // each write checks the status again under the order's lock

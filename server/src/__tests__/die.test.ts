@@ -55,9 +55,9 @@ describe("POST /api/dies", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Name is required", path: "name" },
-            { msg: "Kind is required", path: "kind" },
-            { msg: "Pieces per stroke is required", path: "piecesPerStroke" }
+            { code: "invalid_value", msg: "Name is required", path: "name" },
+            { code: "invalid_value", msg: "Kind is required", path: "kind" },
+            { code: "invalid_value", msg: "Pieces per stroke is required", path: "piecesPerStroke" }
         ])
     })
 
@@ -65,8 +65,12 @@ describe("POST /api/dies", () => {
         const number = await createDie({ ...validDie, name: 123 })
         const empty = await createDie({ ...validDie, name: "   " })
 
-        expect(number.body.errors).toEqual([{ msg: "Name must be a string", path: "name" }])
-        expect(empty.body.errors).toEqual([{ msg: "Name cannot be empty", path: "name" }])
+        expect(number.body.errors).toEqual([
+            { code: "invalid_value", msg: "Name must be a string", path: "name" }
+        ])
+        expect(empty.body.errors).toEqual([
+            { code: "invalid_value", msg: "Name cannot be empty", path: "name" }
+        ])
     })
 
     it("accepts a name of 80 characters and rejects one of 81", async () => {
@@ -76,7 +80,7 @@ describe("POST /api/dies", () => {
         expect(longest.status).toBe(201)
         expect(tooLong.status).toBe(400)
         expect(tooLong.body.errors).toEqual([
-            { msg: "Name must be up to 80 characters", path: "name" }
+            { code: "invalid_value", msg: "Name must be up to 80 characters", path: "name" }
         ])
     })
 
@@ -93,7 +97,11 @@ describe("POST /api/dies", () => {
         expect(saved.body.data.name).toBe("TRP-ED-VOL 501_601-LR")
         expect(star.status).toBe(400)
         expect(star.body.errors).toEqual([
-            { msg: "Name can only have letters, numbers, spaces and _ . - /", path: "name" }
+            {
+                code: "invalid_value",
+                msg: "Name can only have letters, numbers, spaces and _ . - /",
+                path: "name"
+            }
         ])
     })
 
@@ -103,7 +111,9 @@ describe("POST /api/dies", () => {
         const res = await createDie({ ...validDie, name: "trp-ti-p42-104-c2" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+        expect(res.body.errors).toEqual([
+            { code: "name_taken", msg: "Name already exists", path: "name" }
+        ])
     })
 
     it("rejects a kind other than LR or C", async () => {
@@ -111,7 +121,9 @@ describe("POST /api/dies", () => {
         const typed = await createDie({ ...validDie, kind: "C2" })
 
         expect(lowercase.status).toBe(400)
-        expect(typed.body.errors).toEqual([{ msg: "Kind must be LR or C", path: "kind" }])
+        expect(typed.body.errors).toEqual([
+            { code: "invalid_value", msg: "Kind must be LR or C", path: "kind" }
+        ])
     })
 
     it("accepts 1, 2 or 4 pieces per stroke on a C die", async () => {
@@ -129,6 +141,7 @@ describe("POST /api/dies", () => {
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
                 {
+                    code: "invalid_value",
                     msg: "Pieces per stroke must be 1, 2 or 4",
                     path: "piecesPerStroke"
                 }
@@ -141,7 +154,11 @@ describe("POST /api/dies", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "An LR die makes 1 piece per stroke of each side", path: "piecesPerStroke" }
+            {
+                code: "invalid_value",
+                msg: "An LR die makes 1 piece per stroke of each side",
+                path: "piecesPerStroke"
+            }
         ])
     })
 
@@ -161,7 +178,11 @@ describe("POST /api/dies", () => {
 
             expect(res.status).toBe(400)
             expect(res.body.errors).toEqual([
-                { msg: "Speed must be a whole number from 1 to 2000", path: "speedGpm" }
+                {
+                    code: "invalid_value",
+                    msg: "Speed must be a whole number from 1 to 2000",
+                    path: "speedGpm"
+                }
             ])
         }
     })
@@ -179,7 +200,7 @@ describe("POST /api/dies", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Notes must be up to 255 characters", path: "notes" }
+            { code: "invalid_value", msg: "Notes must be up to 255 characters", path: "notes" }
         ])
     })
 
@@ -189,7 +210,7 @@ describe("POST /api/dies", () => {
 
         expect(inactive.body.data.isActive).toBe(false)
         expect(invalid.body.errors).toEqual([
-            { msg: "isActive must be true or false", path: "isActive" }
+            { code: "invalid_value", msg: "isActive must be true or false", path: "isActive" }
         ])
     })
 
@@ -340,7 +361,7 @@ describe("GET /api/dies?search=", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Search must be up to 80 characters", path: "search" }
+            { code: "invalid_value", msg: "Search must be up to 80 characters", path: "search" }
         ])
     })
 })
@@ -359,14 +380,14 @@ describe("GET /api/dies/:id", () => {
         const res = await request(server).get("/api/dies/99")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Die not found" }])
+        expect(res.body.errors).toEqual([{ code: "die_not_found", msg: "Die not found" }])
     })
 
     it("returns 400 for an invalid id", async () => {
         const res = await request(server).get("/api/dies/abc")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg: "Invalid ID", path: "id" }])
     })
 })
 
@@ -418,8 +439,8 @@ describe("PUT /api/dies/:id", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Kind is required", path: "kind" },
-            { msg: "isActive is required", path: "isActive" }
+            { code: "invalid_value", msg: "Kind is required", path: "kind" },
+            { code: "invalid_value", msg: "isActive is required", path: "isActive" }
         ])
     })
 
@@ -432,7 +453,9 @@ describe("PUT /api/dies/:id", () => {
             .send({ ...lrDie, name: "trp-ti-p42-104-c2", isActive: true })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Name already exists", path: "name" }])
+        expect(res.body.errors).toEqual([
+            { code: "name_taken", msg: "Name already exists", path: "name" }
+        ])
     })
 
     it("returns 404 when it does not exist", async () => {
@@ -441,7 +464,7 @@ describe("PUT /api/dies/:id", () => {
             .send({ ...validDie, isActive: true })
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Die not found" }])
+        expect(res.body.errors).toEqual([{ code: "die_not_found", msg: "Die not found" }])
     })
 })
 
@@ -491,8 +514,13 @@ describe("part numbers of a die", () => {
         // From C2 to LR: the pieces per stroke change too, and both are said
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
-            { msg: "Kind cannot change: the die has part numbers", path: "kind" },
             {
+                code: "die_kind_fixed",
+                msg: "Kind cannot change: the die has part numbers",
+                path: "kind"
+            },
+            {
+                code: "die_pieces_fixed",
                 msg: "Pieces per stroke cannot change: the die has part numbers",
                 path: "piecesPerStroke"
             }
@@ -510,6 +538,7 @@ describe("part numbers of a die", () => {
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
             {
+                code: "die_pieces_fixed",
                 msg: "Pieces per stroke cannot change: the die has part numbers",
                 path: "piecesPerStroke"
             }
@@ -574,6 +603,7 @@ describe("material of a die", () => {
         expect(res.status).toBe(409)
         expect(res.body.errors).toEqual([
             {
+                code: "material_of_another_die",
                 msg: "Material belongs to another die",
                 path: "materialId",
                 details: { dieId: 1, dieName: "TRP-CO-ALB-3004-LR" }
@@ -582,13 +612,13 @@ describe("material of a die", () => {
     })
 
     it.each([
-        [99, "Material does not exist"],
-        [3, "Material is inactive"]
-    ])("returns 400 for material %s", async (materialId, msg) => {
+        [99, "material_does_not_exist"],
+        [3, "material_inactive"]
+    ])("returns 400 for material %s", async (materialId, code) => {
         const res = await createDie({ ...lrDie, materialId })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg, path: "materialId" }])
+        expect(res.body.errors).toEqual([expect.objectContaining({ code, path: "materialId" })])
     })
 
     it.each(["1", 0, 1.5, true])("returns 400 for a materialId like %p", async (materialId) => {
@@ -596,7 +626,11 @@ describe("material of a die", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Material must be a valid id or null", path: "materialId" }
+            {
+                code: "invalid_value",
+                msg: "Material must be a valid id or null",
+                path: "materialId"
+            }
         ])
     })
 

@@ -14,6 +14,7 @@ import { likeContains } from "../domain/search"
 import { sortOrder, SortColumns, text } from "../domain/sort"
 import { findPage } from "../domain/pagination"
 import { stockOf } from "../domain/stock"
+import { apiError } from "../domain/errors"
 
 // The good pieces open orders have captured of some part numbers: they enter when each closes
 async function openPiecesOf(partNumberIds: number[], transaction?: Transaction) {
@@ -287,7 +288,7 @@ export const createExit: RequestHandler<{ id: string }> = async (req, res) => {
     })
     if (!movement) {
         return res.status(409).json({
-            errors: [{ msg: "Not enough stock", path: "quantity", details: { stockPieces: stock } }]
+            errors: [apiError("not_enough_stock", "quantity", { stockPieces: stock })]
         })
     }
     res.status(201).json({ data: { ...movementBody(movement), stockAfter: stock } })
@@ -302,13 +303,7 @@ export const createAdjustment: RequestHandler<{ id: string }> = async (req, res)
     })
     if (!movement) {
         return res.status(409).json({
-            errors: [
-                {
-                    msg: "The stock cannot go below 0",
-                    path: "quantity",
-                    details: { stockPieces: stock }
-                }
-            ]
+            errors: [apiError("stock_below_zero", "quantity", { stockPieces: stock })]
         })
     }
     res.status(201).json({ data: { ...movementBody(movement), stockAfter: stock } })

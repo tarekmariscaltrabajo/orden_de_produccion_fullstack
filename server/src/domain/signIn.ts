@@ -1,6 +1,7 @@
 import { Transaction } from "sequelize"
 import User from "../models/User.model"
 import { verifyNobody, verifySecret } from "./credentials"
+import { apiError } from "./errors"
 
 // Wrong tries in a row a user gets, and how long they wait after the last one. Without it, the
 // 10,000 PINs could be tried in minutes; with it, they take days
@@ -8,14 +9,11 @@ export const MAX_ATTEMPTS = 5
 const LOCK_MS = 5 * 60 * 1000
 
 // The same answer whether the user does not exist, is inactive or the PIN is wrong
-const wrongCredentials = {
-    status: 401,
-    msg: "Wrong user or PIN"
-}
+const wrongCredentials = { status: 401, error: apiError("wrong_credentials") }
 // With the seconds left, for the screen to count them down
 const tooManyAttempts = (left: number) => ({
     status: 429,
-    msg: "Too many wrong attempts. Try again in a few minutes",
+    error: apiError("too_many_attempts"),
     waitSeconds: Math.ceil(left / 1000)
 })
 

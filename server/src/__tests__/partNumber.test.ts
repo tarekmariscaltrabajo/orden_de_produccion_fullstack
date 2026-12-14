@@ -46,8 +46,8 @@ describe("POST /api/part-numbers", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Code is required", path: "code" },
-            { msg: "Name is required", path: "name" }
+            { code: "invalid_value", msg: "Code is required", path: "code" },
+            { code: "invalid_value", msg: "Name is required", path: "name" }
         ])
     })
 
@@ -56,8 +56,8 @@ describe("POST /api/part-numbers", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Code must be a string", path: "code" },
-            { msg: "Name must be a string", path: "name" }
+            { code: "invalid_value", msg: "Code must be a string", path: "code" },
+            { code: "invalid_value", msg: "Name must be a string", path: "name" }
         ])
     })
 
@@ -66,8 +66,8 @@ describe("POST /api/part-numbers", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Code cannot be empty", path: "code" },
-            { msg: "Name cannot be empty", path: "name" }
+            { code: "invalid_value", msg: "Code cannot be empty", path: "code" },
+            { code: "invalid_value", msg: "Name cannot be empty", path: "name" }
         ])
     })
 
@@ -75,7 +75,9 @@ describe("POST /api/part-numbers", () => {
         const res = await createPart({ ...validPart, code: "A".repeat(51) })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Code must be up to 50 characters", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "invalid_value", msg: "Code must be up to 50 characters", path: "code" }
+        ])
     })
 
     it("accepts a name of 150 characters and rejects one of 151", async () => {
@@ -85,7 +87,7 @@ describe("POST /api/part-numbers", () => {
         expect(longest.status).toBe(201)
         expect(tooLong.status).toBe(400)
         expect(tooLong.body.errors).toEqual([
-            { msg: "Name must be up to 150 characters", path: "name" }
+            { code: "invalid_value", msg: "Name must be up to 150 characters", path: "name" }
         ])
     })
 
@@ -103,7 +105,11 @@ describe("POST /api/part-numbers", () => {
         expect(saved.body.data.code).toBe("4001800_00037 28001277")
         expect(emoji.status).toBe(400)
         expect(emoji.body.errors).toEqual([
-            { msg: "Code can only have letters, numbers, spaces and _ . - /", path: "code" }
+            {
+                code: "invalid_value",
+                msg: "Code can only have letters, numbers, spaces and _ . - /",
+                path: "code"
+            }
         ])
     })
 
@@ -118,7 +124,9 @@ describe("POST /api/part-numbers", () => {
         const res = await createPart({ code: "52011-lh", name: "Otra pieza" })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "code_taken", msg: "Code already exists", path: "code" }
+        ])
     })
 
     it("allows two part numbers with the same name", async () => {
@@ -146,9 +154,11 @@ describe("POST /api/part-numbers", () => {
         const number = await createPart({ ...validPart, notes: 5 })
         const tooLong = await createPart({ ...validPart, notes: "a".repeat(256) })
 
-        expect(number.body.errors).toEqual([{ msg: "Notes must be a string", path: "notes" }])
+        expect(number.body.errors).toEqual([
+            { code: "invalid_value", msg: "Notes must be a string", path: "notes" }
+        ])
         expect(tooLong.body.errors).toEqual([
-            { msg: "Notes must be up to 255 characters", path: "notes" }
+            { code: "invalid_value", msg: "Notes must be up to 255 characters", path: "notes" }
         ])
     })
 
@@ -163,7 +173,7 @@ describe("POST /api/part-numbers", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "isActive must be true or false", path: "isActive" }
+            { code: "invalid_value", msg: "isActive must be true or false", path: "isActive" }
         ])
     })
 
@@ -306,7 +316,7 @@ describe("GET /api/part-numbers?search=", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Search must be up to 50 characters", path: "search" }
+            { code: "invalid_value", msg: "Search must be up to 50 characters", path: "search" }
         ])
     })
 })
@@ -325,14 +335,16 @@ describe("GET /api/part-numbers/:id", () => {
         const res = await request(server).get("/api/part-numbers/99")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Part number not found" }])
+        expect(res.body.errors).toEqual([
+            { code: "part_number_not_found", msg: "Part number not found" }
+        ])
     })
 
     it("returns 400 for an invalid id", async () => {
         const res = await request(server).get("/api/part-numbers/abc")
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Invalid ID", path: "id" }])
+        expect(res.body.errors).toEqual([{ code: "invalid_value", msg: "Invalid ID", path: "id" }])
     })
 })
 
@@ -380,8 +392,8 @@ describe("PUT /api/part-numbers/:id", () => {
 
         expect(res.status).toBe(400)
         expect(res.body.errors).toEqual([
-            { msg: "Name is required", path: "name" },
-            { msg: "isActive is required", path: "isActive" }
+            { code: "invalid_value", msg: "Name is required", path: "name" },
+            { code: "invalid_value", msg: "isActive is required", path: "isActive" }
         ])
     })
 
@@ -394,7 +406,9 @@ describe("PUT /api/part-numbers/:id", () => {
             .send({ ...validPart, code: "52011-lh", isActive: true })
 
         expect(res.status).toBe(409)
-        expect(res.body.errors).toEqual([{ msg: "Code already exists", path: "code" }])
+        expect(res.body.errors).toEqual([
+            { code: "code_taken", msg: "Code already exists", path: "code" }
+        ])
     })
 
     it("returns 404 when it does not exist", async () => {
@@ -403,7 +417,9 @@ describe("PUT /api/part-numbers/:id", () => {
             .send({ ...validPart, isActive: true })
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Part number not found" }])
+        expect(res.body.errors).toEqual([
+            { code: "part_number_not_found", msg: "Part number not found" }
+        ])
     })
 })
 
@@ -455,6 +471,7 @@ describe("part number on a die", () => {
         const twoCenter = await createPart({ ...center, code: "OTRA-C" })
 
         const error = {
+            code: "position_taken",
             msg: "The die already has a part number in that position",
             path: "position"
         }
@@ -470,10 +487,14 @@ describe("part number on a die", () => {
 
         expect(centerOnLr.status).toBe(400)
         expect(centerOnLr.body.errors).toEqual([
-            { msg: "An LR die takes a left or a right piece", path: "position" }
+            {
+                code: "lr_die_takes_sides",
+                msg: "An LR die takes a left or a right piece",
+                path: "position"
+            }
         ])
         expect(leftOnC.body.errors).toEqual([
-            { msg: "A C die takes a center piece", path: "position" }
+            { code: "c_die_takes_center", msg: "A C die takes a center piece", path: "position" }
         ])
     })
 
@@ -482,8 +503,12 @@ describe("part number on a die", () => {
         const inactive = await createPart({ ...center, dieId: 3 })
 
         expect(missing.status).toBe(400)
-        expect(missing.body.errors).toEqual([{ msg: "Die does not exist", path: "dieId" }])
-        expect(inactive.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
+        expect(missing.body.errors).toEqual([
+            { code: "die_does_not_exist", msg: "Die does not exist", path: "dieId" }
+        ])
+        expect(inactive.body.errors).toEqual([
+            { code: "die_inactive", msg: "Die is inactive", path: "dieId" }
+        ])
     })
 
     it("asks for the die and the position together", async () => {
@@ -492,18 +517,26 @@ describe("part number on a die", () => {
 
         expect(noPosition.status).toBe(400)
         expect(noPosition.body.errors).toEqual([
-            { msg: "Position is required with a die", path: "position" }
+            { code: "invalid_value", msg: "Position is required with a die", path: "position" }
         ])
-        expect(noDie.body.errors).toEqual([{ msg: "Position needs a die", path: "position" }])
+        expect(noDie.body.errors).toEqual([
+            { code: "invalid_value", msg: "Position needs a die", path: "position" }
+        ])
     })
 
     it("rejects an invalid die id or position", async () => {
         const badId = await createPart({ ...left, dieId: "1" })
         const badPosition = await createPart({ ...left, position: "IZQ" })
 
-        expect(badId.body.errors).toEqual([{ msg: "Die must be a valid id", path: "dieId" }])
+        expect(badId.body.errors).toEqual([
+            { code: "invalid_value", msg: "Die must be a valid id", path: "dieId" }
+        ])
         expect(badPosition.body.errors).toEqual([
-            { msg: "Position must be left, right or center", path: "position" }
+            {
+                code: "invalid_value",
+                msg: "Position must be left, right or center",
+                path: "position"
+            }
         ])
     })
 
@@ -562,6 +595,8 @@ describe("part number on a die", () => {
             .send({ ...center, dieId: 3, isActive: true })
 
         expect(res.status).toBe(400)
-        expect(res.body.errors).toEqual([{ msg: "Die is inactive", path: "dieId" }])
+        expect(res.body.errors).toEqual([
+            { code: "die_inactive", msg: "Die is inactive", path: "dieId" }
+        ])
     })
 })

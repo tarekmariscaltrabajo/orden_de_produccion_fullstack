@@ -2094,13 +2094,16 @@ components:
                     nullable: true
                     description: Why the coil cannot go in a new order
                     properties:
-                        msg:
+                        code:
                             type: string
                             enum:
-                                - Coil is inactive
-                                - Coil is consumed
-                                - Coil is in an open order
-                                - Coil ran on another die
+                                - coil_inactive
+                                - coil_consumed
+                                - coil_in_open_order
+                                - coil_of_another_die
+                        msg:
+                            type: string
+                            example: Coil is in an open order
                         details:
                             type: object
                             description: orderId and orderNumber of the open order, or dieId and dieName of the die the coil ran on
@@ -2400,10 +2403,103 @@ components:
                     $ref: "#/components/schemas/CoilSupplier"
         Error:
             type: object
+            required: [code, msg]
             properties:
+                code:
+                    type: string
+                    description: What went wrong. It never changes, so go by it and not by msg. What a validator turns down is invalid_value, unless it has a code of its own
+                    example: folio_taken
+                    enum:
+                        - invalid_value
+                        - bad_request
+                        - route_not_found
+                        - internal_error
+                        - not_signed_in
+                        - wrong_credentials
+                        - too_many_attempts
+                        - own_secret_needed
+                        - admin_only
+                        - permission_denied
+                        - secret_already_chosen
+                        - password_too_short
+                        - pin_not_4_digits
+                        - pin_too_easy
+                        - secret_is_the_temporary
+                        - material_not_found
+                        - supplier_not_found
+                        - user_not_found
+                        - role_not_found
+                        - coil_not_found
+                        - part_number_not_found
+                        - die_not_found
+                        - press_not_found
+                        - order_not_found
+                        - hour_not_found
+                        - invoice_not_found
+                        - material_does_not_exist
+                        - material_inactive
+                        - supplier_does_not_exist
+                        - supplier_inactive
+                        - role_does_not_exist
+                        - role_inactive
+                        - die_does_not_exist
+                        - die_inactive
+                        - press_does_not_exist
+                        - press_inactive
+                        - coil_does_not_exist
+                        - value_taken
+                        - code_taken
+                        - name_taken
+                        - number_taken
+                        - folio_taken
+                        - username_taken
+                        - material_of_another_die
+                        - position_taken
+                        - hour_taken
+                        - material_code_fixed
+                        - part_number_code_fixed
+                        - press_number_fixed
+                        - die_kind_fixed
+                        - die_pieces_fixed
+                        - coil_data_fixed
+                        - admin_role_fixed
+                        - lr_die_takes_sides
+                        - c_die_takes_center
+                        - coil_in_process_stays
+                        - coil_consumed_stays
+                        - coil_already_inactive
+                        - coil_not_inactive
+                        - die_missing_part_numbers
+                        - die_not_on_press
+                        - coil_inactive
+                        - coil_consumed
+                        - coil_in_open_order
+                        - coil_of_another_die
+                        - goal_too_big
+                        - reason_needed
+                        - authorizer_username_needed
+                        - authorizer_secret_needed
+                        - authorizer_own_secret_needed
+                        - authorizer_cannot
+                        - order_hours_fixed
+                        - wrong_parts
+                        - order_not_open
+                        - order_without_hours
+                        - tips_too_heavy
+                        - leftover_too_heavy
+                        - closing_too_heavy
+                        - order_already_inactive
+                        - closed_order_stays
+                        - not_enough_stock
+                        - stock_below_zero
+                        - day_in_future
+                        - user_inactive
+                        - last_admin
+                        - role_in_use
                 msg:
                     type: string
-                    example: Route not found
+                    description: The same for people, in English. Its wording can change
+                    example: Folio already exists
                 path:
                     type: string
                     description: The field that caused the error, when there is one

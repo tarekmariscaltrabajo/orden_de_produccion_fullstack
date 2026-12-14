@@ -19,8 +19,8 @@ import {
     redirectPastLastPage
 } from "../utils/address"
 import type { Die } from "../types/die"
-import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
-import { is } from "valibot"
+import { ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
+import { problemsOf } from "../utils/apiError"
 import { orderSortColumns, readSort } from "../utils/sort"
 
 // The positions a die needs a part number in, as the server checks them
@@ -137,8 +137,8 @@ export async function orderPreviewLoader({ request }: LoaderFunctionArgs) {
         const plan = await previewOrder({ dieId, pressId, shift: shift as Shift, coilFolio })
         return { state: "ready" as const, plan }
     } catch (error) {
-        const problem = isAxiosError(error) ? error.response?.data?.errors?.[0] : undefined
-        if (is(CoilProblemSchema, problem)) {
+        const [problem] = problemsOf(error)
+        if (problem) {
             return { state: "rejected" as const, problem }
         }
         return { state: "failed" as const }

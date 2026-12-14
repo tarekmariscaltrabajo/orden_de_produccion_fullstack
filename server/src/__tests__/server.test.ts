@@ -17,7 +17,7 @@ describe("server", () => {
         const res = await request(server).get("/api/rollos")
 
         expect(res.status).toBe(404)
-        expect(res.body.errors).toEqual([{ msg: "Route not found" }])
+        expect(res.body.errors).toEqual([{ code: "route_not_found", msg: "Route not found" }])
     })
 
     it("returns 400 in JSON for a malformed body", async () => {
@@ -37,7 +37,7 @@ describe("server", () => {
         const res = await request(server).get("/api/materials")
 
         expect(res.status).toBe(500)
-        expect(res.body.errors).toEqual([{ msg: "Internal server error" }])
+        expect(res.body.errors).toEqual([{ code: "internal_error", msg: "Internal server error" }])
         expect(consoleError).toHaveBeenCalled()
         consoleError.mockRestore()
     })
