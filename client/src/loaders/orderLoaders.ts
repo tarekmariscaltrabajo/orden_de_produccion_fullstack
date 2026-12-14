@@ -137,8 +137,11 @@ export async function orderPreviewLoader({ request }: LoaderFunctionArgs) {
         const plan = await previewOrder({ dieId, pressId, shift: shift as Shift, coilFolio })
         return { state: "ready" as const, plan }
     } catch (error) {
+        // Only 400 and 409 are about the order. Anything else, like the server failing, says
+        // nothing of the coil
+        const status = isAxiosError(error) ? error.response?.status : undefined
         const [problem] = problemsOf(error)
-        if (problem) {
+        if (problem && (status === 400 || status === 409)) {
             return { state: "rejected" as const, problem }
         }
         return { state: "failed" as const }

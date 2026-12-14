@@ -1,9 +1,10 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios"
-import type { ActionFunctionArgs } from "react-router"
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { movementAction } from "../actions/finishedProductActions"
 import { editMaterialAction } from "../actions/materialActions"
 import { closeOrderAction } from "../actions/orderCloseActions"
+import { orderPreviewLoader } from "../loaders/orderLoaders"
 import { api } from "../services/api"
 import { getAllActiveFinishedProducts } from "../services/FinishedProductService"
 import { getAllUsers } from "../services/UserService"
@@ -76,6 +77,28 @@ describe("what the API refuses, in the plant's words", () => {
         expect(await send(closeOrderAction, closing)).toHaveProperty("errors.leftoverKg")
         patch.mockRejectedValueOnce(refused(409, { code: "a_newer_code" }))
         expect(await send(closeOrderAction, closing)).toHaveProperty("errors.form")
+    })
+})
+
+describe("the order worked out while it is filled in", () => {
+    const preview = (status: number, code: string) => {
+        vi.spyOn(api, "post").mockRejectedValue(refused(status, { code }))
+        const address = "http://app/ordenes/nueva/calculo?dieId=1&pressId=1&shift=1&coilFolio=9054"
+        return orderPreviewLoader({
+            request: new Request(address)
+        } as unknown as LoaderFunctionArgs)
+    }
+
+    it("says why the server turns it down", async () => {
+        expect(await preview(409, "coil_consumed")).toEqual({
+            state: "rejected",
+            problem: { code: "coil_consumed" }
+        })
+        expect(await preview(400, "press_inactive")).toHaveProperty("state", "rejected")
+    })
+
+    it("does not blame the coil when the server fails", async () => {
+        expect(await preview(500, "internal_error")).toEqual({ state: "failed" })
     })
 })
 
