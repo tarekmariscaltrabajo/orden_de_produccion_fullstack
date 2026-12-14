@@ -21,7 +21,7 @@ El servidor arranca, se conecta a la base y entrega el cliente; el cliente tiene
 - **El avance de un rollo nunca cambia.** Los demás datos de la etiqueta se pueden corregir, y el gross weight se vuelve a calcular.
 - **Scrap de 2 % por rollo**, ajustable. Incluye puntas y colas.
 - **Un rollo no se borra, se da de baja con motivo**, y se puede reactivar. No se puede dar de baja uno en proceso o consumido.
-- **Pantallas de rollos:** la lista filtra por folio, factura o número de rollo, material, estado y fechas de registro. El registro y la edición muestran el gross weight y los golpes mientras se escribe, y aceptan punto o coma decimal. Un material nuevo se da de alta desde el registro con un diálogo, sin perder lo capturado.
+- **Pantallas de rollos:** la lista filtra por folio, factura o número de rollo, material, estado y fechas de registro. El registro y la edición muestran el gross weight y los golpes mientras se escribe, y aceptan punto o coma decimal en las medidas; en el peso la coma separa los miles (`1,250`), como al cerrar una orden. Un material nuevo se da de alta desde el registro con un diálogo, sin perder lo capturado.
 - **Alta en la misma pantalla de la lista:** el formulario de la derecha guarda el material, muestra un aviso y queda vacío para el siguiente. Si hay un error, lo dice debajo del campo y conserva lo que se escribió.
 
 ## Cómo funciona
