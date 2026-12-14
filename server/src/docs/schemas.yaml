@@ -6,6 +6,12 @@ components:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
+        NotAllowed:
+            description: The user's role does not have the permission, or they still have a temporary PIN or password
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
         NotAdmin:
             description: The user is not an administrator, or still has a temporary PIN or password
             content:
@@ -34,8 +40,76 @@ components:
                     example: Líder
                 isAdmin:
                     type: boolean
-                    description: The administrator's role. It manages users and signs in with a password instead of a PIN
+                    description: The administrator's role. It can do everything, is the only one that manages users and roles, and signs in with a password instead of a PIN
                     example: false
+        Permission:
+            type: string
+            description: >-
+                capture_hours: capture, correct and take out the hours of an open order.
+                manage_orders: create and close orders.
+                manage_coils: register and edit coils.
+                record_exits: finished product out to a customer.
+                authorize_material: let a coil of another material than the die's run.
+                deactivate: take out an order or a coil, and bring a coil back.
+                adjust_stock: correct the stock of finished product.
+                manage_catalogs: materials, suppliers, part numbers, dies and presses
+            enum:
+                [
+                    capture_hours,
+                    manage_orders,
+                    manage_coils,
+                    record_exits,
+                    authorize_material,
+                    deactivate,
+                    adjust_stock,
+                    manage_catalogs
+                ]
+        RoleDetail:
+            allOf:
+                - $ref: "#/components/schemas/Role"
+                - type: object
+                  properties:
+                      permissions:
+                          type: array
+                          description: What it can do, in the order of the list. The administrator's has all of them
+                          items:
+                              $ref: "#/components/schemas/Permission"
+                          example: [capture_hours, manage_orders]
+                      isActive:
+                          type: boolean
+                          example: true
+                      userCount:
+                          type: integer
+                          minimum: 0
+                          description: Its active users
+                          example: 2
+        RoleInput:
+            type: object
+            required:
+                - name
+                - permissions
+            properties:
+                name:
+                    type: string
+                    maxLength: 50
+                    description: Saved trimmed. Unique, without minding capitals or accents
+                    example: Jefe de calidad
+                permissions:
+                    type: array
+                    description: Can be empty, for a role that only looks things up
+                    items:
+                        $ref: "#/components/schemas/Permission"
+                    example: [capture_hours, deactivate]
+        RoleUpdate:
+            allOf:
+                - $ref: "#/components/schemas/RoleInput"
+                - type: object
+                  required:
+                      - isActive
+                  properties:
+                      isActive:
+                          type: boolean
+                          example: true
         SignedInUser:
             type: object
             properties:
@@ -49,7 +123,15 @@ components:
                     type: string
                     example: María López
                 role:
-                    $ref: "#/components/schemas/Role"
+                    allOf:
+                        - $ref: "#/components/schemas/Role"
+                        - type: object
+                          properties:
+                              permissions:
+                                  type: array
+                                  description: What they can do. Only for who is signed in, not in the users
+                                  items:
+                                      $ref: "#/components/schemas/Permission"
                 mustChangeSecret:
                     type: boolean
                     description: They came in with a temporary PIN or password and must pick their own
@@ -1680,7 +1762,7 @@ components:
                 otherMaterialAuthorizedBy:
                     type: string
                     nullable: true
-                    description: Who authorized a coil of another material than the die's. Null otherwise
+                    description: The name of who authorized a coil of another material than the die's, as it was then. Null otherwise
                     example: null
                 otherMaterialReason:
                     type: string
@@ -1823,18 +1905,24 @@ components:
                           minimum: 1
                           description: The number on the paper. Unique
                           example: 9973
-                      otherMaterialAuthorizedBy:
-                          type: string
-                          nullable: true
-                          maxLength: 80
-                          description: Who authorized a coil of another material than the die's. Required then, trimmed; left out otherwise
-                          example: Jefe de producción
                       otherMaterialReason:
                           type: string
                           nullable: true
                           maxLength: 255
-                          description: Why. Required with a coil of another material, trimmed; left out otherwise
+                          description: Why a coil of another material than the die's is used. Required then, trimmed; left out otherwise
                           example: No hay rollos del 3004
+                      authorizerUsername:
+                          type: string
+                          nullable: true
+                          maxLength: 100
+                          description: Who authorizes a coil of another material. Required when the role of who creates the order does not have authorize_material; left out otherwise
+                          example: maria
+                      authorizerSecret:
+                          type: string
+                          nullable: true
+                          maxLength: 200
+                          description: Their PIN, or their password if they are an administrator. Never saved
+                          example: "2580"
                 - $ref: "#/components/schemas/OrderPlanInput"
         CoilOption:
             type: object

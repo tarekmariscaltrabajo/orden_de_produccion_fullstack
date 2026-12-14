@@ -2,6 +2,7 @@ import { body, param, query } from "express-validator"
 import { ORDER_STATUSES, SHIFTS } from "../models/ProductionOrder.model"
 import { dayRange } from "./days"
 import { isMeasure, MAX_COIL_KG } from "./coil"
+import { normalUsername } from "./user"
 
 const MAX_INT = 2147483647
 
@@ -40,15 +41,20 @@ const planFields = () => [id("dieId", "Die"), id("pressId", "Press"), shift(), c
 
 export const previewOrderValidator = planFields()
 
-// Who authorized a coil of another material than the die's, and why. Only asked when the
-// coil is of another material: the handler knows, from the plan
-const authorization = (field: string, label: string, max: number) =>
+// Why a coil of another material than the die's, and the username and PIN of who authorizes it
+// when the person who creates the order cannot. The handler knows from the plan what is missing
+const authorization = (
+    field: string,
+    label: string,
+    max: number,
+    clean = (value: string) => value.trim()
+) =>
     body(field)
         .optional({ values: "null" })
         .isString()
         .withMessage(`${label} must be a string`)
         .bail()
-        .trim()
+        .customSanitizer(clean)
         .isLength({ max })
         .withMessage(`${label} must be up to ${max} characters`)
 
@@ -60,8 +66,10 @@ export const createOrderValidator = [
         .custom(isWholeNumber)
         .withMessage("Number must be a whole number from 1"),
     ...planFields(),
-    authorization("otherMaterialAuthorizedBy", "Who authorized", 80),
-    authorization("otherMaterialReason", "Reason", 255)
+    authorization("otherMaterialReason", "Reason", 255),
+    authorization("authorizerUsername", "Username", 100, normalUsername),
+    // Not trimmed, as at the sign-in: a password can have spaces
+    authorization("authorizerSecret", "PIN or password", 200, (value) => value)
 ]
 
 export const orderNumberValidator = [

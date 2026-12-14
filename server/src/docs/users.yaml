@@ -1,13 +1,22 @@
 paths:
     /api/roles:
         get:
-            summary: List the roles a user can have
-            description: Only for administrators.
+            summary: List the roles with what each one can do
+            description: Only for administrators. Only active roles, unless includeInactive is true.
             tags:
-                - Users
+                - Roles
+            parameters:
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
             responses:
                 200:
-                    description: Every role, with its active users
+                    description: The roles, in the order they were created
                     content:
                         application/json:
                             schema:
@@ -16,18 +25,136 @@ paths:
                                     data:
                                         type: array
                                         items:
-                                            allOf:
-                                                - $ref: "#/components/schemas/Role"
-                                                - type: object
-                                                  properties:
-                                                      userCount:
-                                                          type: integer
-                                                          minimum: 0
-                                                          example: 2
+                                            $ref: "#/components/schemas/RoleDetail"
+                400:
+                    description: Invalid includeInactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
                 401:
                     $ref: "#/components/responses/SignedOut"
                 403:
                     $ref: "#/components/responses/NotAdmin"
+        post:
+            summary: Create a role
+            description: Only for administrators. Looking things up needs no permission, and managing users and roles is only the administrator's.
+            tags:
+                - Roles
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RoleInput"
+            responses:
+                201:
+                    description: The role
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/RoleDetail"
+                400:
+                    description: Invalid name or permissions
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                409:
+                    description: Another role has that name
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/roles/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a role
+            description: Only for administrators. Also the inactive ones.
+            tags:
+                - Roles
+            responses:
+                200:
+                    description: The role
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/RoleDetail"
+                400:
+                    description: Invalid ID
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                404:
+                    description: Role not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Edit a role, or deactivate it
+            description: Only for administrators. The change counts right away for everybody who has the role, without signing in again.
+            tags:
+                - Roles
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RoleUpdate"
+            responses:
+                200:
+                    description: The role
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/RoleDetail"
+                400:
+                    description: Invalid data
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                404:
+                    description: Role not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: Another role has that name, it is the administrator's role, or it has active users and cannot be deactivated
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
     /api/users:
         get:
             summary: List users by name

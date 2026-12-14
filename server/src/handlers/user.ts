@@ -1,6 +1,6 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
-import { literal, Op, Transaction, WhereOptions } from "sequelize"
+import { Op, Transaction, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Role from "../models/Role.model"
 import Session from "../models/Session.model"
@@ -83,26 +83,15 @@ export const getUserById: RequestHandler<{ id: string }> = async (req, res) => {
     res.json({ data: userBody(req.targetUser!) })
 }
 
-// The roles a user can have, with how many active users each one has
-export const getRoles: RequestHandler = async (req, res) => {
-    const roles = await Role.findAll({
-        attributes: [
-            "id",
-            "name",
-            "isAdmin",
-            [
-                literal(
-                    `(SELECT COUNT(*)::int FROM users WHERE users."roleId" = "Role"."id" AND users."isActive")`
-                ),
-                "userCount"
-            ]
-        ],
-        order: [["id", "ASC"]]
-    })
-    res.json({ data: roles })
-}
-
 const roleMissing = { errors: [{ msg: "Role does not exist", path: "roleId" }] }
+const roleInactive = { errors: [{ msg: "Role is inactive", path: "roleId" }] }
+
+// Whether the role is still active once it is locked: it cannot be deactivated until the user
+// who gets it is saved, so nobody active is left with an inactive role
+async function staysActive(roleId: number, transaction: Transaction) {
+    const role = await Role.findByPk(roleId, { transaction, lock: transaction.LOCK.SHARE })
+    return Boolean(role?.isActive)
+}
 
 // The temporary PIN or password goes out only in this answer, for the administrator to hand it
 // over: nobody can read it again, and no cache should keep it
@@ -113,6 +102,7 @@ export const createUser: RequestHandler = async (req, res) => {
 
     const { secret, values } = await newSecret(role.isAdmin)
     const user = await db.transaction(async (transaction) => {
+        if (!(await staysActive(roleId, transaction))) return null
         const created = await User.create({ username, name, roleId, ...values }, { transaction })
         await created.reload({ include: [roleInclude], transaction })
         await recordChange(
@@ -128,6 +118,7 @@ export const createUser: RequestHandler = async (req, res) => {
         )
         return created
     })
+    if (!user) return res.status(400).json(roleInactive)
     res.set("Cache-Control", "no-store")
     res.status(201).json({ data: userBody(user), temporarySecret: secret })
 }
@@ -156,10 +147,20 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
 
     const renewed = role.isAdmin !== user.role!.isAdmin ? await newSecret(role.isAdmin) : undefined
 
-    const saved = await db.transaction(async (transaction) => {
+    const problem = await db.transaction(async (transaction) => {
+        // Somebody inactive can keep the inactive role they had
+        const keepsRole = !isActive && roleId === user.roleId
+        if (!keepsRole && !(await staysActive(roleId, transaction))) {
+            return { status: 400, body: roleInactive }
+        }
         const leavesAdmins =
             user.isActive && user.role!.isAdmin && !(isActive === true && role.isAdmin)
-        if (leavesAdmins && !(await anotherAdmin(user.id, transaction))) return false
+        if (leavesAdmins && !(await anotherAdmin(user.id, transaction))) {
+            return {
+                status: 409,
+                body: { errors: [{ msg: "At least one active administrator must stay" }] }
+            }
+        }
 
         const before = snapshot(user)
         await user.update({ username, name, roleId, isActive, ...renewed?.values }, { transaction })
@@ -179,13 +180,9 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
             },
             transaction
         )
-        return true
+        return null
     })
-    if (!saved) {
-        return res.status(409).json({
-            errors: [{ msg: "At least one active administrator must stay" }]
-        })
-    }
+    if (problem) return res.status(problem.status).json(problem.body)
     res.set("Cache-Control", "no-store")
     res.json({ data: userBody(user), temporarySecret: renewed?.secret ?? null })
 }

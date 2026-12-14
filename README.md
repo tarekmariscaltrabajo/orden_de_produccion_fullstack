@@ -108,7 +108,10 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `POST`   | `/api/users`                             | Crea un usuario con `username`, `name` y `roleId`; responde su PIN temporal en `temporarySecret`, una sola vez                                                                                                                                                       | `201` |
 | `PUT`    | `/api/users/:id`                         | Cambia `username`, `name`, `roleId` e `isActive`. Siempre queda un administrador activo (`409`)                                                                                                                                                                      | `200` |
 | `PATCH`  | `/api/users/:id/reset-secret`            | Da un PIN o una contraseña temporal nueva y cierra las sesiones del usuario                                                                                                                                                                                          | `200` |
-| `GET`    | `/api/roles`                             | Los roles, con cuántos usuarios activos tiene cada uno                                                                                                                                                                                                               | `200` |
+| `GET`    | `/api/roles`                             | Los roles activos, con sus permisos y cuántos usuarios activos tiene cada uno; con `includeInactive=true`, todos. Esta y las que siguen son solo para administradores                                                                                                | `200` |
+| `GET`    | `/api/roles/:id`                         | Un rol, aunque esté inactivo                                                                                                                                                                                                                                         | `200` |
+| `POST`   | `/api/roles`                             | Crea un rol con `name` y `permissions`                                                                                                                                                                                                                               | `201` |
+| `PUT`    | `/api/roles/:id`                         | Cambia `name`, `permissions` e `isActive`. El del administrador no se edita, y uno con usuarios activos no se desactiva (`409`)                                                                                                                                      | `200` |
 
 `GET /api/home` junta lo que necesita el Inicio en una sola llamada (`server/src/handlers/home.ts`):
 
@@ -178,7 +181,27 @@ Las medidas se mandan como números en el JSON, no como texto, y la API las regr
 - **En la base** no hay ningún PIN, contraseña ni clave de sesión: solo sus hashes. En la red de la planta viajan sin cifrar mientras la app corra con `http`.
 - **El primer administrador** se crea con `npm run admin:create`, y con el mismo comando vuelve a entrar si olvidó su contraseña (ver [Scripts](#scripts)).
 
-Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más que cambiarlo (`403`), salvo `/api/auth` (`requireUser`, en `server/src/middleware/auth.ts`). `/api/users` y `/api/roles` son solo para administradores. Los demás roles todavía pueden lo mismo: sus permisos son la siguiente entrega.
+Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más que cambiarlo (`403`), salvo `/api/auth` (`requireUser`, en `server/src/middleware/auth.ts`). `/api/users` y `/api/roles` son solo para administradores.
+
+**Roles y permisos.** Consultar lo puede hacer cualquiera que entre. Para cambiar algo, el rol necesita el permiso de esa ruta (`requirePermission`, en `server/src/middleware/auth.ts`); sin él responde `403`. La lista está en `server/src/models/Role.model.ts`, y así empiezan los cinco roles:
+
+| Permiso              | Qué deja hacer                                         | Operador | Inspector | Almacén | Líder |
+| -------------------- | ------------------------------------------------------ | -------- | --------- | ------- | ----- |
+| `capture_hours`      | Capturar, corregir y borrar horas                      | Sí       | Sí        | –       | Sí    |
+| `manage_orders`      | Crear y cerrar órdenes                                 | –        | Sí        | –       | Sí    |
+| `manage_coils`       | Registrar y editar rollos                              | –        | Sí        | Sí      | Sí    |
+| `record_exits`       | Registrar salidas de producto terminado                | –        | Sí        | Sí      | Sí    |
+| `authorize_material` | Autorizar un rollo de otro material                    | –        | –         | –       | Sí    |
+| `deactivate`         | Dar de baja una orden o un rollo, y reactivar un rollo | –        | –         | –       | Sí    |
+| `adjust_stock`       | Ajustar la existencia                                  | –        | –         | –       | Sí    |
+| `manage_catalogs`    | Agregar y editar en los catálogos                      | –        | –         | –       | Sí    |
+
+- **El administrador** puede todo y es el único que maneja usuarios y roles. Su rol no se edita, así nadie se puede dar más permisos.
+- **Un cambio** cuenta desde la siguiente petición de cada persona con ese rol, sin volver a entrar. `/api/auth/me` dice qué puede hacer quien está dentro.
+- **Un rol** no se borra, se desactiva, y solo cuando ningún usuario activo lo tiene. Uno inactivo no se le puede dar a nadie.
+- **Una ruta nueva que cambie algo** se agrega a la tabla de `server/src/__tests__/role.test.ts` con su permiso; si falta, la prueba falla.
+
+**Autorizar un rollo de otro material.** La orden pide el motivo en `otherMaterialReason`. Si quien la crea tiene `authorize_material`, la autoriza con solo crearla. Si no, alguien que sí lo tenga pone su usuario y PIN en `authorizerUsername` y `authorizerSecret`, sin cambiar de persona: la orden queda de quien la creó y la autorización, de quien la dio. Sus intentos fallidos cuentan junto con los de la entrada. Un PIN equivocado responde `400`, no `401`, porque quien crea la orden sigue dentro.
 
 **Quién hizo qué.** Cada cambio agrega un renglón a `change_log` en la misma transacción (`server/src/handlers/changeLog.ts`): quién, qué (`entity`, `entityId` y `label`, como el número de la orden), la acción y cada campo con su valor de antes y después, con códigos y nombres en vez de ids. Solo se agregan renglones, nunca se editan ni se borran. Guardar sin cambiar nada no cuenta. Lo que se hace sin entrar queda sin persona, y lo de antes no tiene renglón. De ahí sale `people` en el detalle de una orden y de un rollo, y `by` en cada movimiento de producto terminado.
 
@@ -413,9 +436,10 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
 - [ ] **Probar el flujo de las órdenes en planta:** crear, capturar por hora y cerrar órdenes reales con el líder y los operadores, antes de agregar pasos al cierre.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
-- [ ] **Roles y permisos:** lo que puede hacer cada rol, roles nuevos con sus permisos y autorizar un rollo de otro material con el usuario y PIN de quien autoriza.
+- [ ] **Pantallas de roles y permisos:** la tabla de permisos, crear y editar roles, mostrarle a cada quien solo lo que puede hacer, y autorizar un rollo de otro material con usuario y PIN.
 - [ ] **Pantalla de la bitácora:** quién cambió qué y cuándo, desde `change_log`.
 - [ ] **Confirmar en planta quién usa la app y cómo:** un usuario por persona, qué equipos se comparten y quiénes serán administradores.
+- [x] **API de roles y permisos:** lo que puede hacer cada rol, roles nuevos, y autorizar un rollo de otro material con el usuario y PIN de quien autoriza. Con migración, pruebas y Swagger.
 - [x] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro, cambiar de persona y de turno, el catálogo de usuarios, y quién hizo cada cosa en el detalle de una orden, de un rollo y de producto terminado. Toda la API pide entrar.
 - [x] **API de usuarios:** entrar con PIN o contraseña, usuarios con sus roles, el comando del primer administrador y quién hizo cada cambio. Con pruebas y Swagger.
 - [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.

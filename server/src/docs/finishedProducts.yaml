@@ -154,6 +154,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Part number not found
                     content:
@@ -224,6 +226,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/NotAllowed"
                 404:
                     description: Part number not found
                     content:

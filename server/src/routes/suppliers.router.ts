@@ -8,6 +8,7 @@ import {
     updateSupplier
 } from "../handlers/supplier"
 import { handleInputErrors, validateSupplierExists } from "../middleware"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
@@ -33,10 +34,17 @@ router.get("/last", lastSupplierValidator, handleInputErrors, getLastSupplierOfM
 
 router.get("/:id", idValidator, handleInputErrors, validateSupplierExists, getSupplierById)
 
-router.post("/", createSupplierValidator, handleInputErrors, createSupplier)
+router.post(
+    "/",
+    requirePermission("manage_catalogs"),
+    createSupplierValidator,
+    handleInputErrors,
+    createSupplier
+)
 
 router.put(
     "/:id",
+    requirePermission("manage_catalogs"),
     idValidator,
     updateSupplierValidator,
     handleInputErrors,

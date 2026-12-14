@@ -19,7 +19,7 @@
     "migrate:undo": "sequelize-cli db:migrate:undo",
     "migrate:status": "sequelize-cli db:migrate:status",
     "admin:create": "tsx src/scripts/adminCreate.ts",
-        "migration:new": "sequelize-cli migration:generate --name"
+    "migration:new": "sequelize-cli migration:generate --name"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

@@ -44,6 +44,7 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     part_numbers_code_key: { msg: "Code already exists", path: "code" },
     dies_name_key: { msg: "Name already exists", path: "name" },
     dies_materialId_key: { msg: "Material belongs to another die", path: "materialId" },
+    roles_name_key: { msg: "Name already exists", path: "name" },
     users_username_key: { msg: "Username already exists", path: "username" },
     presses_number_key: { msg: "Number already exists", path: "number" },
     part_numbers_dieId_position_key: {
@@ -99,6 +100,15 @@ export const validateUserExists: RequestHandler<{ id: string }> = async (req, re
         return res.status(404).json({ errors: [{ msg: "User not found" }] })
     }
     req.targetUser = user
+    next()
+}
+
+export const validateRoleExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const role = await Role.findByPk(req.params.id)
+    if (!role) {
+        return res.status(404).json({ errors: [{ msg: "Role not found" }] })
+    }
+    req.role = role
     next()
 }
 

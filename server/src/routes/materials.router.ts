@@ -7,6 +7,7 @@ import {
     materialSorts
 } from "../handlers/material"
 import { handleInputErrors, validateMaterialExists } from "../middleware"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
@@ -29,10 +30,17 @@ router.get(
 
 router.get("/:id", idValidator, handleInputErrors, validateMaterialExists, getMaterialById)
 
-router.post("/", createMaterialValidator, handleInputErrors, createMaterial)
+router.post(
+    "/",
+    requirePermission("manage_catalogs"),
+    createMaterialValidator,
+    handleInputErrors,
+    createMaterial
+)
 
 router.put(
     "/:id",
+    requirePermission("manage_catalogs"),
     idValidator,
     updateMaterialValidator,
     handleInputErrors,

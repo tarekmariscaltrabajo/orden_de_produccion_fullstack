@@ -2,7 +2,7 @@ import request from "supertest"
 import server from "../server"
 import db from "../config/db"
 import ChangeLog from "../models/ChangeLog.model"
-import Role from "../models/Role.model"
+import Role, { PERMISSIONS } from "../models/Role.model"
 import User from "../models/User.model"
 import { hashSecret } from "../handlers/credentials"
 
@@ -11,7 +11,7 @@ const cookies: Record<string, string> = {}
 // Two people use the app: María and Juan
 beforeEach(async () => {
     await db.sync({ force: true })
-    const role = await Role.create({ name: "Líder" })
+    const role = await Role.create({ name: "Líder", permissions: [...PERMISSIONS] })
     for (const [username, name] of [
         ["maria", "María López"],
         ["juan", "Juan Pérez"]

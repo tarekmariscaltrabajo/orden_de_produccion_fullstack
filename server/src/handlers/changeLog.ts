@@ -20,6 +20,8 @@ type Change = {
     before?: Snapshot | null
     after?: Snapshot | null
     detail?: ChangeLog["detail"]
+    // Who did it, when it is not who makes the request
+    userId?: number
 }
 
 // The fields that are different, empty ones as null
@@ -38,14 +40,14 @@ function differences(before: Snapshot | null | undefined, after: Snapshot | null
 // change: both are saved, or neither is. Saving a form without changing anything is not a change
 export async function recordChange(
     req: Request,
-    { entity, entityId, label, action, before, after, detail }: Change,
+    { entity, entityId, label, action, before, after, detail, userId }: Change,
     transaction: Transaction
 ) {
     const changes = differences(before, after)
     if (before && after && changes.length === 0) return
     await ChangeLog.create(
         {
-            userId: req.user?.id ?? null,
+            userId: userId ?? req.user?.id ?? null,
             entity,
             entityId,
             label: String(label),

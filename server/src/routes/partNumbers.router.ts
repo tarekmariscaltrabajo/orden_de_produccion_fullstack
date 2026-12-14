@@ -7,6 +7,7 @@ import {
     partNumberSorts
 } from "../handlers/partNumber"
 import { handleInputErrors, validatePartNumberExists } from "../middleware"
+import { requirePermission } from "../middleware/auth"
 import { idValidator } from "../validators"
 import { paginationValidation } from "../validators/pagination"
 import { sortValidation } from "../validators/sort"
@@ -29,10 +30,17 @@ router.get(
 
 router.get("/:id", idValidator, handleInputErrors, validatePartNumberExists, getPartNumberById)
 
-router.post("/", createPartNumberValidator, handleInputErrors, createPartNumber)
+router.post(
+    "/",
+    requirePermission("manage_catalogs"),
+    createPartNumberValidator,
+    handleInputErrors,
+    createPartNumber
+)
 
 router.put(
     "/:id",
+    requirePermission("manage_catalogs"),
     idValidator,
     updatePartNumberValidator,
     handleInputErrors,
