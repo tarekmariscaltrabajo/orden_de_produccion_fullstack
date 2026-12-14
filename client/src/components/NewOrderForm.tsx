@@ -12,7 +12,7 @@ import type { Die } from "../types/die"
 import { NewOrderFormSchema, SHIFTS, type Shift } from "../types/order"
 import { positionLabels } from "../types/partNumber"
 import { takenNumberMessage } from "../utils/orderMessages"
-import { plantToday, SHIFT_1_END, SHIFT_1_START, suggestedShift } from "../utils/shift"
+import { plantToday, SHIFT_HOURS, suggestedShift } from "../utils/shift"
 import CoilCard from "./CoilCard"
 import CoilFolioField from "./CoilFolioField"
 import FieldError from "./FieldError"
@@ -32,11 +32,6 @@ const choiceClass =
 
 // The number and the folio are checked once the user stops typing for a moment
 const CHECK_AFTER_MS = 300
-
-const shiftHours: Record<Shift, string> = {
-    1: `turno 1 de ${SHIFT_1_START}:00 a ${SHIFT_1_END}:00`,
-    2: `turno 2 de ${SHIFT_1_END}:00 a ${SHIFT_1_START}:00`
-}
 
 function Required() {
     return (
@@ -248,7 +243,9 @@ export default function NewOrderForm({ dies, errors: actionErrors }: NewOrderFor
                             ))}
                         </div>
                         <p className="text-xs text-ink-soft">
-                            Propuesto por la hora: {shiftHours[suggested]}. Cámbialo si hace falta.
+                            Propuesto por la hora: turno {suggested} de{" "}
+                            {SHIFT_HOURS[suggested].start} a {SHIFT_HOURS[suggested].end}. Cámbialo
+                            si hace falta.
                         </p>
                     </div>
                 </fieldset>

@@ -370,7 +370,8 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
 - [ ] **Probar el flujo de las órdenes en planta:** crear, capturar por hora y cerrar órdenes reales con el líder y los operadores, antes de agregar pasos al cierre.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
-- [ ] **Confirmar el horario de cada turno** (propuesta: 1 de 7:00 a 15:00, 2 de 15:00 a 7:00) y si la fecha de una orden se puede corregir al capturar un papel de otro día.
+- [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.
+- [ ] **Confirmar si la fecha de una orden se puede corregir** al capturar un papel de otro día.
 - [ ] **Decidir si una orden dada de baja gasta su subfolio:** hoy la siguiente orden del rollo se lo brinca (9172.0, la 9172.1 dada de baja y luego 9172.2), aunque no usó acero. Propuesta: la dada de baja guarda el suyo y el siguiente se cuenta solo con las abiertas y cerradas. Depende de si en planta el subfolio se escribe en la hoja o en el rollo al crear la orden: si es así, se queda el salto para no repetir un subfolio en papel.
 - [ ] **Hacer obligatorio el troquel de cada número de parte**, cuando todos tengan el suyo.
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
