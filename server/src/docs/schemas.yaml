@@ -1,5 +1,120 @@
 components:
+    responses:
+        SignedOut:
+            description: Nobody is signed in
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+        NotAdmin:
+            description: The user is not an administrator, or still has a temporary PIN or password
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
     schemas:
+        Person:
+            type: object
+            description: Who did something
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                name:
+                    type: string
+                    example: María López
+        Role:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 4
+                name:
+                    type: string
+                    example: Líder
+                isAdmin:
+                    type: boolean
+                    description: The administrator's role. It manages users and signs in with a password instead of a PIN
+                    example: false
+        SignedInUser:
+            type: object
+            properties:
+                id:
+                    type: integer
+                    example: 2
+                username:
+                    type: string
+                    example: maria
+                name:
+                    type: string
+                    example: María López
+                role:
+                    $ref: "#/components/schemas/Role"
+                mustChangeSecret:
+                    type: boolean
+                    description: They came in with a temporary PIN or password and must pick their own
+                    example: false
+        User:
+            allOf:
+                - $ref: "#/components/schemas/SignedInUser"
+                - type: object
+                  properties:
+                      isActive:
+                          type: boolean
+                          example: true
+                      lastLoginAt:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: Null until they first sign in
+                      createdAt:
+                          type: string
+                          format: date-time
+                      updatedAt:
+                          type: string
+                          format: date-time
+        UserInput:
+            type: object
+            required:
+                - username
+                - name
+                - roleId
+            properties:
+                username:
+                    type: string
+                    minLength: 2
+                    maxLength: 30
+                    description: What they type to sign in. Saved in lowercase and without accents; letters, digits, dots, hyphens and underscores
+                    example: maria
+                name:
+                    type: string
+                    maxLength: 80
+                    example: María López
+                roleId:
+                    type: integer
+                    minimum: 1
+                    example: 4
+        OrderPeople:
+            type: object
+            description: Who did each thing to the order. Null for what nobody did, or for what was done before the app had users. Only in the detail
+            properties:
+                createdBy:
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
+                closedBy:
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
+                deactivatedBy:
+                    nullable: true
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
+                lastHourBy:
+                    nullable: true
+                    description: Who captured the last hour
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
         Material:
             type: object
             properties:
@@ -377,6 +492,22 @@ components:
                           description: Newest first; the registration always last
                           items:
                               $ref: "#/components/schemas/CoilLogEvent"
+                      people:
+                          type: object
+                          description: Who did each thing to the coil, the last time. Null for what nobody did, or for what was done before the app had users
+                          properties:
+                              createdBy:
+                                  nullable: true
+                                  allOf:
+                                      - $ref: "#/components/schemas/Person"
+                              editedBy:
+                                  nullable: true
+                                  allOf:
+                                      - $ref: "#/components/schemas/Person"
+                              deactivatedBy:
+                                  nullable: true
+                                  allOf:
+                                      - $ref: "#/components/schemas/Person"
         CoilListItem:
             allOf:
                 - $ref: "#/components/schemas/Coil"
@@ -675,6 +806,11 @@ components:
                 createdAt:
                     type: string
                     format: date-time
+                by:
+                    nullable: true
+                    description: Who recorded it or, for production, who closed the order. Null for a movement of before the app had users. Only in the detail
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
                 stockAfter:
                     type: integer
                     description: The stock it left. In the detail and in the answer of a new movement

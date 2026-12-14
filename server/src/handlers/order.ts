@@ -13,6 +13,7 @@ import { orderDetailIncludes, orderIncludes } from "../models/includes"
 import { coilForOrder, PlanError, planOrder, startWeightOf } from "./orderPlan"
 import { lockedStatus } from "./orderLock"
 import { enterProduction } from "./finishedProduct"
+import { peopleOf, recordChange } from "./changeLog"
 import { likeContains, likeStartsWith } from "./search"
 import { column, rank, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -85,7 +86,14 @@ export const getOrders: RequestHandler = async (req, res) => {
 }
 
 export const getOrderById: RequestHandler<{ id: string }> = async (req, res) => {
-    res.json({ data: req.order })
+    const order = req.order!
+    const people = await peopleOf("order", order.id, {
+        createdBy: "created",
+        closedBy: "closed",
+        deactivatedBy: "deactivated",
+        lastHourBy: "hour_captured"
+    })
+    res.json({ data: { ...order.toJSON(), people } })
 }
 
 // Whether a coil can go in a new order, and with what: for the folio typed in the form.
@@ -317,6 +325,25 @@ export const createOrder: RequestHandler = async (req, res) => {
             { transaction }
         )
         await plan!.coil.update({ status: "in_process" }, { transaction })
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "created",
+                after: {
+                    coil: plan!.subfolio,
+                    die: plan!.die.name,
+                    press: plan!.press.number,
+                    shift: order.shift,
+                    lot: order.lot,
+                    otherMaterialAuthorizedBy: order.otherMaterialAuthorizedBy,
+                    otherMaterialReason: order.otherMaterialReason
+                }
+            },
+            transaction
+        )
         return { error: null, order }
     })
 
@@ -385,6 +412,17 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
             { status: steelFinished ? "consumed" : "partial" },
             { where: { id: order.coilId }, transaction }
         )
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "closed",
+                after: { tipsAndTailsKg: tips, steelFinished, leftoverKg: leftover }
+            },
+            transaction
+        )
         return null
     })
 
@@ -419,6 +457,17 @@ export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) 
         await SteelCoil.update(
             { status: earlier > 0 ? "partial" : "available" },
             { where: { id: order.coilId }, transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "deactivated",
+                after: { reason }
+            },
+            transaction
         )
         return null
     })

@@ -1,0 +1,136 @@
+paths:
+    /api/auth/login:
+        post:
+            summary: Sign in
+            description: With the username and the PIN, or the password of an administrator. The session goes in an HttpOnly cookie and lasts 12 hours; the session the browser had is closed. After 5 wrong tries in a row the user waits 5 minutes, even with the right PIN.
+            tags:
+                - Auth
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - username
+                                - secret
+                            properties:
+                                username:
+                                    type: string
+                                    description: Without minding capitals or accents
+                                    example: maria
+                                secret:
+                                    type: string
+                                    maxLength: 200
+                                    description: The PIN, or the password of an administrator
+                                    example: "2580"
+            responses:
+                200:
+                    description: Who is in. With mustChangeSecret they must pick their own PIN or password before anything else
+                    headers:
+                        Set-Cookie:
+                            description: The session
+                            schema:
+                                type: string
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/SignedInUser"
+                400:
+                    description: Missing username or PIN
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    description: Wrong user or PIN. The same answer for a user that does not exist or is inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                429:
+                    description: Too many wrong tries in a row
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/auth/logout:
+        post:
+            summary: Sign out
+            description: Closes the session of this browser. Without one it answers the same.
+            tags:
+                - Auth
+            responses:
+                204:
+                    description: Signed out
+    /api/auth/me:
+        get:
+            summary: Who is in
+            tags:
+                - Auth
+            responses:
+                200:
+                    description: The user of the session
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/SignedInUser"
+                401:
+                    description: Nobody is signed in, or the session expired
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/auth/secret:
+        put:
+            summary: Pick a PIN or password in place of the temporary one
+            description: Only while the user has a temporary one. A PIN is 4 digits, not one repeated (0000) nor a run (1234); an administrator's password has at least 8 characters. Their other sessions are closed.
+            tags:
+                - Auth
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - secret
+                            properties:
+                                secret:
+                                    type: string
+                                    maxLength: 200
+                                    example: "2580"
+            responses:
+                200:
+                    description: Saved. The session goes on
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/SignedInUser"
+                400:
+                    description: Not 4 digits, too easy, too short or the same as the temporary one
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    description: Nobody is signed in
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The user already has their own. Only an administrator can give a new one
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"

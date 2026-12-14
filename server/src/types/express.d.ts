@@ -6,6 +6,8 @@ import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import Session from "../models/Session.model"
+import User from "../models/User.model"
 
 declare global {
     namespace Express {
@@ -18,6 +20,11 @@ declare global {
             press?: Press
             order?: ProductionOrder
             orderHour?: ProductionOrderHour
+            // Who makes the request, and their session
+            user?: User
+            session?: Session
+            // The user in the address, for the administrator who edits them
+            targetUser?: User
         }
     }
 }

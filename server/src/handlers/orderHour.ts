@@ -1,9 +1,11 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
+import { Transaction } from "sequelize"
 import db from "../config/db"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
+import { recordChange, Snapshot } from "./changeLog"
 import { lockedStatus } from "./orderLock"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
@@ -40,6 +42,24 @@ function writeError(order: ProductionOrder, parts?: HourPart[]) {
     return null
 }
 
+// An hour with the pieces and scrap of each side, as pieces.left or scrapPieces.center
+function snapshot(
+    order: ProductionOrder,
+    orderHour: Pick<ProductionOrderHour, "hour" | "shift">,
+    parts: HourPart[]
+): Snapshot {
+    const values: Snapshot = { hour: orderHour.hour, shift: orderHour.shift }
+    for (const { id, position } of order.parts ?? []) {
+        const part = parts.find((part) => part.orderPartId === id)
+        values[`pieces.${position}`] = part?.pieces
+        values[`scrapPieces.${position}`] = part?.scrapPieces
+    }
+    return values
+}
+
+const partsOf = (orderHour: ProductionOrderHour, transaction: Transaction) =>
+    ProductionOrderHourPart.findAll({ where: { hourId: orderHour.id }, transaction })
+
 // Captures one clock hour of an open order
 export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) => {
     const order = req.order!
@@ -62,6 +82,18 @@ export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) 
         await ProductionOrderHourPart.bulkCreate(
             parts.map((part) => ({ ...part, hourId: orderHour.id })),
             { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "hour_captured",
+                after: snapshot(order, orderHour, parts),
+                detail: { hourId: orderHour.id, hour }
+            },
+            transaction
         )
         return orderHour
     })
@@ -88,11 +120,25 @@ export const updateOrderHour: RequestHandler<{ id: string; hourId: string }> = a
 
     const updated = await db.transaction(async (transaction) => {
         if ((await lockedStatus(order.id, transaction)) !== "open") return false
+        const before = snapshot(order, orderHour, await partsOf(orderHour, transaction))
         await orderHour.update({ hour, shift }, { transaction })
         await ProductionOrderHourPart.destroy({ where: { hourId: orderHour.id }, transaction })
         await ProductionOrderHourPart.bulkCreate(
             parts.map((part) => ({ ...part, hourId: orderHour.id })),
             { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "hour_corrected",
+                before,
+                after: snapshot(order, orderHour, parts),
+                detail: { hourId: orderHour.id, hour }
+            },
+            transaction
         )
         return true
     })
@@ -105,13 +151,28 @@ export const updateOrderHour: RequestHandler<{ id: string; hourId: string }> = a
 
 // Takes out an hour captured by mistake
 export const deleteOrderHour: RequestHandler<{ id: string; hourId: string }> = async (req, res) => {
-    const problem = writeError(req.order!)
+    const order = req.order!
+    const orderHour = req.orderHour!
+    const problem = writeError(order)
     if (problem) {
         return res.status(problem.status).json({ errors: [problem.error] })
     }
     const deleted = await db.transaction(async (transaction) => {
-        if ((await lockedStatus(req.order!.id, transaction)) !== "open") return false
-        await req.orderHour!.destroy({ transaction })
+        if ((await lockedStatus(order.id, transaction)) !== "open") return false
+        const before = snapshot(order, orderHour, await partsOf(orderHour, transaction))
+        await orderHour.destroy({ transaction })
+        await recordChange(
+            req,
+            {
+                entity: "order",
+                entityId: order.id,
+                label: order.number,
+                action: "hour_deleted",
+                before,
+                detail: { hourId: orderHour.id, hour: orderHour.hour }
+            },
+            transaction
+        )
         return true
     })
     if (!deleted) {

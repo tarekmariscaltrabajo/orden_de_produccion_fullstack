@@ -1,0 +1,268 @@
+paths:
+    /api/roles:
+        get:
+            summary: List the roles a user can have
+            description: Only for administrators.
+            tags:
+                - Users
+            responses:
+                200:
+                    description: Every role, with its active users
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            allOf:
+                                                - $ref: "#/components/schemas/Role"
+                                                - type: object
+                                                  properties:
+                                                      userCount:
+                                                          type: integer
+                                                          minimum: 0
+                                                          example: 2
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+    /api/users:
+        get:
+            summary: List users by name
+            description: Only for administrators. Only active users, unless includeInactive is true.
+            tags:
+                - Users
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: sort
+                  in: query
+                  description: The column to sort by, empty values last and ties by name. Status puts active ones first. Without it, by name.
+                  schema:
+                      type: string
+                      enum: [username, name, role, lastLogin, status]
+                - $ref: "#/components/parameters/Direction"
+                - name: includeInactive
+                  in: query
+                  schema:
+                      type: string
+                      enum:
+                          - "true"
+                          - "false"
+                      default: "false"
+                - name: search
+                  in: query
+                  description: Text the username or the name must contain, ignoring case
+                  schema:
+                      type: string
+                      maxLength: 80
+                  example: mar
+            responses:
+                200:
+                    description: A page of users
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/User"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, sort, includeInactive or search
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+        post:
+            summary: Create a user
+            description: Only for administrators. The answer brings the temporary PIN, or a password for an administrator. It is shown only once; the user picks their own when they first sign in.
+            tags:
+                - Users
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UserInput"
+            responses:
+                201:
+                    description: The created user and their temporary PIN or password
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/User"
+                                    temporarySecret:
+                                        type: string
+                                        example: "4827"
+                400:
+                    description: Invalid data, or a role that does not exist
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                409:
+                    description: The username already exists
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/users/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                  type: integer
+                  minimum: 1
+        get:
+            summary: Get a user by id
+            description: Only for administrators. Also returns inactive users.
+            tags:
+                - Users
+            responses:
+                200:
+                    description: The user
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/User"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                404:
+                    description: User not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+        put:
+            summary: Replace the username, name, role and status of a user
+            description: Only for administrators. Users are never deleted; isActive false closes their sessions and keeps their name on what they did. Becoming an administrator, or no longer being one, changes the PIN for a password or the other way, so the answer brings a temporary one.
+            tags:
+                - Users
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            allOf:
+                                - $ref: "#/components/schemas/UserInput"
+                                - type: object
+                                  required:
+                                      - isActive
+                                  properties:
+                                      isActive:
+                                          type: boolean
+                                          example: true
+            responses:
+                200:
+                    description: The updated user
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/User"
+                                    temporarySecret:
+                                        type: string
+                                        nullable: true
+                                        description: Null unless the role change needed a new one
+                                        example: null
+                400:
+                    description: Invalid id or data, or a role that does not exist
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                404:
+                    description: User not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The username already exists, or no active administrator would be left
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+    /api/users/{id}/reset-secret:
+        patch:
+            summary: Give a user a new temporary PIN or password
+            description: Only for administrators. For whoever forgot theirs. It also ends the wait after too many wrong tries and closes the user's sessions.
+            tags:
+                - Users
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                200:
+                    description: The user and their temporary PIN or password, shown only once
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/User"
+                                    temporarySecret:
+                                        type: string
+                                        example: "4827"
+                400:
+                    description: Invalid id
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"
+                404:
+                    description: User not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                409:
+                    description: The user is inactive
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"

@@ -7,6 +7,7 @@ import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import Material from "../models/Material.model"
 import { dieMaterialInclude, partNumbersInclude, pressesInclude } from "../models/includes"
+import { recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import { activeFirst, column, rank, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -107,6 +108,18 @@ export const getDieById: RequestHandler<{ id: string }> = async (req, res) => {
     res.json({ data: req.die })
 }
 
+// With its presses and material already loaded
+const snapshot = (die: Die) => ({
+    name: die.name,
+    kind: die.kind,
+    piecesPerStroke: die.piecesPerStroke,
+    speedGpm: die.speedGpm,
+    material: die.material?.code,
+    presses: (die.presses ?? []).map((press) => press.number).join(", ") || null,
+    notes: die.notes,
+    isActive: die.isActive
+})
+
 export const createDie: RequestHandler = async (req, res) => {
     const {
         name,
@@ -142,9 +155,20 @@ export const createDie: RequestHandler = async (req, res) => {
             { transaction }
         )
         await created.$set("presses", pressIds, { transaction })
+        await created.reload({ include: dieIncludes, order: dieOrder as never, transaction })
+        await recordChange(
+            req,
+            {
+                entity: "die",
+                entityId: created.id,
+                label: created.name,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
         return created
     })
-    await die.reload({ include: dieIncludes, order: dieOrder as never })
     res.status(201).json({ data: die })
 }
 
@@ -187,6 +211,7 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
     }
 
     await db.transaction(async (transaction) => {
+        const before = snapshot(die)
         await die.update(
             {
                 name,
@@ -202,7 +227,19 @@ export const updateDie: RequestHandler<{ id: string }> = async (req, res) => {
         if (pressIds) {
             await die.$set("presses", pressIds, { transaction })
         }
+        await die.reload({ include: dieIncludes, order: dieOrder as never, transaction })
+        await recordChange(
+            req,
+            {
+                entity: "die",
+                entityId: die.id,
+                label: die.name,
+                action: "edited",
+                before,
+                after: snapshot(die)
+            },
+            transaction
+        )
     })
-    await die.reload({ include: dieIncludes, order: dieOrder as never })
     res.json({ data: die })
 }
