@@ -434,6 +434,11 @@ components:
                         - orderDeactivated
                         - coilDeactivated
                     example: orderClosed
+                by:
+                    nullable: true
+                    description: Who did it. Null for what was done before the app had users
+                    allOf:
+                        - $ref: "#/components/schemas/Person"
                 order:
                     type: object
                     properties:

@@ -16,7 +16,7 @@ import usersRouter from "./routes/users.router"
 import rolesRouter from "./routes/roles.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
-import { loadUser } from "./middleware/auth"
+import { loadUser, requireUser } from "./middleware/auth"
 import colors from "colors"
 import swaggerUi from "swagger-ui-express"
 import swaggerSpec from "./config/swagger"
@@ -36,6 +36,8 @@ server.use("/api", loadUser)
 server.use("/api/auth", authRouter)
 server.use("/api/users", usersRouter)
 server.use("/api/roles", rolesRouter)
+// From here on, only for whoever is signed in
+server.use("/api", requireUser)
 server.use("/api/materials", materialsRouter)
 server.use("/api/suppliers", suppliersRouter)
 server.use("/api/coils", coilsRouter)

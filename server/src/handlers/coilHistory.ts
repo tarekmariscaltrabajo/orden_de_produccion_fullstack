@@ -1,3 +1,4 @@
+import { Op } from "sequelize"
 import Die from "../models/Die.model"
 import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
@@ -5,6 +6,9 @@ import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import SteelCoil, { CoilStatus } from "../models/SteelCoil.model"
 import { hoursInclude, partNumbersInclude } from "../models/includes"
+import ChangeLog, { ChangeAction } from "../models/ChangeLog.model"
+import User from "../models/User.model"
+import { Person, personOf } from "./changeLog"
 import { goalPieces, strokes } from "./orderMath"
 import { startWeightOf } from "./orderPlan"
 
@@ -128,7 +132,7 @@ function nextOrderOf(coil: SteelCoil, orders: ProductionOrder[], materialDie: Di
 }
 
 type OrderOfEvent = { id: number; number: number; subfolio: string }
-type LogEvent =
+type LogEvent = { by: Person } & (
     | { at: Date; event: "registered"; weightKg: number }
     | {
           at: Date
@@ -154,11 +158,42 @@ type LogEvent =
           coilStatus: CoilStatus
       }
     | { at: Date; event: "coilDeactivated"; reason: string | null }
+)
+
+// Who did each thing to the coil and to its orders, the last time. Null for what was done
+// before the app had users
+async function whoDid(coil: SteelCoil, orders: ProductionOrder[]) {
+    const log = await ChangeLog.findAll({
+        where: {
+            [Op.or]: [
+                { entity: "coil", entityId: coil.id, action: ["created", "deactivated"] },
+                {
+                    entity: "order",
+                    entityId: orders.map((order) => order.id),
+                    action: ["created", "closed", "deactivated"]
+                }
+            ]
+        },
+        attributes: ["id", "entity", "entityId", "action"],
+        include: [{ model: User, attributes: ["id", "name"] }],
+        order: [["id", "DESC"]]
+    })
+    return (entity: "coil" | "order", entityId: number, action: ChangeAction) =>
+        personOf(
+            log.find(
+                (change) =>
+                    change.entity === entity &&
+                    change.entityId === entityId &&
+                    change.action === action
+            )?.user
+        )
+}
 
 // The coil's log, from what its orders say, newest first: when it was registered, each order
 // created, closed or deactivated, with the status each left the coil in, and its own
 // deactivation. An order cannot change once deactivated, so its last change is when it was
-function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
+async function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
+    const who = await whoDid(coil, orders)
     const events: LogEvent[] = []
     let anyClosed = false
     for (const order of orders) {
@@ -170,6 +205,7 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
         events.push({
             at: order.createdAt,
             event: "orderCreated",
+            by: who("order", order.id, "created"),
             order: ofEvent,
             startWeightKg: order.startWeightKg,
             otherMaterial: order.otherMaterialAuthorizedBy
@@ -186,6 +222,7 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
             events.push({
                 at: order.closedAt ?? order.updatedAt,
                 event: "orderClosed",
+                by: who("order", order.id, "closed"),
                 order: ofEvent,
                 steelFinished: order.steelFinished,
                 leftoverKg: order.leftoverKg,
@@ -196,6 +233,7 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
             events.push({
                 at: order.updatedAt,
                 event: "orderDeactivated",
+                by: who("order", order.id, "deactivated"),
                 order: ofEvent,
                 reason: order.inactiveReason,
                 coilStatus: anyClosed ? "partial" : "available"
@@ -203,13 +241,19 @@ function logOf(coil: SteelCoil, orders: ProductionOrder[]) {
         }
     }
     if (coil.status === "inactive") {
-        events.push({ at: coil.updatedAt, event: "coilDeactivated", reason: coil.inactiveReason })
+        events.push({
+            at: coil.updatedAt,
+            event: "coilDeactivated",
+            by: who("coil", coil.id, "deactivated"),
+            reason: coil.inactiveReason
+        })
     }
     // Newest first. Events at the same moment keep the order they happened in, reversed. The
     // registration goes last whatever its date: nothing happens to a coil before it
     const registered: LogEvent = {
         at: coil.createdAt,
         event: "registered",
+        by: who("coil", coil.id, "created"),
         weightKg: coil.weightKg
     }
     return [
@@ -238,6 +282,6 @@ export async function historyOf(coil: SteelCoil) {
     return {
         consumptions: orders.map((order) => consumptionOf(coil, order)),
         nextOrder: nextOrderOf(coil, orders, materialDie),
-        log: logOf(coil, orders)
+        log: await logOf(coil, orders)
     }
 }

@@ -1,4 +1,5 @@
-import request from "supertest"
+import type { Response } from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Press from "../models/Press.model"
@@ -10,6 +11,7 @@ import ProductionOrder from "../models/ProductionOrder.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 beforeEach(async () => {
@@ -26,8 +28,7 @@ async function createPress(body: object) {
     return request(server).post("/api/presses").send(body)
 }
 
-const numbers = (res: request.Response) =>
-    res.body.data.map((press: { number: number }) => press.number)
+const numbers = (res: Response) => res.body.data.map((press: { number: number }) => press.number)
 
 describe("POST /api/presses", () => {
     it("creates a press and returns 201", async () => {

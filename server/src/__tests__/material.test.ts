@@ -1,4 +1,5 @@
-import request from "supertest"
+import type { Response } from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Material from "../models/Material.model"
@@ -6,6 +7,7 @@ import Die from "../models/Die.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 beforeEach(async () => {
@@ -267,7 +269,7 @@ describe("GET /api/materials coilCount", () => {
         return res.body.data.id as number
     }
 
-    const countsByCode = (res: request.Response) =>
+    const countsByCode = (res: Response) =>
         Object.fromEntries(
             res.body.data.map((m: { code: string; coilCount: number }) => [m.code, m.coilCount])
         )
@@ -306,7 +308,7 @@ describe("GET /api/materials coilCount", () => {
 })
 
 describe("GET /api/materials?search=", () => {
-    const codes = (res: request.Response) => res.body.data.map((m: { code: string }) => m.code)
+    const codes = (res: Response) => res.body.data.map((m: { code: string }) => m.code)
 
     async function search(query: string) {
         return request(server).get(`/api/materials?${query}`)
@@ -511,7 +513,7 @@ describe("DELETE /api/materials/:id", () => {
 })
 
 describe("die of a material", () => {
-    const codes = (res: request.Response) =>
+    const codes = (res: Response) =>
         res.body.data.map((material: { code: string }) => material.code)
 
     beforeEach(async () => {

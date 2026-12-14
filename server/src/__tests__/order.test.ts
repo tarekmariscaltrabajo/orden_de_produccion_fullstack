@@ -1,4 +1,4 @@
-import request from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import Material from "../models/Material.model"
@@ -31,6 +31,7 @@ beforeAll(async () => {
         ]
     })
     await db.sync({ force: true })
+    await signIn()
 })
 
 afterAll(async () => {
@@ -1342,7 +1343,9 @@ describe("GET /api/coils/:id with its consumptions", () => {
             dieFrom: null,
             parts: []
         })
-        expect(coil.log).toEqual([{ at: expect.any(String), event: "registered", weightKg: 1000 }])
+        expect(coil.log).toEqual([
+            { at: expect.any(String), event: "registered", by: null, weightKg: 1000 }
+        ])
     })
 
     it("brings a closed consumption with its difference, and a deactivated one in grey", async () => {

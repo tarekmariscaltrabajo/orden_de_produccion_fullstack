@@ -230,6 +230,40 @@ describe("PUT /api/auth/secret", () => {
     })
 })
 
+describe("the rest of the API", () => {
+    const paths = [
+        "materials",
+        "suppliers",
+        "coils",
+        "part-numbers",
+        "dies",
+        "presses",
+        "orders",
+        "finished-products",
+        "home",
+        "traceability/search?search=1",
+        "unknown"
+    ]
+
+    it("asks to sign in", async () => {
+        for (const path of paths) {
+            const res = await request(server).get(`/api/${path}`)
+            expect([path, res.status]).toEqual([path, 401])
+            expect(res.body.errors).toEqual([{ msg: "Sign in to continue" }])
+        }
+        expect((await request(server).post("/api/materials").send({ code: "A" })).status).toBe(401)
+    })
+
+    it("waits for a PIN of their own", async () => {
+        await createUser({ mustChangeSecret: true }, "4827")
+        const cookie = cookieOf(await login("maria", "4827"))
+        const get = () => request(server).get("/api/materials").set("Cookie", cookie)
+        expect((await get()).status).toBe(403)
+        await request(server).put("/api/auth/secret").set("Cookie", cookie).send({ secret: "2580" })
+        expect((await get()).status).toBe(200)
+    })
+})
+
 describe("temporary secrets", () => {
     it("gives 4 digits that are not easy, and a password to administrators", () => {
         for (let i = 0; i < 500; i++) {

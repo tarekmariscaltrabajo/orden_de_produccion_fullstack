@@ -1,4 +1,5 @@
-import request from "supertest"
+import type { Response } from "supertest"
+import request, { signIn } from "./fixtures/signedIn"
 import server from "../server"
 import db from "../config/db"
 import PartNumber from "../models/PartNumber.model"
@@ -6,6 +7,7 @@ import Die from "../models/Die.model"
 
 beforeAll(async () => {
     await db.sync({ force: true })
+    await signIn()
 })
 
 beforeEach(async () => {
@@ -23,7 +25,7 @@ async function createPart(body: object) {
     return request(server).post("/api/part-numbers").send(body)
 }
 
-const codes = (res: request.Response) => res.body.data.map((p: { code: string }) => p.code)
+const codes = (res: Response) => res.body.data.map((p: { code: string }) => p.code)
 
 describe("POST /api/part-numbers", () => {
     it("creates a part number and returns 201", async () => {
