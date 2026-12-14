@@ -106,10 +106,17 @@ describe("POST /api/auth/login", () => {
         for (let i = 0; i < MAX_ATTEMPTS; i++) {
             expect((await login("maria", "9999")).status).toBe(401)
         }
-        expect((await login("maria", "2580")).status).toBe(429)
+        const res = await login("maria", "2580")
+        expect(res.status).toBe(429)
+        expect(res.body.waitSeconds).toBeGreaterThan(4 * 60)
+        expect(res.body.waitSeconds).toBeLessThanOrEqual(5 * 60)
 
         await user.reload()
         expect(user.lockedUntil!.getTime()).toBeGreaterThan(Date.now() + 4 * 60 * 1000)
+        // Rounded up: at the end of the count, the wait is over
+        await user.update({ lockedUntil: new Date(Date.now() + 90_500) })
+        expect((await login("maria", "2580")).body.waitSeconds).toBe(91)
+
         await user.update({ lockedUntil: new Date(Date.now() - 1000) })
         expect((await login("maria", "2580")).status).toBe(200)
     })

@@ -28,10 +28,12 @@ const wrongCredentials = {
     status: 401,
     msg: "Wrong user or PIN"
 }
-const tooManyAttempts = {
+// With the seconds left, for the screen to count them down
+const tooManyAttempts = (left: number) => ({
     status: 429,
-    msg: "Too many wrong attempts. Try again in a few minutes"
-}
+    msg: "Too many wrong attempts. Try again in a few minutes",
+    waitSeconds: Math.ceil(left / 1000)
+})
 
 export const login: RequestHandler = async (req, res) => {
     const { username, secret } = matchedData(req) as { username: string; secret: string }
@@ -48,7 +50,9 @@ export const login: RequestHandler = async (req, res) => {
             return wrongCredentials
         }
         const now = new Date()
-        if (user.lockedUntil && user.lockedUntil > now) return tooManyAttempts
+        if (user.lockedUntil && user.lockedUntil > now) {
+            return tooManyAttempts(user.lockedUntil.getTime() - now.getTime())
+        }
 
         // silent: signing in is not a change to the user, so updatedAt stays
         if (!(await verifySecret(secret, user.secretHash))) {
@@ -71,7 +75,8 @@ export const login: RequestHandler = async (req, res) => {
     })
 
     if ("status" in result) {
-        return res.status(result.status).json({ errors: [{ msg: result.msg }] })
+        const { status, msg, ...wait } = result
+        return res.status(status).json({ errors: [{ msg }], ...wait })
     }
     await result.user.reload({ include: [Role] })
     sendSession(res, result.token)
