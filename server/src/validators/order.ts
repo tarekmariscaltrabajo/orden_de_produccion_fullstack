@@ -2,7 +2,7 @@ import { body, param, query } from "express-validator"
 import { ORDER_STATUSES, SHIFTS } from "../models/ProductionOrder.model"
 import { dayRange } from "./days"
 import { isMeasure, MAX_COIL_KG } from "./coil"
-import { normalUsername } from "./user"
+import { normalUsername } from "../domain/username"
 
 const MAX_INT = 2147483647
 

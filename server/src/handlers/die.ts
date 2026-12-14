@@ -7,10 +7,10 @@ import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import Material from "../models/Material.model"
 import { dieMaterialInclude, partNumbersInclude, pressesInclude } from "../models/includes"
-import { recordChange } from "./changeLog"
-import { likeContains } from "./search"
-import { activeFirst, column, rank, sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
+import { recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
+import { activeFirst, column, rank, sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
 
 // What is wrong with the presses picked for a die, if anything. Each press must exist and
 // be active; one the die already runs on can stay even after it was deactivated

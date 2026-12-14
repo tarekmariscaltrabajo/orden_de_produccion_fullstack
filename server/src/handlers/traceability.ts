@@ -3,14 +3,14 @@ import { matchedData } from "express-validator"
 import { literal, Op, QueryTypes, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Supplier from "../models/Supplier.model"
-import { likeContains, likeStartsWith } from "./search"
+import { likeContains, likeStartsWith } from "../domain/search"
 import PartNumber from "../models/PartNumber.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import SteelCoil, { materialInclude, supplierInclude } from "../models/SteelCoil.model"
 import Die from "../models/Die.model"
-import { findPage } from "./pagination"
+import { findPage } from "../domain/pagination"
 
 // Traceability only reads: from the steel to the finished product, backwards or forwards.
 // The chain: supplier and invoice → coil → subfolio → order → lot → part numbers that entered

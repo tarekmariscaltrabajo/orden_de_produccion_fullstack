@@ -4,8 +4,8 @@ import db from "../config/db"
 import Role from "../models/Role.model"
 import Session from "../models/Session.model"
 import User from "../models/User.model"
-import { MAX_ATTEMPTS } from "../handlers/auth"
-import { hashSecret, isEasyPin, temporarySecret } from "../handlers/credentials"
+import { MAX_ATTEMPTS } from "../domain/signIn"
+import { hashSecret, isEasyPin, temporarySecret } from "../domain/credentials"
 
 let operador: Role
 let administrador: Role

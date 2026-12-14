@@ -4,8 +4,8 @@ import db from "../config/db"
 import ChangeLog from "../models/ChangeLog.model"
 import Role from "../models/Role.model"
 import User from "../models/User.model"
-import { hashSecret } from "../handlers/credentials"
-import { rescueAdmin } from "../handlers/user"
+import { hashSecret } from "../domain/credentials"
+import { rescueAdmin } from "../domain/users"
 
 const PASSWORD = "troquel y prensa"
 const roles: Record<string, Role> = {}

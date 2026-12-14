@@ -1,5 +1,5 @@
 import { query } from "express-validator"
-import { SORT_DIRECTIONS } from "../handlers/sort"
+import { SORT_DIRECTIONS } from "../domain/sort"
 
 // The column a list is sorted by, one of its own, and which way. Without a column, the list
 // keeps its usual order

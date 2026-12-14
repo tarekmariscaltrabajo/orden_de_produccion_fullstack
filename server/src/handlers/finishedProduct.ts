@@ -9,44 +9,11 @@ import ProductionOrder from "../models/ProductionOrder.model"
 import SteelCoil from "../models/SteelCoil.model"
 import User from "../models/User.model"
 import { dieInclude } from "../models/includes"
-import { plantDay } from "./orderMath"
-import { Person, personOf, recordChange } from "./changeLog"
-import { likeContains } from "./search"
-import { sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
-
-// The good pieces of a closed order enter its part numbers' stock, once each, on the plant's
-// day it closed. Read again inside the closing, under the order's lock, so they are the hours
-// the order closed with
-export async function enterProduction(orderId: number, closedAt: Date, transaction: Transaction) {
-    const made = await db.query<{ partNumberId: number; pieces: string }>(
-        `SELECT op."partNumberId", SUM(hp."pieces") AS "pieces"
-        FROM "production_order_parts" op
-        JOIN "production_order_hours" h ON h."orderId" = op."orderId"
-        JOIN "production_order_hour_parts" hp ON hp."hourId" = h."id" AND hp."orderPartId" = op."id"
-        WHERE op."orderId" = :orderId
-        GROUP BY op."partNumberId"
-        ORDER BY op."partNumberId"`,
-        { replacements: { orderId }, type: QueryTypes.SELECT, transaction }
-    )
-    const entries = made
-        .map((row) => ({ partNumberId: row.partNumberId, quantity: Number(row.pieces) }))
-        .filter((entry) => entry.quantity > 0)
-        .map((entry) => ({
-            ...entry,
-            kind: "production" as const,
-            day: plantDay(closedAt),
-            orderId
-        }))
-    await FinishedProductMovement.bulkCreate(entries, { transaction })
-}
-
-// The stock of a part number: the sum of its movements
-// The stock of a part number: the sum of its movements, as a whole number
-export const stockOf = (column: string) =>
-    Sequelize.literal(
-        `(SELECT COALESCE(SUM(m."quantity"), 0)::int FROM "finished_product_movements" m WHERE m."partNumberId" = ${column})`
-    )
+import { Person, personOf, recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
+import { sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
+import { stockOf } from "../domain/stock"
 
 // The good pieces open orders have captured of some part numbers: they enter when each closes
 async function openPiecesOf(partNumberIds: number[], transaction?: Transaction) {

@@ -5,11 +5,11 @@ import db from "../config/db"
 import Role from "../models/Role.model"
 import Session from "../models/Session.model"
 import User from "../models/User.model"
-import { recordChange } from "./changeLog"
-import { hashSecret, temporarySecret } from "./credentials"
-import { findPage } from "./pagination"
-import { likeContains } from "./search"
-import { activeFirst, column, sortOrder, SortColumns, text } from "./sort"
+import { recordChange } from "../domain/changeLog"
+import { findPage } from "../domain/pagination"
+import { likeContains } from "../domain/search"
+import { activeFirst, column, sortOrder, SortColumns, text } from "../domain/sort"
+import { newSecret, roleInclude, userSnapshot } from "../domain/users"
 
 // The columns the list can be sorted by
 export const userSorts: SortColumns = {
@@ -19,8 +19,6 @@ export const userSorts: SortColumns = {
     lastLogin: [column("User.lastLoginAt")],
     status: [activeFirst("User.isActive")]
 }
-
-const roleInclude = { model: Role, attributes: ["id", "name", "isAdmin"] }
 
 // A user as the API shows it: the hash, the tries and the lock never go out
 const userBody = (user: User) => ({
@@ -34,25 +32,6 @@ const userBody = (user: User) => ({
     createdAt: user.createdAt,
     updatedAt: user.updatedAt
 })
-
-const snapshot = (user: User) => ({
-    username: user.username,
-    name: user.name,
-    role: user.role!.name,
-    isActive: user.isActive
-})
-
-// A new temporary PIN or password. It starts over: no tries counted, nobody waiting
-async function newSecret(isAdmin: boolean) {
-    const secret = temporarySecret(isAdmin)
-    const values = {
-        secretHash: await hashSecret(secret),
-        mustChangeSecret: true,
-        failedAttempts: 0,
-        lockedUntil: null
-    }
-    return { secret, values }
-}
 
 export const getUsers: RequestHandler = async (req, res) => {
     const { page = 1, limit = 20, includeInactive, search, sort, direction } = matchedData(req)
@@ -112,7 +91,7 @@ export const createUser: RequestHandler = async (req, res) => {
                 entityId: created.id,
                 label: created.username,
                 action: "created",
-                after: snapshot(created)
+                after: userSnapshot(created)
             },
             transaction
         )
@@ -162,7 +141,7 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
             }
         }
 
-        const before = snapshot(user)
+        const before = userSnapshot(user)
         await user.update({ username, name, roleId, isActive, ...renewed?.values }, { transaction })
         await user.reload({ include: [roleInclude], transaction })
         if (!isActive || renewed) {
@@ -176,7 +155,7 @@ export const updateUser: RequestHandler<{ id: string }> = async (req, res) => {
                 label: user.username,
                 action: "edited",
                 before,
-                after: snapshot(user)
+                after: userSnapshot(user)
             },
             transaction
         )
@@ -206,57 +185,4 @@ export const resetSecret: RequestHandler<{ id: string }> = async (req, res) => {
     })
     res.set("Cache-Control", "no-store")
     res.json({ data: userBody(user), temporarySecret: secret })
-}
-
-// For the command that creates the first administrator, when nobody can sign in to do it. Run
-// again for an administrator who exists, it gives them a new password: the way back in when the
-// only one forgot theirs
-export async function rescueAdmin(username: string, name?: string) {
-    const role = await Role.findOne({ where: { isAdmin: true } })
-    if (!role) throw new Error("There is no administrator role. Run the migrations first")
-    const { secret, values } = await newSecret(true)
-
-    return db.transaction(async (transaction) => {
-        const user = await User.findOne({
-            where: { username },
-            transaction,
-            lock: transaction.LOCK.UPDATE
-        })
-        if (!user) {
-            if (!name) throw new Error("A new administrator needs a name")
-            const created = await User.create(
-                { username, name, roleId: role.id, ...values },
-                { transaction }
-            )
-            await created.reload({ include: [roleInclude], transaction })
-            await recordChange(
-                null,
-                {
-                    entity: "user",
-                    entityId: created.id,
-                    label: username,
-                    action: "created",
-                    after: snapshot(created)
-                },
-                transaction
-            )
-            return { created: true, secret }
-        }
-        if (user.roleId !== role.id) throw new Error(`${username} is not an administrator`)
-        const record = { entity: "user", entityId: user.id, label: username } as const
-        await recordChange(
-            null,
-            {
-                ...record,
-                action: "edited",
-                before: { isActive: user.isActive },
-                after: { isActive: true }
-            },
-            transaction
-        )
-        await user.update({ ...values, isActive: true }, { transaction })
-        await Session.destroy({ where: { userId: user.id }, transaction })
-        await recordChange(null, { ...record, action: "secret_reset" }, transaction)
-        return { created: false, secret }
-    })
 }

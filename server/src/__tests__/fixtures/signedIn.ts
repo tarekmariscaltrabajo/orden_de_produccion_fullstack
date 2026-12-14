@@ -3,7 +3,7 @@ import type { Express } from "express"
 import Role, { PERMISSIONS } from "../../models/Role.model"
 import Session from "../../models/Session.model"
 import User from "../../models/User.model"
-import { hashToken } from "../../handlers/credentials"
+import { hashToken } from "../../domain/credentials"
 
 const TOKEN = "a-token-for-the-tests"
 

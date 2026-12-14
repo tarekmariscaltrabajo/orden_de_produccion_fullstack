@@ -13,7 +13,7 @@ import Press from "./Press.model"
 import ProductionOrderPart from "./ProductionOrderPart.model"
 import ProductionOrderHour from "./ProductionOrderHour.model"
 import { decimal } from "./decimal"
-import { steelKg, strokesUsed } from "../handlers/orderMath"
+import { steelKg, strokesUsed } from "../domain/orderMath"
 
 // Open while it produces, closed when its steel is weighed at the end. An order created by
 // mistake is not deleted: it becomes inactive, with a reason

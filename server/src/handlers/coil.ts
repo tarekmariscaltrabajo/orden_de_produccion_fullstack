@@ -11,14 +11,14 @@ import SteelCoil, {
     supplierInclude
 } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
-import { peopleOf, recordChange } from "./changeLog"
-import { likeContains } from "./search"
+import { peopleOf, recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
 import ProductionOrder from "../models/ProductionOrder.model"
 import Press from "../models/Press.model"
-import { startWeightOf } from "./orderPlan"
-import { historyOf } from "./coilHistory"
-import { column, groupFirst, rank, sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
+import { startWeightOf } from "../domain/orderPlan"
+import { historyOf } from "../domain/coilHistory"
+import { column, groupFirst, rank, sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
 
 // A coil can only be registered, or moved, to a material that exists and is active
 async function materialError(materialId: number) {
@@ -238,7 +238,6 @@ export const createCoil: RequestHandler = async (req, res) => {
     res.status(201).json({ data: coil })
 }
 
-// Corrects the data from the label. The feed never changes, and neither does the status
 // The open and closed orders that used a coil. A deactivated one used no steel: it does not count
 function usedOrders(coilId: number, transaction?: Transaction) {
     return ProductionOrder.count({
@@ -261,6 +260,7 @@ const LOCKED_FIELDS = [
 type UpdateResult =
     { coil: SteelCoil } | { status: 400 | 409; errors: { msg: string; path: string }[] }
 
+// Corrects the data from the label. The feed never changes, and neither does the status
 export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
     const data = matchedData(req)
 

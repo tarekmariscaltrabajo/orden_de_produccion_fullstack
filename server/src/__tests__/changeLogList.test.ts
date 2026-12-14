@@ -5,7 +5,7 @@ import ChangeLog from "../models/ChangeLog.model"
 import Role, { PERMISSIONS } from "../models/Role.model"
 import Session from "../models/Session.model"
 import User from "../models/User.model"
-import { hashToken } from "../handlers/credentials"
+import { hashToken } from "../domain/credentials"
 
 // Each person with their session already open: the cookie is their username
 async function enter(username: string, name: string, roleId: number) {

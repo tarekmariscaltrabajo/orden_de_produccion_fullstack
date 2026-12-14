@@ -4,8 +4,8 @@ import { literal } from "sequelize"
 import db from "../config/db"
 import Role, { Permission, PERMISSIONS, permissionsOf } from "../models/Role.model"
 import User from "../models/User.model"
-import { normalUsername } from "../validators/user"
-import { recordChange, Snapshot } from "./changeLog"
+import { normalUsername } from "../domain/username"
+import { recordChange, Snapshot } from "../domain/changeLog"
 
 const userCount = literal(
     `(SELECT COUNT(*)::int FROM users WHERE users."roleId" = "Role"."id" AND users."isActive")`

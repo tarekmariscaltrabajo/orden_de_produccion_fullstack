@@ -4,7 +4,7 @@ import db from "../config/db"
 import ChangeLog from "../models/ChangeLog.model"
 import Role, { PERMISSIONS } from "../models/Role.model"
 import User from "../models/User.model"
-import { hashSecret } from "../handlers/credentials"
+import { hashSecret } from "../domain/credentials"
 
 const cookies: Record<string, string> = {}
 

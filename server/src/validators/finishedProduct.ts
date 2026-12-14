@@ -1,5 +1,5 @@
 import { body, query } from "express-validator"
-import { plantDay } from "../handlers/orderMath"
+import { plantDay } from "../domain/orderMath"
 import { isDay } from "./days"
 
 // More than a plant moves in one movement; the limit keeps a stock inside an integer
