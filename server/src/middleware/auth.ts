@@ -1,6 +1,6 @@
 import { RequestHandler } from "express"
 import { can, Permission } from "../models/Role.model"
-import { sessionOf } from "../handlers/session"
+import { sessionOf } from "../domain/session"
 
 // Who makes each request, if they are signed in. It asks for nothing: the ones below do
 export const loadUser: RequestHandler = async (req, res, next) => {

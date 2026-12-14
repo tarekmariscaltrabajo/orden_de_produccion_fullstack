@@ -1,7 +1,7 @@
 import "dotenv/config"
 import db from "../config/db"
-import { rescueAdmin } from "../handlers/user"
-import { normalUsername, USERNAME } from "../validators/user"
+import { rescueAdmin } from "../domain/users"
+import { normalUsername, USERNAME } from "../domain/username"
 
 // npm run admin:create -- ana "Ana Torres"
 async function main() {

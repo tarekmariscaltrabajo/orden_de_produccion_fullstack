@@ -6,7 +6,7 @@ import {
     steelKg,
     strokes,
     strokesUsed
-} from "../handlers/orderMath"
+} from "../domain/orderMath"
 
 describe("order math", () => {
     it.each([

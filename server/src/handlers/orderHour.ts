@@ -5,8 +5,8 @@ import db from "../config/db"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
-import { recordChange, Snapshot } from "./changeLog"
-import { lockedStatus } from "./orderLock"
+import { recordChange, Snapshot } from "../domain/changeLog"
+import { lockedStatus } from "../domain/orderLock"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
 

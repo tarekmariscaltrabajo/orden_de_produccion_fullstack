@@ -3,19 +3,13 @@ import { matchedData } from "express-validator"
 import { literal, WhereOptions } from "sequelize"
 import db from "../config/db"
 import Die from "../models/Die.model"
-import Press from "../models/Press.model"
+import Press, { pressOrderCount } from "../models/Press.model"
 import { diesInclude } from "../models/includes"
-import { recordChange } from "./changeLog"
+import { recordChange } from "../domain/changeLog"
 
 // How many active dies can run on each press. Counted in the same query as the presses
 const activeDieCount = literal(
     `(SELECT COUNT(*)::int FROM die_presses JOIN dies ON dies.id = die_presses."dieId" WHERE die_presses."pressId" = "Press"."id" AND dies."isActive")`
-)
-
-// How many orders use each press: open or closed. A deactivated one was a mistake and does not
-// count. Their lots carry the press's number, so while it has any the number stays
-export const pressOrderCount = literal(
-    `(SELECT COUNT(*)::int FROM production_orders WHERE production_orders."pressId" = "Press"."id" AND production_orders.status <> 'inactive')`
 )
 
 // Every press at once, in number order: the number goes from 1 to 99, so the list

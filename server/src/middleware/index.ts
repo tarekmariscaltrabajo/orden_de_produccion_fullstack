@@ -6,12 +6,11 @@ import Supplier from "../models/Supplier.model"
 import SteelCoil, { materialInclude, supplierInclude } from "../models/SteelCoil.model"
 import PartNumber from "../models/PartNumber.model"
 import Die from "../models/Die.model"
-import Press from "../models/Press.model"
+import Press, { pressOrderCount } from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
 import Role from "../models/Role.model"
 import User from "../models/User.model"
-import { pressOrderCount } from "../handlers/press"
 import {
     dieInclude,
     dieMaterialInclude,

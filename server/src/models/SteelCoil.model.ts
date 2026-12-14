@@ -2,7 +2,7 @@ import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from "sequelize
 import Material from "./Material.model"
 import Supplier from "./Supplier.model"
 import { decimal } from "./decimal"
-import { strokes } from "../handlers/orderMath"
+import { strokes } from "../domain/orderMath"
 
 export const COIL_STATUSES = ["available", "in_process", "partial", "consumed", "inactive"] as const
 export type CoilStatus = (typeof COIL_STATUSES)[number]

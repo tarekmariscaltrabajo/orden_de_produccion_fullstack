@@ -5,10 +5,10 @@ import db from "../config/db"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 import { materialDieInclude } from "../models/includes"
-import { recordChange } from "./changeLog"
-import { likeContains } from "./search"
-import { activeFirst, sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
+import { recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
+import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
 
 // How many coils of each material are in use: every status but inactive. Counted in the same
 // query as the page of materials

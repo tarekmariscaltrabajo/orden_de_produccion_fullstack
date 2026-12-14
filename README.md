@@ -124,9 +124,9 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 
 Las respuestas correctas vienen en `{ data }`, y las listas agregan `{ meta: { page, limit, total, totalPages } }`, salvo la de prensas, que llega completa. Todos los errores vienen como `{ errors: [{ msg, path? }] }`: `400` para datos inválidos, `404` para lo que no existe, `409` para un código o folio repetido, o para un cambio que el estado no permite, y `500` sin detalles internos.
 
-Una página después de la última responde con la última, y `meta.page` dice cuál fue; una lista vacía responde con la página 1. Así un enlace guardado sigue mostrando filas aunque la lista se haya achicado (`server/src/handlers/pagination.ts`).
+Una página después de la última responde con la última, y `meta.page` dice cuál fue; una lista vacía responde con la página 1. Así un enlace guardado sigue mostrando filas aunque la lista se haya achicado (`server/src/domain/pagination.ts`).
 
-Las seis listas con páginas se ordenan por una de sus columnas con `sort` y `direction` (`asc`, el de omisión, o `desc`). Sin `sort` quedan en su orden de siempre, aunque llegue `direction`; una columna que la lista no tiene es `400`. Los vacíos van al final en los dos sentidos y los empates en el orden de siempre, y el texto no distingue mayúsculas. Ordena el servidor, así que el orden vale para todas las páginas. Las columnas, de `server/src/handlers/sort.ts` y de cada handler:
+Las seis listas con páginas se ordenan por una de sus columnas con `sort` y `direction` (`asc`, el de omisión, o `desc`). Sin `sort` quedan en su orden de siempre, aunque llegue `direction`; una columna que la lista no tiene es `400`. Los vacíos van al final en los dos sentidos y los empates en el orden de siempre, y el texto no distingue mayúsculas. Ordena el servidor, así que el orden vale para todas las páginas. Las columnas, de `server/src/domain/sort.ts` y de cada handler:
 
 - **Rollos:** `folio`, `material`, `invoice`, `coilNumber`, `weight`, `available` (en los dos sentidos, primero los que están en prensa y al final los dados de baja), `grossWeight`, `orders` y `status` (disponible, en proceso, parcial, consumido, dado de baja).
 - **Órdenes:** `number`, `date`, `lot`, `coil` (por subfolio), `die`, `press` (prensa y luego turno), `goal` (las piezas meta de todos sus números de parte) y `status` (abierta, cerrada, dada de baja).
@@ -173,7 +173,7 @@ El detalle de un rollo trae, además:
 
 Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
 
-**Usuarios y sesiones.** Se entra con usuario y PIN de 4 números; un administrador, con contraseña de 8 caracteres o más (`server/src/handlers/auth.ts` y `user.ts`):
+**Usuarios y sesiones.** Se entra con usuario y PIN de 4 números; un administrador, con contraseña de 8 caracteres o más (`server/src/domain/signIn.ts` y `credentials.ts`):
 
 - **El usuario** se guarda en minúsculas y sin acentos, así que `María` y `maria` son el mismo. No se borra, se desactiva, y con eso sale de donde esté dentro.
 - **El PIN temporal** lo da la app al crear el usuario o con `reset-secret`, y sale una sola vez. Al entrar con él hay que elegir el propio; no acepta uno repetido (`0000`) ni seguido (`1234`).
@@ -204,7 +204,7 @@ Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más q
 
 **Autorizar un rollo de otro material.** La orden pide el motivo en `otherMaterialReason`. Si quien la crea tiene `authorize_material`, la autoriza con solo crearla. Si no, alguien que sí lo tenga pone su usuario y PIN en `authorizerUsername` y `authorizerSecret`, sin cambiar de persona: la orden queda de quien la creó y la autorización, de quien la dio. Sus intentos fallidos cuentan junto con los de la entrada. Un PIN equivocado responde `400`, no `401`, porque quien crea la orden sigue dentro.
 
-**Quién hizo qué.** Cada cambio agrega un renglón a `change_log` en la misma transacción (`server/src/handlers/changeLog.ts`): quién, qué (`entity`, `entityId` y `label`, como el número de la orden), la acción y cada campo con su valor de antes y después, con códigos y nombres en vez de ids. Solo se agregan renglones, nunca se editan ni se borran. Guardar sin cambiar nada no cuenta. Lo que hace el comando del administrador (`npm run admin:create`) queda sin persona, y lo de antes de tener usuarios no tiene renglón. De ahí sale `people` en el detalle de una orden y de un rollo, y `by` en cada movimiento de producto terminado.
+**Quién hizo qué.** Cada cambio agrega un renglón a `change_log` en la misma transacción (`server/src/domain/changeLog.ts`): quién, qué (`entity`, `entityId` y `label`, como el número de la orden), la acción y cada campo con su valor de antes y después, con códigos y nombres en vez de ids. Solo se agregan renglones, nunca se editan ni se borran. Guardar sin cambiar nada no cuenta. Lo que hace el comando del administrador (`npm run admin:create`) queda sin persona, y lo de antes de tener usuarios no tiene renglón. De ahí sale `people` en el detalle de una orden y de un rollo, y `by` en cada movimiento de producto terminado.
 
 `registeredFrom` y `registeredTo` de los rollos, y `dateFrom` y `dateTo` de las órdenes, son días `YYYY-MM-DD` y los dos cuentan. En las órdenes se compara su `orderDate`, que ya es el día de la planta. Las fechas se guardan en UTC, pero el filtro usa el día de la planta (`America/Mexico_City`, en `server/src/config/plant.ts`): un rollo registrado a las 8 p.m. es de ese día, no del siguiente.
 
@@ -317,7 +317,8 @@ server/
     ├── __tests__/         # Tests de integración, con un cliente de prueba en fixtures/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
-    ├── handlers/          # Un handler por ruta, y los cálculos de la orden (lote, golpes, piezas meta)
+    ├── domain/            # Las reglas que se comparten: los cálculos y el plan de una orden, la existencia, la bitácora, la entrada, y la paginación, búsqueda y orden de las listas
+    ├── handlers/          # Un handler por ruta. Ninguno importa a otro: lo que comparten va en domain/
     ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa, de la orden y del usuario, quién está dentro y qué puede pedir, 404 y errores
     ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder, ProductionOrderPart, User, Role, Session y ChangeLog, y los include que se cruzan
     ├── routes/            # Routers de materiales, rollos, números de parte, troqueles, prensas, órdenes, usuarios y la entrada

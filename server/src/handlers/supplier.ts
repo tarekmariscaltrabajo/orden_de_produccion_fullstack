@@ -4,10 +4,10 @@ import { literal, Op, Sequelize, WhereOptions } from "sequelize"
 import db from "../config/db"
 import SteelCoil from "../models/SteelCoil.model"
 import Supplier from "../models/Supplier.model"
-import { recordChange } from "./changeLog"
-import { likeContains } from "./search"
-import { activeFirst, sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
+import { recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
+import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
 
 // How many coils of each supplier are in use: every status but inactive, as for materials
 const activeCoilCount = literal(

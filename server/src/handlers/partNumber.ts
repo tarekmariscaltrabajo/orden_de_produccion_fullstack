@@ -5,12 +5,12 @@ import db from "../config/db"
 import Die from "../models/Die.model"
 import PartNumber, { PartPosition } from "../models/PartNumber.model"
 import { dieInclude } from "../models/includes"
-import { recordChange } from "./changeLog"
-import { likeContains } from "./search"
+import { recordChange } from "../domain/changeLog"
+import { likeContains } from "../domain/search"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
-import { stockOf } from "./finishedProduct"
-import { activeFirst, sortOrder, SortColumns, text } from "./sort"
-import { findPage } from "./pagination"
+import { stockOf } from "../domain/stock"
+import { activeFirst, sortOrder, SortColumns, text } from "../domain/sort"
+import { findPage } from "../domain/pagination"
 
 // A part number can only be put on a die that exists and is active, in a position
 // the die has: left or right on an LR die, center on a C die

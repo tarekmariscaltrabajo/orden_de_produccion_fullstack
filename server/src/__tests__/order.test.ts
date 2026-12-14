@@ -12,8 +12,8 @@ import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import ChangeLog from "../models/ChangeLog.model"
 import Role, { PERMISSIONS } from "../models/Role.model"
 import User from "../models/User.model"
-import { MAX_ATTEMPTS } from "../handlers/auth"
-import { hashSecret } from "../handlers/credentials"
+import { MAX_ATTEMPTS } from "../domain/signIn"
+import { hashSecret } from "../domain/credentials"
 
 // Only the clock is fake: 2 December 2026 at 9:00 in the plant, julian day 336
 beforeAll(async () => {
