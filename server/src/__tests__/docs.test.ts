@@ -19,6 +19,10 @@ describe("API docs", () => {
         const docs = await SwaggerParser.validate(JSON.parse(JSON.stringify(swaggerSpec)))
 
         expect(Object.keys(docs.paths ?? {}).sort()).toEqual([
+            "/api/auth/login",
+            "/api/auth/logout",
+            "/api/auth/me",
+            "/api/auth/secret",
             "/api/coils",
             "/api/coils/{id}",
             "/api/coils/{id}/deactivate",
@@ -46,6 +50,7 @@ describe("API docs", () => {
             "/api/part-numbers/{id}",
             "/api/presses",
             "/api/presses/{id}",
+            "/api/roles",
             "/api/suppliers",
             "/api/suppliers/last",
             "/api/suppliers/{id}",
@@ -54,7 +59,10 @@ describe("API docs", () => {
             "/api/traceability/orders/{id}",
             "/api/traceability/part-numbers/{id}",
             "/api/traceability/search",
-            "/api/traceability/suggest"
+            "/api/traceability/suggest",
+            "/api/users",
+            "/api/users/{id}",
+            "/api/users/{id}/reset-secret"
         ])
     })
 

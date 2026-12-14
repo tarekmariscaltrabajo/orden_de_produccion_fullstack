@@ -1,9 +1,11 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { literal, Op, WhereOptions } from "sequelize"
+import db from "../config/db"
 import Material from "../models/Material.model"
 import SteelCoil from "../models/SteelCoil.model"
 import { materialDieInclude } from "../models/includes"
+import { recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -57,12 +59,31 @@ export const getMaterialById: RequestHandler<{ id: string }> = async (req, res) 
     res.json({ data: req.material })
 }
 
+const snapshot = (material: Material) => ({
+    code: material.code,
+    description: material.description,
+    isActive: material.isActive
+})
+
 export const createMaterial: RequestHandler = async (req, res) => {
     const { code, description, isActive } = matchedData(req)
-    const material = await Material.create({
-        code,
-        description: description || null,
-        isActive: isActive ?? true
+    const material = await db.transaction(async (transaction) => {
+        const created = await Material.create(
+            { code, description: description || null, isActive: isActive ?? true },
+            { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "material",
+                entityId: created.id,
+                label: created.code,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
+        return created
     })
     // A new material has no die yet: the die picks it
     res.status(201).json({ data: { ...material.toJSON(), die: null } })
@@ -81,6 +102,21 @@ export const updateMaterial: RequestHandler<{ id: string }> = async (req, res) =
             })
         }
     }
-    await material.update({ code, description: description || null, isActive })
+    await db.transaction(async (transaction) => {
+        const before = snapshot(material)
+        await material.update({ code, description: description || null, isActive }, { transaction })
+        await recordChange(
+            req,
+            {
+                entity: "material",
+                entityId: material.id,
+                label: material.code,
+                action: "edited",
+                before,
+                after: snapshot(material)
+            },
+            transaction
+        )
+    })
     res.json({ data: req.material })
 }

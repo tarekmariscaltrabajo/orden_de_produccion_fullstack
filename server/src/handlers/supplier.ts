@@ -1,8 +1,10 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { literal, Op, Sequelize, WhereOptions } from "sequelize"
+import db from "../config/db"
 import SteelCoil from "../models/SteelCoil.model"
 import Supplier from "../models/Supplier.model"
+import { recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import { activeFirst, sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -62,15 +64,34 @@ export const getSupplierById: RequestHandler<{ id: string }> = async (req, res) 
     res.json({ data: req.supplier })
 }
 
+const snapshot = (supplier: Supplier) => ({
+    name: supplier.name,
+    notes: supplier.notes,
+    isActive: supplier.isActive
+})
+
 export const createSupplier: RequestHandler = async (req, res) => {
     const { name, notes, isActive } = matchedData(req)
     if (await sameName(name)) {
         return res.status(409).json(nameTaken)
     }
-    const supplier = await Supplier.create({
-        name,
-        notes: notes || null,
-        isActive: isActive ?? true
+    const supplier = await db.transaction(async (transaction) => {
+        const created = await Supplier.create(
+            { name, notes: notes || null, isActive: isActive ?? true },
+            { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "supplier",
+                entityId: created.id,
+                label: created.name,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
+        return created
     })
     res.status(201).json({ data: supplier })
 }
@@ -82,7 +103,22 @@ export const updateSupplier: RequestHandler<{ id: string }> = async (req, res) =
     if (await sameName(name, supplier.id)) {
         return res.status(409).json(nameTaken)
     }
-    await supplier.update({ name, notes: notes || null, isActive })
+    await db.transaction(async (transaction) => {
+        const before = snapshot(supplier)
+        await supplier.update({ name, notes: notes || null, isActive }, { transaction })
+        await recordChange(
+            req,
+            {
+                entity: "supplier",
+                entityId: supplier.id,
+                label: supplier.name,
+                action: "edited",
+                before,
+                after: snapshot(supplier)
+            },
+            transaction
+        )
+    })
     res.json({ data: supplier })
 }
 

@@ -1,9 +1,11 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { literal, WhereOptions } from "sequelize"
+import db from "../config/db"
 import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import { diesInclude } from "../models/includes"
+import { recordChange } from "./changeLog"
 
 // How many active dies can run on each press. Counted in the same query as the presses
 const activeDieCount = literal(
@@ -43,12 +45,31 @@ export const getPressById: RequestHandler<{ id: string }> = async (req, res) => 
     res.json({ data: req.press })
 }
 
+const snapshot = (press: Press) => ({
+    number: press.number,
+    notes: press.notes,
+    isActive: press.isActive
+})
+
 export const createPress: RequestHandler = async (req, res) => {
     const { number, notes, isActive } = matchedData(req)
-    const press = await Press.create({
-        number,
-        notes: notes || null,
-        isActive: isActive ?? true
+    const press = await db.transaction(async (transaction) => {
+        const created = await Press.create(
+            { number, notes: notes || null, isActive: isActive ?? true },
+            { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "press",
+                entityId: created.id,
+                label: created.number,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
+        return created
     })
     res.status(201).json({ data: press })
 }
@@ -63,7 +84,22 @@ export const updatePress: RequestHandler<{ id: string }> = async (req, res) => {
             errors: [{ msg: "Number cannot change: the press is in orders", path: "number" }]
         })
     }
-    await press.update({ number, notes: notes || null, isActive })
+    await db.transaction(async (transaction) => {
+        const before = snapshot(press)
+        await press.update({ number, notes: notes || null, isActive }, { transaction })
+        await recordChange(
+            req,
+            {
+                entity: "press",
+                entityId: press.id,
+                label: press.number,
+                action: "edited",
+                before,
+                after: snapshot(press)
+            },
+            transaction
+        )
+    })
     await press.reload({
         attributes: { include: [[pressOrderCount, "orderCount"]] },
         include: [diesInclude],

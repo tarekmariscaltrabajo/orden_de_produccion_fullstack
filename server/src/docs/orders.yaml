@@ -283,7 +283,12 @@ paths:
                                 type: object
                                 properties:
                                     data:
-                                        $ref: "#/components/schemas/Order"
+                                        allOf:
+                                            - $ref: "#/components/schemas/Order"
+                                            - type: object
+                                              properties:
+                                                  people:
+                                                      $ref: "#/components/schemas/OrderPeople"
                 400:
                     description: Invalid id
                     content:

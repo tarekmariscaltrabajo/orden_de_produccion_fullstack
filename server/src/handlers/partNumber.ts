@@ -1,9 +1,11 @@
 import { RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Op, WhereOptions } from "sequelize"
+import db from "../config/db"
 import Die from "../models/Die.model"
 import PartNumber, { PartPosition } from "../models/PartNumber.model"
 import { dieInclude } from "../models/includes"
+import { recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import ProductionOrderPart from "../models/ProductionOrderPart.model"
 import { stockOf } from "./finishedProduct"
@@ -73,21 +75,48 @@ export const getPartNumberById: RequestHandler<{ id: string }> = async (req, res
     res.json({ data: req.partNumber })
 }
 
+// With its die already loaded
+const snapshot = (partNumber: PartNumber) => ({
+    code: partNumber.code,
+    name: partNumber.name,
+    die: partNumber.die?.name,
+    position: partNumber.position,
+    notes: partNumber.notes,
+    isActive: partNumber.isActive
+})
+
 export const createPartNumber: RequestHandler = async (req, res) => {
     const { code, name, notes, isActive, dieId, position } = matchedData(req)
     if (dieId) {
         const error = await dieError(dieId, position)
         if (error) return res.status(400).json({ errors: [error] })
     }
-    const partNumber = await PartNumber.create({
-        code,
-        name,
-        notes: notes || null,
-        isActive: isActive ?? true,
-        dieId: dieId ?? null,
-        position: position ?? null
+    const partNumber = await db.transaction(async (transaction) => {
+        const created = await PartNumber.create(
+            {
+                code,
+                name,
+                notes: notes || null,
+                isActive: isActive ?? true,
+                dieId: dieId ?? null,
+                position: position ?? null
+            },
+            { transaction }
+        )
+        await created.reload({ include: [dieInclude], transaction })
+        await recordChange(
+            req,
+            {
+                entity: "part_number",
+                entityId: created.id,
+                label: created.code,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
+        return created
     })
-    await partNumber.reload({ include: [dieInclude] })
     res.status(201).json({ data: partNumber })
 }
 
@@ -123,7 +152,22 @@ export const updatePartNumber: RequestHandler<{ id: string }> = async (req, res)
         }
         Object.assign(changes, { dieId: dieId ?? null, position: position ?? null })
     }
-    await partNumber.update(changes)
-    await partNumber.reload({ include: [dieInclude] })
+    await db.transaction(async (transaction) => {
+        const before = snapshot(partNumber)
+        await partNumber.update(changes, { transaction })
+        await partNumber.reload({ include: [dieInclude], transaction })
+        await recordChange(
+            req,
+            {
+                entity: "part_number",
+                entityId: partNumber.id,
+                label: partNumber.code,
+                action: "edited",
+                before,
+                after: snapshot(partNumber)
+            },
+            transaction
+        )
+    })
     res.json({ data: partNumber })
 }

@@ -1,13 +1,16 @@
-import { RequestHandler } from "express"
+import { Request, RequestHandler } from "express"
 import { matchedData } from "express-validator"
 import { Op, QueryTypes, Sequelize, Transaction, WhereOptions } from "sequelize"
 import db from "../config/db"
 import FinishedProductMovement, { MovementKind } from "../models/FinishedProductMovement.model"
+import ChangeLog from "../models/ChangeLog.model"
 import PartNumber from "../models/PartNumber.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import SteelCoil from "../models/SteelCoil.model"
+import User from "../models/User.model"
 import { dieInclude } from "../models/includes"
 import { plantDay } from "./orderMath"
+import { Person, personOf, recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import { sortOrder, SortColumns, text } from "./sort"
 import { findPage } from "./pagination"
@@ -86,6 +89,30 @@ function movementBody(movement: FinishedProductMovement) {
             : null,
         createdAt: movement.createdAt
     }
+}
+
+// Who made each movement: whoever recorded the exit or the adjustment, or closed the order the
+// pieces came from
+async function movementPeople(partNumberId: number, movements: FinishedProductMovement[]) {
+    const orderIds = movements.flatMap((movement) => movement.orderId ?? [])
+    const log = await ChangeLog.findAll({
+        where: {
+            [Op.or]: [
+                { entity: "finished_product", entityId: partNumberId },
+                { entity: "order", entityId: orderIds, action: "closed" }
+            ]
+        },
+        attributes: ["id", "entity", "entityId", "detail"],
+        include: [{ model: User, attributes: ["id", "name"] }]
+    })
+    return (movement: FinishedProductMovement): Person =>
+        personOf(
+            log.find((change) =>
+                change.entity === "order"
+                    ? change.entityId === movement.orderId
+                    : change.detail?.movementId === movement.id
+            )?.user
+        )
 }
 
 // The columns the list can be sorted by: what open orders carry counts their captured good
@@ -202,10 +229,12 @@ export const getFinishedProduct: RequestHandler<{ id: string }> = async (req, re
         openPiecesOf([partNumber.id])
     ])
 
+    const madeBy = await movementPeople(partNumber.id, movements)
+
     let balance = 0
     const withBalance = movements.map((movement) => {
         balance += movement.quantity
-        return { ...movementBody(movement), stockAfter: balance }
+        return { ...movementBody(movement), by: madeBy(movement), stockAfter: balance }
     })
     const total = (kind: MovementKind) =>
         movements
@@ -239,10 +268,12 @@ export const getFinishedProduct: RequestHandler<{ id: string }> = async (req, re
 // An exit or an adjustment, under the part number's lock so two of them cannot both take the
 // same pieces. Neither leaves the stock below 0
 async function move(
-    partNumberId: number,
+    req: Request,
+    partNumber: PartNumber,
     kind: "exit" | "adjustment",
     values: { quantity: number; day: string; reference?: string; reason?: string }
 ) {
+    const partNumberId = partNumber.id
     return db.transaction(async (transaction) => {
         await PartNumber.findByPk(partNumberId, { transaction, lock: transaction.LOCK.UPDATE })
         const stock =
@@ -262,13 +293,27 @@ async function move(
             },
             { transaction }
         )
-        return { stock: stock + values.quantity, movement }
+        const { quantity, ...rest } = values
+        await recordChange(
+            req,
+            {
+                entity: "finished_product",
+                entityId: partNumberId,
+                label: partNumber.code,
+                action: kind,
+                before: { stockPieces: stock },
+                after: { stockPieces: stock + quantity, ...rest },
+                detail: { movementId: movement.id }
+            },
+            transaction
+        )
+        return { stock: stock + quantity, movement }
     })
 }
 
 export const createExit: RequestHandler<{ id: string }> = async (req, res) => {
     const { quantity, day, reference } = matchedData(req)
-    const { stock, movement } = await move(req.partNumber!.id, "exit", {
+    const { stock, movement } = await move(req, req.partNumber!, "exit", {
         quantity: -quantity,
         day,
         reference
@@ -283,7 +328,7 @@ export const createExit: RequestHandler<{ id: string }> = async (req, res) => {
 
 export const createAdjustment: RequestHandler<{ id: string }> = async (req, res) => {
     const { quantity, day, reason } = matchedData(req)
-    const { stock, movement } = await move(req.partNumber!.id, "adjustment", {
+    const { stock, movement } = await move(req, req.partNumber!, "adjustment", {
         quantity,
         day,
         reason

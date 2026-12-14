@@ -11,6 +11,7 @@ import SteelCoil, {
     supplierInclude
 } from "../models/SteelCoil.model"
 import { PLANT_TIME_ZONE } from "../config/plant"
+import { peopleOf, recordChange } from "./changeLog"
 import { likeContains } from "./search"
 import ProductionOrder from "../models/ProductionOrder.model"
 import Press from "../models/Press.model"
@@ -163,9 +164,32 @@ export const getCoils: RequestHandler = async (req, res) => {
 // order and its log
 export const getCoilById: RequestHandler<{ id: string }> = async (req, res) => {
     const coil = req.coil!
-    const usage = await usageOf([coil])
-    res.json({ data: { ...coil.toJSON(), ...usage(coil), ...(await historyOf(coil)) } })
+    const [usage, history, people] = await Promise.all([
+        usageOf([coil]),
+        historyOf(coil),
+        peopleOf("coil", coil.id, {
+            createdBy: "created",
+            editedBy: "edited",
+            deactivatedBy: "deactivated"
+        })
+    ])
+    res.json({ data: { ...coil.toJSON(), ...usage(coil), ...history, people } })
 }
+
+// The data of its label, with its material and supplier already loaded. Its status changes apart
+const snapshot = (coil: SteelCoil) => ({
+    folio: coil.folio,
+    material: coil.material!.code,
+    supplier: coil.supplier?.name,
+    invoice: coil.invoice,
+    coilNumber: coil.coilNumber,
+    weightKg: coil.weightKg,
+    widthMm: coil.widthMm,
+    thicknessMm: coil.thicknessMm,
+    feedMm: coil.feedMm,
+    scrapPercent: coil.scrapPercent,
+    notes: coil.notes
+})
 
 export const createCoil: RequestHandler = async (req, res) => {
     const data = matchedData(req)
@@ -178,22 +202,39 @@ export const createCoil: RequestHandler = async (req, res) => {
         return res.status(400).json({ errors: [{ msg: supplierProblem, path: "supplierId" }] })
     }
 
-    const coil = await SteelCoil.create({
-        folio: data.folio,
-        materialId: data.materialId,
-        supplierId: data.supplierId ?? null,
-        invoice: data.invoice,
-        coilNumber: data.coilNumber,
-        weightKg: data.weightKg,
-        widthMm: data.widthMm,
-        thicknessMm: data.thicknessMm,
-        feedMm: data.feedMm,
-        grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, data.feedMm),
-        scrapPercent: data.scrapPercent ?? 2,
-        notes: data.notes || null,
-        status: "available"
+    const coil = await db.transaction(async (transaction) => {
+        const created = await SteelCoil.create(
+            {
+                folio: data.folio,
+                materialId: data.materialId,
+                supplierId: data.supplierId ?? null,
+                invoice: data.invoice,
+                coilNumber: data.coilNumber,
+                weightKg: data.weightKg,
+                widthMm: data.widthMm,
+                thicknessMm: data.thicknessMm,
+                feedMm: data.feedMm,
+                grossWeightKg: grossWeight(data.widthMm, data.thicknessMm, data.feedMm),
+                scrapPercent: data.scrapPercent ?? 2,
+                notes: data.notes || null,
+                status: "available"
+            },
+            { transaction }
+        )
+        await created.reload({ include: [materialInclude, supplierInclude], transaction })
+        await recordChange(
+            req,
+            {
+                entity: "coil",
+                entityId: created.id,
+                label: created.folio,
+                action: "created",
+                after: snapshot(created)
+            },
+            transaction
+        )
+        return created
     })
-    await coil.reload({ include: [materialInclude, supplierInclude] })
     res.status(201).json({ data: coil })
 }
 
@@ -253,6 +294,8 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
             if (error) return { status: 400, errors: [{ msg: error, path: "supplierId" }] }
         }
 
+        await coil.reload({ include: [materialInclude, supplierInclude], transaction })
+        const before = snapshot(coil)
         await coil.update(
             {
                 folio: data.folio,
@@ -269,13 +312,25 @@ export const updateCoil: RequestHandler<{ id: string }> = async (req, res) => {
             },
             { transaction }
         )
+        await coil.reload({ include: [materialInclude, supplierInclude], transaction })
+        await recordChange(
+            req,
+            {
+                entity: "coil",
+                entityId: coil.id,
+                label: coil.folio,
+                action: "edited",
+                before,
+                after: snapshot(coil)
+            },
+            transaction
+        )
         return { coil }
     })
 
     if ("errors" in result) {
         return res.status(result.status).json({ errors: result.errors })
     }
-    await result.coil.reload({ include: [materialInclude, supplierInclude] })
     res.json({ data: result.coil })
 }
 
@@ -294,7 +349,22 @@ export const deactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
         return res.status(409).json({ errors: [{ msg: blocked }] })
     }
     const { reason } = matchedData(req)
-    await coil.update({ status: "inactive", inactiveReason: reason })
+    await db.transaction(async (transaction) => {
+        const before = { status: coil.status }
+        await coil.update({ status: "inactive", inactiveReason: reason }, { transaction })
+        await recordChange(
+            req,
+            {
+                entity: "coil",
+                entityId: coil.id,
+                label: coil.folio,
+                action: "deactivated",
+                before,
+                after: { status: coil.status, reason }
+            },
+            transaction
+        )
+    })
     res.json({ data: coil })
 }
 
@@ -307,6 +377,23 @@ export const reactivateCoil: RequestHandler<{ id: string }> = async (req, res) =
     }
     // Back to how its orders left it: partial if a closed one took steel from it
     const closed = await ProductionOrder.count({ where: { coilId: coil.id, status: "closed" } })
-    await coil.update({ status: closed > 0 ? "partial" : "available", inactiveReason: null })
+    await db.transaction(async (transaction) => {
+        await coil.update(
+            { status: closed > 0 ? "partial" : "available", inactiveReason: null },
+            { transaction }
+        )
+        await recordChange(
+            req,
+            {
+                entity: "coil",
+                entityId: coil.id,
+                label: coil.folio,
+                action: "reactivated",
+                before: { status: "inactive" },
+                after: { status: coil.status }
+            },
+            transaction
+        )
+    })
     res.json({ data: coil })
 }

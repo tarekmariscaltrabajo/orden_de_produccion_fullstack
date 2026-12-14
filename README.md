@@ -99,6 +99,16 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `POST`   | `/api/finished-products/:id/exits`       | Registra una salida: `quantity`, `day` y `reference`; no más de la existencia (`409`)                                                                                                                                                                                | `201` |
 | `POST`   | `/api/finished-products/:id/adjustments` | Registra un ajuste: `quantity` (+ o −), `day` y `reason`; no deja la existencia abajo de 0 (`409`)                                                                                                                                                                   | `201` |
 | `GET`    | `/api/home`                              | Lo que muestra el Inicio: las órdenes abiertas por prensa con las piezas de cada lado contra su meta y si sus horas van atrasadas, los pendientes y lo último que pasó                                                                                               | `200` |
+| `POST`   | `/api/auth/login`                        | Entra con `username` y `secret` (el PIN, o la contraseña de un administrador). La sesión va en una cookie                                                                                                                                                            | `200` |
+| `POST`   | `/api/auth/logout`                       | Cierra la sesión de ese navegador                                                                                                                                                                                                                                    | `204` |
+| `GET`    | `/api/auth/me`                           | Quién está dentro (`401` si nadie)                                                                                                                                                                                                                                   | `200` |
+| `PUT`    | `/api/auth/secret`                       | Cambia el PIN o la contraseña temporal por la propia                                                                                                                                                                                                                 | `200` |
+| `GET`    | `/api/users`                             | Lista los usuarios activos por nombre, con `page`, `limit`, `includeInactive`, `search`, `sort` y `direction`. Esta y las que siguen son solo para administradores                                                                                                   | `200` |
+| `GET`    | `/api/users/:id`                         | Un usuario, aunque esté inactivo                                                                                                                                                                                                                                     | `200` |
+| `POST`   | `/api/users`                             | Crea un usuario con `username`, `name` y `roleId`; responde su PIN temporal en `temporarySecret`, una sola vez                                                                                                                                                       | `201` |
+| `PUT`    | `/api/users/:id`                         | Cambia `username`, `name`, `roleId` e `isActive`. Siempre queda un administrador activo (`409`)                                                                                                                                                                      | `200` |
+| `PATCH`  | `/api/users/:id/reset-secret`            | Da un PIN o una contraseña temporal nueva y cierra las sesiones del usuario                                                                                                                                                                                          | `200` |
+| `GET`    | `/api/roles`                             | Los roles, con cuántos usuarios activos tiene cada uno                                                                                                                                                                                                               | `200` |
 
 `GET /api/home` junta lo que necesita el Inicio en una sola llamada (`server/src/handlers/home.ts`):
 
@@ -158,6 +168,19 @@ El detalle de un rollo trae, además:
 - **`log`:** su bitácora, armada de sus órdenes, de lo más nuevo a lo más viejo: cada orden creada, cerrada o dada de baja, con el estado en que dejó el rollo, y la baja del rollo. El registro va siempre al final.
 
 Las medidas se mandan como números en el JSON, no como texto, y la API las regresa igual: PostgreSQL entrega los `numeric` como texto y el modelo los convierte. Los límites superiores (peso 50 000 kg, ancho 3000 mm, espesor 50 mm, avance 6000 mm) mantienen el gross weight dentro de su columna.
+
+**Usuarios y sesiones.** Se entra con usuario y PIN de 4 números; un administrador, con contraseña de 8 caracteres o más (`server/src/handlers/auth.ts` y `user.ts`):
+
+- **El usuario** se guarda en minúsculas y sin acentos, así que `María` y `maria` son el mismo. No se borra, se desactiva, y con eso sale de donde esté dentro.
+- **El PIN temporal** lo da la app al crear el usuario o con `reset-secret`, y sale una sola vez. Al entrar con él hay que elegir el propio; no acepta uno repetido (`0000`) ni seguido (`1234`).
+- **Si algo no coincide** responde `401` sin decir qué. Después de 5 intentos seguidos, ese usuario espera 5 minutos (`429`), aunque ya ponga el bueno. Un PIN nuevo quita la espera.
+- **La sesión** dura 12 horas y vive en la tabla `sessions`; el navegador solo guarda su clave en una cookie que las páginas no pueden leer. Entrar cierra la sesión que había en ese navegador.
+- **En la base** no hay ningún PIN, contraseña ni clave de sesión: solo sus hashes. En la red de la planta viajan sin cifrar mientras la app corra con `http`.
+- **El primer administrador** se crea con `npm run admin:create`, y con el mismo comando vuelve a entrar si olvidó su contraseña (ver [Scripts](#scripts)).
+
+Por ahora solo `/api/users` y `/api/roles` piden entrar. Las demás rutas siguen abiertas hasta que exista la pantalla de entrada; entonces se les pone `requireUser` (`server/src/middleware/auth.ts`).
+
+**Quién hizo qué.** Cada cambio agrega un renglón a `change_log` en la misma transacción (`server/src/handlers/changeLog.ts`): quién, qué (`entity`, `entityId` y `label`, como el número de la orden), la acción y cada campo con su valor de antes y después, con códigos y nombres en vez de ids. Solo se agregan renglones, nunca se editan ni se borran. Guardar sin cambiar nada no cuenta. Lo que se hace sin entrar queda sin persona, y lo de antes no tiene renglón. De ahí sale `people` en el detalle de una orden y de un rollo, y `by` en cada movimiento de producto terminado.
 
 `registeredFrom` y `registeredTo` de los rollos, y `dateFrom` y `dateTo` de las órdenes, son días `YYYY-MM-DD` y los dos cuentan. En las órdenes se compara su `orderDate`, que ya es el día de la planta. Las fechas se guardan en UTC, pero el filtro usa el día de la planta (`America/Mexico_City`, en `server/src/config/plant.ts`): un rollo registrado a las 8 p.m. es de ese día, no del siguiente.
 
@@ -250,9 +273,10 @@ server/
     ├── config/            # Conexión a la base y definición de Swagger
     ├── docs/              # Documentación de la API en YAML
     ├── handlers/          # Un handler por ruta, y los cálculos de la orden (lote, golpes, piezas meta)
-    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa y de la orden, 404 y errores
-    ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder y ProductionOrderPart, y los include que se cruzan
-    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles, prensas y órdenes
+    ├── middleware/        # Errores de validación, búsqueda del material, del rollo, del número de parte, del troquel, de la prensa, de la orden y del usuario, quién está dentro y qué puede pedir, 404 y errores
+    ├── models/            # Material, SteelCoil, PartNumber, Die, Press, DiePress, ProductionOrder, ProductionOrderPart, User, Role, Session y ChangeLog, y los include que se cruzan
+    ├── routes/            # Routers de materiales, rollos, números de parte, troqueles, prensas, órdenes, usuarios y la entrada
+    ├── scripts/           # El comando que crea al primer administrador
     ├── types/             # req.material, req.coil, req.partNumber, req.die, req.press y req.order para Express
     ├── validators/        # Reglas de cada ruta
     ├── index.ts           # Arranca el servidor
@@ -338,6 +362,8 @@ npm run migrate         # Aplica las migraciones pendientes a la base del .env
 npm run migrate:status  # Lista las migraciones: up (aplicada) o down (pendiente)
 npm run migrate:undo    # Deshace la última migración
 npm run migration:new -- nombre   # Crea un archivo de migración nuevo
+npm run admin:create -- ana "Ana Torres"   # Crea un administrador y muestra su contraseña temporal
+npm run admin:create -- ana                # Si ya existe, le da una contraseña temporal nueva
 ```
 
 Cliente (`client/`):
@@ -370,6 +396,10 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Montar producción:** PM2, arranque al iniciar sesión, regla del firewall para el 4729 y respaldo diario.
 - [ ] **Probar el flujo de las órdenes en planta:** crear, capturar por hora y cerrar órdenes reales con el líder y los operadores, antes de agregar pasos al cierre.
 - [ ] **Tarjeta del troquel al cerrar una orden** (verde o roja, en reparación hasta liberarlo), con el sketch del canvas. **En pausa** hasta probar el flujo de las órdenes en planta: su API (con migración, pruebas y Swagger) está lista en la rama `feat/die-card-api`, sin mezclar; al retomarla se pone al día con `main`. Faltan sus pantallas. La disposición del material espera a saber si la planta la usa.
+- [ ] **Pantallas de usuarios:** entrar con PIN, elegir el propio, quién está dentro y cambiar de persona, y el catálogo de usuarios. Al tenerlas, pedir entrar en toda la API.
+- [ ] **Roles y permisos:** lo que puede hacer cada rol, roles nuevos con sus permisos y autorizar un rollo de otro material con el usuario y PIN de quien autoriza.
+- [ ] **Pantalla de la bitácora:** quién cambió qué y cuándo, desde `change_log`.
+- [x] **API de usuarios:** entrar con PIN o contraseña, usuarios con sus roles, el comando del primer administrador y quién hizo cada cambio. Con pruebas y Swagger.
 - [x] **Horario de los turnos, confirmado en planta:** el 1 de 7:30 a 15:30 y el 2 de 15:30 a 23:00; en las órdenes, el 2 cuenta hasta las 7:30 del día siguiente. La captura por hora sigue en horas completas: la de 7:00 se propone al turno 1 y la de 15:00 al 2.
 - [ ] **Confirmar si la fecha de una orden se puede corregir** al capturar un papel de otro día.
 - [ ] **Decidir si una orden dada de baja gasta su subfolio:** hoy la siguiente orden del rollo se lo brinca (9172.0, la 9172.1 dada de baja y luego 9172.2), aunque no usó acero. Propuesta: la dada de baja guarda el suyo y el siguiente se cuenta solo con las abiertas y cerradas. Depende de si en planta el subfolio se escribe en la hoja o en el rollo al crear la orden: si es así, se queda el salto para no repetir un subfolio en papel.

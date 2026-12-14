@@ -11,8 +11,12 @@ import ordersRouter from "./routes/orders.router"
 import finishedProductsRouter from "./routes/finishedProducts.router"
 import homeRouter from "./routes/home.router"
 import traceabilityRouter from "./routes/traceability.router"
+import authRouter from "./routes/auth.router"
+import usersRouter from "./routes/users.router"
+import rolesRouter from "./routes/roles.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
+import { loadUser } from "./middleware/auth"
 import colors from "colors"
 import swaggerUi from "swagger-ui-express"
 import swaggerSpec from "./config/swagger"
@@ -24,9 +28,14 @@ export async function connectDB() {
 
 const server = express()
 
-server.use(cors({ origin: process.env.FRONTEND_URL }))
+// credentials: in development the client is on another port, and its cookie must come along
+server.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }))
 server.use(express.json())
+server.use("/api", loadUser)
 
+server.use("/api/auth", authRouter)
+server.use("/api/users", usersRouter)
+server.use("/api/roles", rolesRouter)
 server.use("/api/materials", materialsRouter)
 server.use("/api/suppliers", suppliersRouter)
 server.use("/api/coils", coilsRouter)

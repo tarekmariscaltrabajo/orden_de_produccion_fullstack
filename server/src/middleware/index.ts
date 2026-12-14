@@ -9,6 +9,8 @@ import Die from "../models/Die.model"
 import Press from "../models/Press.model"
 import ProductionOrder from "../models/ProductionOrder.model"
 import ProductionOrderHour from "../models/ProductionOrderHour.model"
+import Role from "../models/Role.model"
+import User from "../models/User.model"
 import { pressOrderCount } from "../handlers/press"
 import {
     dieInclude,
@@ -42,6 +44,7 @@ const uniqueConstraints: Record<string, { msg: string; path: string }> = {
     part_numbers_code_key: { msg: "Code already exists", path: "code" },
     dies_name_key: { msg: "Name already exists", path: "name" },
     dies_materialId_key: { msg: "Material belongs to another die", path: "materialId" },
+    users_username_key: { msg: "Username already exists", path: "username" },
     presses_number_key: { msg: "Number already exists", path: "number" },
     part_numbers_dieId_position_key: {
         msg: "The die already has a part number in that position",
@@ -87,6 +90,15 @@ export const validateSupplierExists: RequestHandler<{ id: string }> = async (req
         return res.status(404).json({ errors: [{ msg: "Supplier not found" }] })
     }
     req.supplier = supplier
+    next()
+}
+
+export const validateUserExists: RequestHandler<{ id: string }> = async (req, res, next) => {
+    const user = await User.findByPk(req.params.id, { include: [Role] })
+    if (!user) {
+        return res.status(404).json({ errors: [{ msg: "User not found" }] })
+    }
+    req.targetUser = user
     next()
 }
 
