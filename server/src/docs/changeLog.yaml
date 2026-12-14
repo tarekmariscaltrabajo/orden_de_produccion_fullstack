@@ -1,0 +1,65 @@
+paths:
+    /api/change-log:
+        get:
+            summary: List what each person changed, from the newest change
+            description: Only for administrators. It is only to read, nobody can edit or delete a change.
+            tags:
+                - Change log
+            parameters:
+                - $ref: "#/components/parameters/Page"
+                - $ref: "#/components/parameters/Limit"
+                - name: search
+                  in: query
+                  description: Text that what the plant calls the record must contain. The order's number, the coil's folio, a code, a name or a username. Trimmed; empty means no search.
+                  schema:
+                      type: string
+                      maxLength: 100
+                  example: "9917"
+                - name: userId
+                  in: query
+                  description: Only what this user did
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: entity
+                  in: query
+                  schema:
+                      $ref: "#/components/schemas/ChangeEntity"
+                - name: dateFrom
+                  in: query
+                  description: First plant day (America/Mexico_City) of the changes. Included.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-12-01"
+                - name: dateTo
+                  in: query
+                  description: Last plant day of the changes. Included. Cannot be before dateFrom.
+                  schema:
+                      type: string
+                      format: date
+                  example: "2026-12-31"
+            responses:
+                200:
+                    description: A page of changes
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Change"
+                                    meta:
+                                        $ref: "#/components/schemas/PaginationMeta"
+                400:
+                    description: Invalid page, limit, search, userId, entity or dates
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                401:
+                    $ref: "#/components/responses/SignedOut"
+                403:
+                    $ref: "#/components/responses/NotAdmin"

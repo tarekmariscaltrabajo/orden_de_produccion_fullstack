@@ -1,12 +1,17 @@
-import { Request } from "express"
-import { Transaction } from "sequelize"
+import { Request, RequestHandler } from "express"
+import { matchedData } from "express-validator"
+import { Op, Sequelize, Transaction, WhereOptions } from "sequelize"
+import { PLANT_TIME_ZONE } from "../config/plant"
 import ChangeLog, {
     ChangeAction,
     ChangeEntity,
     ChangeValue,
     FieldChange
 } from "../models/ChangeLog.model"
+import Role from "../models/Role.model"
 import User from "../models/User.model"
+import { findPage } from "./pagination"
+import { likeContains } from "./search"
 
 // A record as the log shows it: each field by name, with codes and names instead of ids
 export type Snapshot = Record<string, ChangeValue | undefined>
@@ -84,4 +89,43 @@ export async function peopleOf<Key extends string>(
             personOf(log.find((change) => change.action === action)?.user)
         ])
     ) as Record<Key, Person>
+}
+
+// The day of the change, in the plant's time zone
+const changeDay = Sequelize.cast(
+    Sequelize.fn("timezone", PLANT_TIME_ZONE, Sequelize.col("ChangeLog.createdAt")),
+    "DATE"
+)
+
+// Everything that was changed, the newest first. The role is the one the person has today: the
+// log does not keep the one they had
+export const getChanges: RequestHandler = async (req, res) => {
+    const { page = 1, limit = 20, search, userId, entity, dateFrom, dateTo } = matchedData(req)
+
+    const conditions: WhereOptions<ChangeLog>[] = []
+    // What the plant calls the record: the order's number, the coil's folio, a code or a name
+    if (search) conditions.push({ label: { [Op.iLike]: likeContains(search) } })
+    if (userId) conditions.push({ userId })
+    if (entity) conditions.push({ entity })
+    // Both days count
+    if (dateFrom) conditions.push(Sequelize.where(changeDay, Op.gte, dateFrom))
+    if (dateTo) conditions.push(Sequelize.where(changeDay, Op.lte, dateTo))
+
+    const { rows, meta } = await findPage(page, limit, (window) =>
+        ChangeLog.findAndCountAll({
+            where: { [Op.and]: conditions },
+            attributes: { exclude: ["userId"] },
+            include: [
+                {
+                    model: User,
+                    attributes: ["id", "name"],
+                    include: [{ model: Role, attributes: ["id", "name", "isAdmin"] }]
+                }
+            ],
+            // By id and not by date: two changes of one request can have the same time
+            order: [["id", "DESC"]],
+            ...window
+        })
+    )
+    res.json({ data: rows, meta })
 }

@@ -14,6 +14,7 @@ import traceabilityRouter from "./routes/traceability.router"
 import authRouter from "./routes/auth.router"
 import usersRouter from "./routes/users.router"
 import rolesRouter from "./routes/roles.router"
+import changeLogRouter from "./routes/changeLog.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import { loadUser, requireUser } from "./middleware/auth"
@@ -36,6 +37,7 @@ server.use("/api", loadUser)
 server.use("/api/auth", authRouter)
 server.use("/api/users", usersRouter)
 server.use("/api/roles", rolesRouter)
+server.use("/api/change-log", changeLogRouter)
 // From here on, only for whoever is signed in
 server.use("/api", requireUser)
 server.use("/api/materials", materialsRouter)

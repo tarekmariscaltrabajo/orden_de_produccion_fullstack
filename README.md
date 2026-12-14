@@ -112,6 +112,7 @@ Son poco comunes a propósito, para no chocar con otras apps en la misma PC.
 | `GET`    | `/api/roles/:id`                         | Un rol, aunque esté inactivo                                                                                                                                                                                                                                         | `200` |
 | `POST`   | `/api/roles`                             | Crea un rol con `name` y `permissions`                                                                                                                                                                                                                               | `201` |
 | `PUT`    | `/api/roles/:id`                         | Cambia `name`, `permissions` e `isActive`. El del administrador no se edita, y uno con usuarios activos no se desactiva (`409`)                                                                                                                                      | `200` |
+| `GET`    | `/api/change-log`                        | Lo que cambió cada persona, de lo más nuevo a lo más viejo, con páginas. Filtra con `search` (número de orden, folio, código o nombre), `userId`, `entity` (`order`, `coil`…) y `dateFrom` / `dateTo`. Solo para administradores                                     | `200` |
 
 `GET /api/home` junta lo que necesita el Inicio en una sola llamada (`server/src/handlers/home.ts`):
 
@@ -181,7 +182,7 @@ Las medidas se mandan como números en el JSON, no como texto, y la API las regr
 - **En la base** no hay ningún PIN, contraseña ni clave de sesión: solo sus hashes. En la red de la planta viajan sin cifrar mientras la app corra con `http`.
 - **El primer administrador** se crea con `npm run admin:create`, y con el mismo comando vuelve a entrar si olvidó su contraseña (ver [Scripts](#scripts)).
 
-Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más que cambiarlo (`403`), salvo `/api/auth` (`requireUser`, en `server/src/middleware/auth.ts`). `/api/users` y `/api/roles` son solo para administradores.
+Toda la API pide entrar (`401`), y con un PIN temporal no deja hacer nada más que cambiarlo (`403`), salvo `/api/auth` (`requireUser`, en `server/src/middleware/auth.ts`). `/api/users`, `/api/roles` y `/api/change-log` son solo para administradores.
 
 **Roles y permisos.** Consultar lo puede hacer cualquiera que entre. Para cambiar algo, el rol necesita el permiso de esa ruta (`requirePermission`, en `server/src/middleware/auth.ts`); sin él responde `403`. La lista está en `server/src/models/Role.model.ts`, y así empiezan los cinco roles:
 
