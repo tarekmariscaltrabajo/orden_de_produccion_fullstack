@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from "react"
-import { Form, useActionData, useNavigation, useRevalidator } from "react-router"
+import { Form, useActionData, useNavigation, useRevalidator, useSubmit } from "react-router"
 import type { signInAction } from "../actions/authActions"
 import Keypad from "../components/session/Keypad"
 import PasswordField from "../components/session/PasswordField"
-import PinField from "../components/session/PinField"
-import { SignInErrorLine, SignInFrame } from "../components/session/SignInFrame"
+import PinField, { PIN_LENGTH } from "../components/session/PinField"
+import { SignInErrorLine, SignInFrame, WaitMessage } from "../components/session/SignInFrame"
 import { invalidField } from "../components/fieldStyles"
+import { useCountdown } from "../hooks/useCountdown"
 import { onOtherTab } from "../utils/session"
 
 const ERROR_ID = "sign-in-error"
 
-// Username and PIN, with keys for the plant's shared tablets. An administrator signs in with a
-// password instead
+// Username and PIN, with keys for the plant's shared tablets: the fourth digit signs in. An
+// administrator signs in with a password instead
 export default function SignIn() {
     const answer = useActionData<typeof signInAction>()
     const isSubmitting = useNavigation().state !== "idle"
+    const submit = useSubmit()
     const [username, setUsername] = useState("")
     const [secret, setSecret] = useState("")
     const [withPassword, setWithPassword] = useState(false)
@@ -30,10 +32,17 @@ export default function SignIn() {
         setIsErrorSeen(false)
         setSecret("")
     }
-    const error = isErrorSeen ? undefined : answer?.error
+    // The wait is of one user: it stays while they write, and somebody else does not see it
+    const wait = answer?.error.wait
+    const left = useCountdown(wait)
+    const isWaiting = left > 0 && username.trim() === wait?.username
+    const error = isErrorSeen || (wait && !isWaiting) ? undefined : answer?.error
     const isInvalid = (field: "username" | "secret") => Boolean(error?.fields.includes(field))
 
+    // One try at a time: the fourth digit and an Enter right after it would count as two
+    const isSending = useRef(false)
     useEffect(() => {
+        isSending.current = false
         if (!answer) return
         const isOnlyUsername = answer.error.fields.join() === "username"
         ;(isOnlyUsername ? usernameRef : secretRef).current?.focus()
@@ -48,10 +57,18 @@ export default function SignIn() {
         setIsErrorSeen(true)
     }
 
+    function writePin(pin: string) {
+        if (isSending.current) return
+        writeSecret(pin)
+        if (pin.length === PIN_LENGTH && secret.length < PIN_LENGTH) {
+            isSending.current = true
+            submit({ with: "pin", username, secret: pin }, { method: "post" })
+        }
+    }
+
     // The keys write in the PIN whatever had the focus, and close the tablet's keyboard
-    function pressKey(next: (pin: string) => string) {
-        setSecret((pin) => next(pin).slice(0, 4))
-        setIsErrorSeen(true)
+    function pressKey(pin: string) {
+        writePin(pin.slice(0, PIN_LENGTH))
         secretRef.current?.focus()
     }
 
@@ -71,7 +88,15 @@ export default function SignIn() {
             }
         >
             <h1 className="sr-only">Entrar a la app</h1>
-            <Form method="post" noValidate className="flex flex-col gap-5">
+            <Form
+                method="post"
+                noValidate
+                onSubmit={(event) => {
+                    if (isSending.current) event.preventDefault()
+                    else isSending.current = true
+                }}
+                className="flex flex-col gap-5"
+            >
                 <input type="hidden" name="with" value={withPassword ? "password" : "pin"} />
                 <div className="flex flex-col gap-1.5">
                     <label
@@ -128,14 +153,23 @@ export default function SignIn() {
                         name="secret"
                         label="PIN"
                         value={secret}
-                        onChange={writeSecret}
+                        onChange={writePin}
                         isInvalid={isInvalid("secret")}
                         errorId={ERROR_ID}
                         inputRef={secretRef}
                     />
                 )}
 
-                <SignInErrorLine id={ERROR_ID} message={error?.message} />
+                <SignInErrorLine
+                    id={ERROR_ID}
+                    message={
+                        isWaiting ? (
+                            <WaitMessage left={left} total={wait!.seconds} />
+                        ) : (
+                            error?.message
+                        )
+                    }
+                />
 
                 {withPassword ? (
                     <button
@@ -147,8 +181,8 @@ export default function SignIn() {
                     </button>
                 ) : (
                     <Keypad
-                        onDigit={(digit) => pressKey((pin) => pin + digit)}
-                        onErase={() => pressKey((pin) => pin.slice(0, -1))}
+                        onDigit={(digit) => pressKey(secret + digit)}
+                        onErase={() => pressKey(secret.slice(0, -1))}
                         submitLabel="Entrar"
                         isSubmitting={isSubmitting}
                     />

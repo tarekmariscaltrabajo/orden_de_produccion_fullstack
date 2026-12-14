@@ -1,6 +1,6 @@
 import type { Ref } from "react"
 
-const PIN_LENGTH = 4
+export const PIN_LENGTH = 4
 
 type PinFieldProps = {
     id: string
@@ -47,6 +47,11 @@ export default function PinField({
                         onChange(event.target.value.replace(/[^0-9]/g, "").slice(0, PIN_LENGTH))
                     }
                     onFocus={onFocus}
+                    // The fourth digit already sent it: an Enter out of habit, with the PIN empty
+                    // again, does not change what the screen says
+                    onKeyDown={(event) => {
+                        if (event.key === "Enter" && !value) event.preventDefault()
+                    }}
                     inputMode="none"
                     autoComplete="off"
                     aria-required="true"
