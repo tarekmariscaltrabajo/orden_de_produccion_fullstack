@@ -2,7 +2,6 @@ import {
     array,
     boolean,
     check,
-    integer,
     maxLength,
     maxValue,
     minValue,
@@ -107,9 +106,9 @@ export function readNumber(text: string) {
     return Number(normalized)
 }
 
-// Reads a folio or an order number. They are written without commas: as a decimal comma,
-// 9,000 would be folio 9
-export const readFolio = (text: string) => (text.includes(",") ? NaN : readNumber(text))
+// Reads a folio or an order number: only digits. With a comma or a point as decimals, 9,000 and
+// 9.000 would be folio 9
+export const readFolio = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN)
 
 // A weight as typed, or NaN: up to 2 decimals, with commas read as thousands, as the plant
 // writes them: 1,250.5. A point may start or end it (.5, 5.). A number with commas does not
@@ -176,8 +175,7 @@ const coilFields = {
         trim(),
         nonEmpty("Escribe el folio."),
         transform(readFolio),
-        number("El folio debe ser un número entero, sin comas."),
-        integer("El folio debe ser un número entero."),
+        number("El folio debe ser un número entero, sin comas ni puntos."),
         minValue(1, "El folio debe ser mayor que 0."),
         maxValue(2147483647, "El folio es demasiado grande.")
     ),

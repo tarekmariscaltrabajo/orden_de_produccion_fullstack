@@ -93,6 +93,8 @@ describe("the coil form", () => {
         ["folio", "9054.5"],
         ["folio", "9,000"],
         ["folio", "9,054"],
+        ["folio", "9.000"],
+        ["folio", "9191.0"],
         ["materialId", ""],
         ["invoice", "  "]
     ])("does not take %s %j", (field, value) => {

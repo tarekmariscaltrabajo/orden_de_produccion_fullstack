@@ -337,8 +337,7 @@ const wholeNumber = (label: string) =>
         trim(),
         nonEmpty(`Escribe ${label}.`),
         transform(readFolio),
-        number(`${capitalize(label)} debe ser un número entero, sin comas.`),
-        integer(`${capitalize(label)} debe ser un número entero.`),
+        number(`${capitalize(label)} debe ser un número entero, sin comas ni puntos.`),
         minValue(1, `${capitalize(label)} debe ser mayor que 0.`),
         maxValue(2147483647, `${capitalize(label)} es demasiado grande.`)
     )
