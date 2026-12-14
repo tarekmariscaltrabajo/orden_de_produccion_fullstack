@@ -10,7 +10,14 @@ import {
     getOrders,
     previewOrder
 } from "../services/OrderService"
-import { idFrom, pageFrom, pageSizeFrom, redirectPastLastPage } from "../utils/address"
+import {
+    daysFrom,
+    wholeNumberFrom,
+    idFrom,
+    pageFrom,
+    pageSizeFrom,
+    redirectPastLastPage
+} from "../utils/address"
 import type { Die } from "../types/die"
 import { CoilProblemSchema, ORDER_STATUSES, type OrderStatus, type Shift } from "../types/order"
 import { is } from "valibot"
@@ -28,23 +35,12 @@ export function usableDie(die: Die) {
     )
 }
 
-const wholeNumber = (value: string | null) =>
-    value && /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647 ? Number(value) : undefined
-
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
-
 // Reads the filters from the address. A value the API would reject is left out instead,
 // so a hand-edited address shows the list rather than an error
 function readFilters(url: URL) {
     const params = url.searchParams
     const status = params.get("estado") ?? ""
-    let dateFrom = params.get("desde") ?? ""
-    let dateTo = params.get("hasta") ?? ""
-    if (!isDay(dateFrom)) dateFrom = ""
-    if (!isDay(dateTo)) dateTo = ""
-    if (dateFrom && dateTo && dateFrom > dateTo) {
-        ;[dateFrom, dateTo] = [dateTo, dateFrom]
-    }
+    const days = daysFrom(params)
 
     return {
         page: pageFrom(url),
@@ -53,9 +49,9 @@ function readFilters(url: URL) {
             ? (status as OrderStatus)
             : undefined,
         search: (params.get("buscar") ?? "").trim().slice(0, 50),
-        pressId: wholeNumber(params.get("prensa")),
-        dateFrom,
-        dateTo,
+        pressId: wholeNumberFrom(params.get("prensa")),
+        dateFrom: days.from,
+        dateTo: days.to,
         sort: readSort(url, orderSortColumns)
     }
 }
@@ -87,7 +83,10 @@ export async function coilOptionsLoader({ request }: LoaderFunctionArgs) {
     const params = new URL(request.url).searchParams
     const search = (params.get("search") ?? "").trim().slice(0, 50)
     try {
-        return { search, options: await getCoilOptions(search, wholeNumber(params.get("dieId"))) }
+        return {
+            search,
+            options: await getCoilOptions(search, wholeNumberFrom(params.get("dieId")))
+        }
     } catch {
         return { search, options: [] }
     }
@@ -95,7 +94,7 @@ export async function coilOptionsLoader({ request }: LoaderFunctionArgs) {
 
 // Whether the number typed in the form is free, or the order that has it. Never throws, as below
 export async function orderNumberLoader({ request }: LoaderFunctionArgs) {
-    const number = wholeNumber(new URL(request.url).searchParams.get("numero"))
+    const number = wholeNumberFrom(new URL(request.url).searchParams.get("numero"))
     if (number === undefined) return { state: "invalid" as const }
     try {
         const order = await getOrderByNumber(number)
@@ -111,10 +110,10 @@ export async function orderNumberLoader({ request }: LoaderFunctionArgs) {
 // it answers a fetcher, and an error would replace the whole form
 export async function coilForOrderLoader({ request }: LoaderFunctionArgs) {
     const params = new URL(request.url).searchParams
-    const folio = wholeNumber(params.get("folio"))
+    const folio = wholeNumberFrom(params.get("folio"))
     if (folio === undefined) return { state: "invalid" as const }
     try {
-        const check = await getCoilForOrder(folio, wholeNumber(params.get("dieId")))
+        const check = await getCoilForOrder(folio, wholeNumberFrom(params.get("dieId")))
         return { state: "found" as const, folio, check }
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 404) {
@@ -127,10 +126,10 @@ export async function coilForOrderLoader({ request }: LoaderFunctionArgs) {
 // The order as the server would save it, for the panel next to the form. Never throws, as above
 export async function orderPreviewLoader({ request }: LoaderFunctionArgs) {
     const params = new URL(request.url).searchParams
-    const dieId = wholeNumber(params.get("dieId"))
-    const pressId = wholeNumber(params.get("pressId"))
+    const dieId = wholeNumberFrom(params.get("dieId"))
+    const pressId = wholeNumberFrom(params.get("pressId"))
     const shift = Number(params.get("shift"))
-    const coilFolio = wholeNumber(params.get("coilFolio"))
+    const coilFolio = wholeNumberFrom(params.get("coilFolio"))
     if (!dieId || !pressId || !coilFolio || (shift !== 1 && shift !== 2)) {
         return { state: "incomplete" as const }
     }
