@@ -302,7 +302,7 @@ El `409` se arma con el nombre de la restricción única de PostgreSQL (por ejem
 ## Tecnologías
 
 - **Servidor:** Node.js 24, Express 5, TypeScript 7, PostgreSQL 18 con Sequelize y sequelize-typescript, express-validator, sequelize-cli para las migraciones, Swagger (swagger-jsdoc y swagger-ui-express), Jest, @swc/jest y Supertest.
-- **Cliente:** React 19, Vite, React Router con loaders y actions, Tailwind CSS 4, Axios, Valibot, heroicons, Oxlint y las fuentes Google Sans y Google Sans Code (para los códigos), instaladas con Fontsource para que no dependan de internet.
+- **Cliente:** React 19, Vite, React Router con loaders y actions, Tailwind CSS 4, Axios, Valibot, heroicons, Oxlint, Vitest y las fuentes Google Sans y Google Sans Code (para los códigos), instaladas con Fontsource para que no dependan de internet.
 - **Los dos:** Prettier, GitHub Actions y PM2.
 
 ## Estructura del repositorio
@@ -329,6 +329,7 @@ server/
     └── server.ts          # La app de Express: API, Swagger y el cliente
 client/
 └── src/
+    ├── __tests__/         # Pruebas de la lógica sin pantalla, con Vitest
     ├── actions/           # Lo que pasa al enviar cada formulario
     ├── components/        # Menú, pestañas, formularios, diálogos, paginación y estados
     ├── hooks/             # Formulario de filtros que vive en la dirección
@@ -387,13 +388,13 @@ Requisitos: [Node.js](https://nodejs.org/) 24, [PostgreSQL](https://www.postgres
 
     `.env.local` trae `VITE_API_URL=http://localhost:4721`. La app abre en `http://localhost:5721` y se actualiza cada vez que guardas un archivo.
 
-4. Las pruebas, desde `server/`:
+4. Las pruebas, desde `server/` y desde `client/`:
 
     ```bash
     npm test
     ```
 
-    Si el nombre de la base de `.env.test` no termina en `_test`, se niegan a correr, así que tus datos de desarrollo no corren riesgo.
+    Las del cliente no usan ni la base ni el servidor. Las del servidor, si el nombre de la base de `.env.test` no termina en `_test`, se niegan a correr, así que tus datos de desarrollo no corren riesgo.
 
 5. Para probar el cliente como en producción, con el servidor entregándolo: en `server/.env` pon `CLIENT_DIST=../client/dist`, reinicia `npm run dev` en `server/`, y desde `client/` corre `npm run build`. La app abre en `http://localhost:4721`.
 
@@ -424,11 +425,12 @@ Cliente (`client/`):
 npm run dev             # Vite en el 5721
 npm run build           # Revisa los tipos y compila a dist/
 npm run lint            # Oxlint
+npm test                # Pruebas de la lógica: turnos, números escritos a mano, filtros y formularios
 npm run format          # Formatea con Prettier
 npm run format:check    # Revisa el formato sin cambiar nada
 ```
 
-Antes de cada commit corre los checks de la carpeta que cambiaste: en `server/`, `format:check`, `typecheck` y `test`; en `client/`, `format:check`, `lint` y `build`. La CI corre los mismos en cada push a `main` y en cada pull request.
+Antes de cada commit corre los checks de la carpeta que cambiaste: en `server/`, `format:check`, `typecheck` y `test`; en `client/`, `format:check`, `lint`, `test` y `build`. La CI corre los mismos en cada push a `main` y en cada pull request.
 
 Un cambio en las tablas lleva dos partes: una migración nueva en `server/migrations/` y el mismo cambio en el modelo. En `server/` la CI aplica las migraciones a una base vacía y comprueba que dejan las mismas tablas que los modelos; si falta una de las dos partes, la CI falla. Cada tabla nueva se agrega con `-t` a los dos `pg_dump` de `.github/workflows/ci.yml`.
 
