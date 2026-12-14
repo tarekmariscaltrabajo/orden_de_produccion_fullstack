@@ -105,6 +105,8 @@ export default function ChangeValues({ change }: { change: Change }) {
         case "hour_deleted":
             return (
                 <>
+                    {/* What a deleted hour had: it is not there anymore */}
+                    {action === "hour_deleted" && "Tenía "}
                     {sides(changes, "pieces")}
                     {hasScrap(changes) && <Note>Scrap {sides(changes, "scrapPieces")}</Note>}
                 </>

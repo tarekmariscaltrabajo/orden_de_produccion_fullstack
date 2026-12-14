@@ -228,7 +228,9 @@ export default function ChangeLog() {
                                                     </div>
                                                 </>
                                             ) : (
-                                                <span className="text-ink-soft">Sin registro</span>
+                                                <span className="text-ink-soft">
+                                                    Comando del servidor
+                                                </span>
                                             )}
                                         </td>
                                         <td className={cellClass}>
