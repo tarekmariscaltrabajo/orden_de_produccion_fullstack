@@ -16,6 +16,7 @@ import { coilForOrder, PlanError, planOrder, startWeightOf } from "../domain/ord
 import { lockedStatus } from "../domain/orderLock"
 import { enterProduction } from "../domain/stock"
 import { peopleOf, recordChange } from "../domain/changeLog"
+import { pressChanged } from "../domain/pressEvents"
 import { checkCredentials } from "../domain/signIn"
 import { likeContains, likeStartsWith } from "../domain/search"
 import { column, rank, sortOrder, SortColumns, text } from "../domain/sort"
@@ -399,6 +400,7 @@ export const createOrder: RequestHandler = async (req, res) => {
     if ("refused" in result && result.refused) {
         return res.status(result.refused.status!).json(result.refused.body)
     }
+    pressChanged({ pressId: result.order!.pressId, action: "order_opened" })
     await result.order!.reload({ include: orderIncludes })
     res.status(201).json({ data: result.order })
 }
@@ -471,6 +473,7 @@ export const closeOrder: RequestHandler<{ id: string }> = async (req, res) => {
     if (conflict) {
         return res.status(409).json({ errors: [apiError(conflict)] })
     }
+    pressChanged({ pressId: order.pressId, action: "order_closed" })
     await order.reload({ include: orderDetailIncludes })
     res.json({ data: order })
 }
@@ -517,6 +520,7 @@ export const deactivateOrder: RequestHandler<{ id: string }> = async (req, res) 
     if (conflict) {
         return res.status(409).json({ errors: [apiError(conflict)] })
     }
+    pressChanged({ pressId: order.pressId, action: "order_deactivated" })
     await order.reload({ include: orderIncludes })
     res.json({ data: order })
 }

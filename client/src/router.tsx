@@ -3,6 +3,8 @@ import Layout from "./layouts/Layout"
 import CatalogLayout from "./layouts/CatalogLayout"
 import Home from "./views/Home"
 import { homeLoader } from "./loaders/homeLoader"
+import PressDisplay from "./views/PressDisplay"
+import { pressDisplayLoader } from "./loaders/displayLoader"
 import NotFound from "./views/NotFound"
 import Materials from "./views/Materials"
 import EditMaterial from "./views/EditMaterial"
@@ -119,6 +121,14 @@ export const router = createBrowserRouter([
         action: chooseSecretAction,
         hydrateFallbackElement: <></>,
         errorElement: <RouteError />
+    },
+    // The big screen that hangs by each press, with the screens' key instead of a session:
+    // /pantalla/prensa/4?clave=... Its loader never throws
+    {
+        path: "pantalla/prensa/:number",
+        element: <PressDisplay />,
+        loader: pressDisplayLoader,
+        hydrateFallbackElement: <div className="fixed inset-0 bg-[#0e1216]" />
     },
     // Signs out, from the menu. Opened by hand, it signs nobody out. If it fails, trying again
     // signs out again

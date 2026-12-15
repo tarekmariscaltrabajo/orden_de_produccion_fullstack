@@ -8,6 +8,7 @@ import ProductionOrderHourPart from "../models/ProductionOrderHourPart.model"
 import { recordChange, Snapshot } from "../domain/changeLog"
 import { lockedStatus } from "../domain/orderLock"
 import { apiError } from "../domain/errors"
+import { pressChanged } from "../domain/pressEvents"
 
 type HourPart = { orderPartId: number; pieces: number; scrapPieces: number }
 
@@ -116,6 +117,7 @@ export const createOrderHour: RequestHandler<{ id: string }> = async (req, res) 
     if (!created) {
         return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
     }
+    pressChanged({ pressId: order.pressId, action: "hour_captured" })
     await created.reload({ include: [hourParts] })
     res.status(201).json({ data: created })
 }
@@ -157,6 +159,7 @@ export const updateOrderHour: RequestHandler<{ id: string; hourId: string }> = a
     if (!updated) {
         return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
     }
+    pressChanged({ pressId: order.pressId, action: "hour_corrected" })
     await orderHour.reload({ include: [hourParts] })
     res.json({ data: orderHour })
 }
@@ -190,5 +193,6 @@ export const deleteOrderHour: RequestHandler<{ id: string; hourId: string }> = a
     if (!deleted) {
         return res.status(closedConflict.status).json({ errors: [closedConflict.error] })
     }
+    pressChanged({ pressId: order.pressId, action: "hour_deleted" })
     res.status(204).end()
 }

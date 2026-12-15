@@ -15,6 +15,7 @@ import authRouter from "./routes/auth.router"
 import usersRouter from "./routes/users.router"
 import rolesRouter from "./routes/roles.router"
 import changeLogRouter from "./routes/changeLog.router"
+import displayRouter from "./routes/display.router"
 import db from "./config/db"
 import { handleErrors, notFound } from "./middleware"
 import { loadUser, requireUser } from "./middleware/auth"
@@ -32,6 +33,8 @@ const server = express()
 // credentials: in development the client is on another port, and its cookie must come along
 server.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }))
 server.use(express.json())
+// The press screens: with the screens' key, not a session
+server.use("/api/display", displayRouter)
 server.use("/api", loadUser)
 
 server.use("/api/auth", authRouter)

@@ -2420,6 +2420,8 @@ components:
                         - own_secret_needed
                         - admin_only
                         - permission_denied
+                        - screens_off
+                        - wrong_screen_key
                         - secret_already_chosen
                         - password_too_short
                         - pin_not_4_digits

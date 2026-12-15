@@ -120,7 +120,7 @@ Requisitos: [Node.js](https://nodejs.org/) 24, [PostgreSQL](https://www.postgres
     cp .env.example .env
     ```
 
-    En `.env`, cambia `DATABASE_URL` por tu conexión a la base de desarrollo. Deja `PORT` vacío (usa el 4721), `NODE_ENV=development` y `FRONTEND_URL=http://localhost:5721`. Deja `CLIENT_DIST` vacío por ahora; sirve para el paso 5.
+    En `.env`, cambia `DATABASE_URL` por tu conexión a la base de desarrollo. Deja `PORT` vacío (usa el 4721), `NODE_ENV=development` y `FRONTEND_URL=http://localhost:5721`. Deja `CLIENT_DIST` vacío por ahora; sirve para el paso 5. Para probar las pantallas de prensa, pon una clave cualquiera en `DISPLAY_KEY` y abre `http://localhost:5721/pantalla/prensa/4?clave=` con esa clave.
 
     Crea `server/.env.test` con dos líneas: `DATABASE_URL`, apuntando a la base de pruebas, y `FRONTEND_URL=http://localhost:5721`, que necesitan los tests de CORS. Luego aplica las migraciones y arranca:
 

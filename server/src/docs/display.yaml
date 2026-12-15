@@ -1,0 +1,198 @@
+paths:
+    /api/display/presses/{number}:
+        parameters:
+            - $ref: "#/components/parameters/ScreenPressNumber"
+            - $ref: "#/components/parameters/ScreenKey"
+        get:
+            summary: What the screen of a press shows
+            description: >-
+                For the screen that hangs by each press, with nobody signed in: it opens with the
+                screens' key (DISPLAY_KEY on the server) instead of a session. The press is
+                producing while it has an open order whose hours keep coming, paused when no hour
+                came in staleAfterHours (counted from the last capture or, without hours, from when
+                the order was opened), and idle without an open order. It names the part numbers
+                being made, never their pieces. Idle, it brings the last order the press closed.
+            tags:
+                - Press screens
+            responses:
+                200:
+                    description: The press and what it is doing
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/PressDisplay"
+                400:
+                    description: Invalid number
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/WrongScreenKey"
+                404:
+                    description: No press has that number
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                503:
+                    $ref: "#/components/responses/ScreensOff"
+    /api/display/presses/{number}/events:
+        parameters:
+            - $ref: "#/components/parameters/ScreenPressNumber"
+            - $ref: "#/components/parameters/ScreenKey"
+        get:
+            summary: Live changes of a press, as Server-Sent Events
+            description: >-
+                Stays open. Sends a change event each time an order of the press is opened, closed
+                or taken out, or one of its hours is captured, corrected or taken out. It only says
+                what happened: the screen asks /api/display/presses/{number} again. A comment line
+                every 25 seconds keeps it alive, and the browser connects again 5 seconds after it
+                drops.
+            tags:
+                - Press screens
+            responses:
+                200:
+                    description: The stream, as text/event-stream
+                    content:
+                        text/event-stream:
+                            schema:
+                                type: string
+                                example: "event: change\ndata: {\"action\":\"hour_captured\"}\n\n"
+                400:
+                    description: Invalid number
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                403:
+                    $ref: "#/components/responses/WrongScreenKey"
+                404:
+                    description: No press has that number
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ErrorResponse"
+                503:
+                    $ref: "#/components/responses/ScreensOff"
+components:
+    parameters:
+        ScreenPressNumber:
+            name: number
+            in: path
+            required: true
+            description: The press's number, as the plant names it
+            schema:
+                type: integer
+                minimum: 1
+                maximum: 99
+        ScreenKey:
+            name: key
+            in: query
+            required: true
+            description: The screens' key, the one in DISPLAY_KEY
+            schema:
+                type: string
+    responses:
+        WrongScreenKey:
+            description: The key is missing or is not the screens' key
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+        ScreensOff:
+            description: The server has no DISPLAY_KEY, so there are no screens
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+    schemas:
+        ScreenPart:
+            type: object
+            properties:
+                position:
+                    type: string
+                    enum: [left, right, center]
+                    example: left
+                partNumber:
+                    type: object
+                    properties:
+                        code:
+                            type: string
+                            example: ESB3004I-AA
+                        name:
+                            type: string
+                            example: Soporte lateral izquierdo
+        PressDisplay:
+            type: object
+            properties:
+                press:
+                    type: object
+                    properties:
+                        id:
+                            type: integer
+                            example: 1
+                        number:
+                            type: integer
+                            example: 4
+                staleAfterHours:
+                    type: integer
+                    example: 2
+                status:
+                    type: string
+                    enum: [producing, paused, idle]
+                    example: producing
+                order:
+                    type: object
+                    nullable: true
+                    description: The open order. Null when idle
+                    properties:
+                        number:
+                            type: integer
+                            example: 9972
+                        lot:
+                            type: string
+                            example: "3360419054"
+                        shift:
+                            type: integer
+                            enum: [1, 2]
+                        openedAt:
+                            type: string
+                            format: date-time
+                        die:
+                            type: object
+                            properties:
+                                name:
+                                    type: string
+                                    example: TRP-CO-ALB-3004-LR
+                        parts:
+                            type: array
+                            items:
+                                $ref: "#/components/schemas/ScreenPart"
+                        lastHour:
+                            type: integer
+                            nullable: true
+                            description: The last clock hour captured in the plant's day, which starts at 7:00
+                            example: 8
+                        lastCaptureAt:
+                            type: string
+                            format: date-time
+                            nullable: true
+                lastOrder:
+                    type: object
+                    nullable: true
+                    description: When idle, the last order the press closed, if any
+                    properties:
+                        number:
+                            type: integer
+                            example: 9971
+                        closedAt:
+                            type: string
+                            format: date-time
+                        parts:
+                            type: array
+                            items:
+                                $ref: "#/components/schemas/ScreenPart"

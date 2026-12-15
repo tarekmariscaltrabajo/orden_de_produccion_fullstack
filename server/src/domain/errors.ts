@@ -15,6 +15,8 @@ export const ERRORS = {
     own_secret_needed: "Choose your own PIN or password first",
     admin_only: "Only an administrator can do this",
     permission_denied: "Your role cannot do this",
+    screens_off: "Press screens are not set up",
+    wrong_screen_key: "Wrong screen key",
 
     // Picking a PIN or password
     secret_already_chosen: "Only an administrator can give a new one",

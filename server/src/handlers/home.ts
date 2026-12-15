@@ -18,7 +18,7 @@ const HOUR_MS = 60 * 60 * 1000
 // What the hours of some orders add up to: the good pieces of each of their part numbers, and
 // for each order how many hours it has, the last one in the plant's day (which starts at 7:00)
 // and when an hour was last captured
-async function hoursOf(orderIds: number[]) {
+export async function hoursOf(orderIds: number[]) {
     if (orderIds.length === 0) return { pieces: [], hours: [] }
     const [pieces, hours] = await Promise.all([
         db.query<{ orderPartId: number; pieces: number }>(

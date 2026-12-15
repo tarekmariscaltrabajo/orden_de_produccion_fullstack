@@ -43,6 +43,7 @@ Qué hace cada pantalla. Las reglas que siguen están en [reglas.md](reglas.md).
 | `/administracion/roles/nuevo`            | El formulario de un rol nuevo, debajo de la tabla                                                                     |
 | `/administracion/roles/:id`              | El mismo formulario para editar un rol, o desactivarlo si nadie activo lo tiene                                       |
 | `/administracion/bitacora`               | Quién cambió qué y cuándo, con `?buscar=`, `?persona=`, `?que=`, `?desde=`, `?hasta=` y `?pagina=`                    |
+| `/pantalla/prensa/:number`               | La pantalla grande de una prensa, con `?clave=`: en producción, en pausa o sin producción. Sin menú ni sesión         |
 
 Las direcciones que solo usan los formularios no tienen pantalla. Abiertas a mano, `/ordenes/nueva/numero`, `/rollos`, `/rollo` y `/calculo` llevan a la nueva orden; `/ordenes/:id/horas` y `/ordenes/:id/cerrar`, a la orden; `/aceros/rollos/nuevo/proveedor`, al registro del rollo; `/producto-terminado/movimientos`, a producto terminado, y `/trazabilidad/sugerencias`, a Trazabilidad.
 
@@ -55,6 +56,20 @@ El **Inicio** está pensado para el líder y los operadores en planta:
 - **Pendientes** y **Lo último que pasó**, cada uno con su enlace.
 - Se vuelve a pedir cada minuto mientras la pestaña está a la vista, así que una orden se pone en ámbar sola. No muestra prensas libres ni cifras de acero.
 - Desde 1280 px cada prensa cabe en una línea; más angosto, los lados bajan a una segunda línea, y en teléfono todo se apila.
+
+## Pantalla de prensa
+
+La **pantalla de prensa** es para una televisión junto a cada prensa, como el tablero de un MES. Se abre en `/pantalla/prensa/4?clave=...`, sin sesión: la clave es la de `DISPLAY_KEY` en el servidor, y solo deja ver estas pantallas. Sin esa variable, las pantallas no están activadas.
+
+- **Arriba:** el número de prensa, la hora, la fecha y el turno.
+- **Estado**, en una franja que se lee de lejos:
+    - **En producción** (verde): tiene una orden abierta y sus horas van al día. Dice desde cuándo y cuánto lleva.
+    - **En pausa** (ámbar): tiene una orden abierta, pero nadie ha capturado una hora en más de 2 horas; sin horas, se cuenta desde que se abrió. Es lo mismo que el ámbar del Inicio: no sabe si la prensa está parada o si falta pasar el papel.
+    - **Sin producción** (gris): no tiene orden abierta. Dice desde cuándo, por la última orden que cerró.
+- **Centro:** el nombre y el código de cada número de parte de la orden, uno por lado; nunca cuántas piezas lleva. Sin orden, "Esperando orden de producción".
+- **Abajo:** orden, troquel, lote y última hora capturada; sin orden, la última orden, su pieza y a qué hora cerró.
+- Se actualiza sola: el servidor le avisa por Server-Sent Events en cuanto se abre, cierra o da de baja una orden de esa prensa, o se captura, corrige o quita una de sus horas, y además vuelve a pedir cada minuto, para que pase sola a "En pausa". Si se pierde la conexión, se queda con lo último que mostró, con un aviso, y vuelve a pedir al reconectarse.
+- Está dibujada para 1920 × 1080 y se escala a la pantalla que tenga.
 
 ## Todas las listas
 
