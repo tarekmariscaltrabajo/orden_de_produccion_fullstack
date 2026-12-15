@@ -40,6 +40,32 @@
     --color-warning: #c98a00;
     --color-warning-bg: #fbefd9;
     --color-warning-text: #6b4700;
+
+    /* The dot of a press screen while the press produces and the screen is live: it beats, and
+       a ring spreads out of it at the same pace */
+    --animate-beat: beat 1.6s ease-in-out infinite;
+    --animate-ripple: ripple 1.6s ease-out infinite;
+
+    @keyframes beat {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.25;
+        }
+    }
+
+    @keyframes ripple {
+        0% {
+            transform: scale(0.45);
+            opacity: 0.8;
+        }
+        100% {
+            transform: scale(1);
+            opacity: 0;
+        }
+    }
 }
 
 @layer base {

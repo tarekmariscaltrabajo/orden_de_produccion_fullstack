@@ -61,14 +61,16 @@ El **Inicio** está pensado para el líder y los operadores en planta:
 
 La **pantalla de prensa** es para una televisión junto a cada prensa, como el tablero de un MES. Se abre en `/pantalla/prensa/4?clave=...`, sin sesión: la clave es la de `DISPLAY_KEY` en el servidor, y solo deja ver estas pantallas. Sin esa variable, las pantallas no están activadas.
 
-- **Arriba:** el número de prensa, la hora, la fecha y el turno.
-- **Estado**, en una franja que se lee de lejos:
+- **Toda la pantalla toma el color del estado**, para que se distinga de lejos antes de leer nada:
     - **En producción** (verde): tiene una orden abierta y sus horas van al día. Dice desde cuándo y cuánto lleva.
-    - **En pausa** (ámbar): tiene una orden abierta, pero nadie ha capturado una hora en más de 2 horas; sin horas, se cuenta desde que se abrió. Es lo mismo que el ámbar del Inicio: no sabe si la prensa está parada o si falta pasar el papel.
-    - **Sin producción** (gris): no tiene orden abierta. Dice desde cuándo, por la última orden que cerró.
-- **Centro:** el nombre y el código de cada número de parte de la orden, uno por lado; nunca cuántas piezas lleva. Sin orden, "Esperando orden de producción".
+    - **En pausa** (ámbar, con texto oscuro): tiene una orden abierta, pero nadie ha capturado una hora en más de 2 horas; sin horas, se cuenta desde que se abrió. Es lo mismo que el ámbar del Inicio: no sabe si la prensa está parada o si falta pasar el papel.
+    - **Sin producción** (gris pizarra): no tiene orden abierta. Dice desde cuándo, por la última orden que cerró.
+- **Arriba:** el estado con su ícono, y la hora, la fecha y el turno. En producción, en lugar de ícono va un punto blanco que late con un anillo que sale de él: solo se mueve mientras la prensa produce y la pantalla está conectada al servidor. Si se pierde la conexión, el punto se queda quieto. Si el equipo pide reducir el movimiento, también.
+- **Lo más grande:** "Prensa 4".
+- **Debajo:** el nombre y el código de cada número de parte de la orden, uno por lado; nunca cuántas piezas lleva. Sin orden, "Esperando orden de producción".
 - **Abajo:** orden, troquel, lote y última hora capturada; sin orden, la última orden, su pieza y a qué hora cerró.
 - Se actualiza sola: el servidor le avisa por Server-Sent Events en cuanto se abre, cierra o da de baja una orden de esa prensa, o se captura, corrige o quita una de sus horas, y además vuelve a pedir cada minuto, para que pase sola a "En pausa". Si se pierde la conexión, se queda con lo último que mostró, con un aviso, y vuelve a pedir al reconectarse.
+- Si no puede mostrar la prensa (falta la clave, es incorrecta, las pantallas no están activadas o la prensa no existe), lo dice sobre fondo oscuro, distinto de los tres estados.
 - Está dibujada para 1920 × 1080 y se escala a la pantalla que tenga.
 
 ## Todas las listas

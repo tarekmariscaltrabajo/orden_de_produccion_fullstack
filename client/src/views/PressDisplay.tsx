@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { PauseIcon, PlayIcon, StopIcon } from "@heroicons/react/24/outline"
+import { PauseIcon, StopIcon } from "@heroicons/react/24/outline"
 import { useLoaderData, useRevalidator } from "react-router"
 import type { pressDisplayLoader, PressScreen } from "../loaders/displayLoader"
 import { usePressEvents } from "../hooks/usePressEvents"
@@ -21,52 +21,47 @@ const positionNames: Record<PartPosition, string> = {
     center: "Centro"
 }
 
-// How each status looks from across the floor
+// The whole screen takes the color of the status, so it reads from across the floor before a
+// word does. Dark text on amber: white on it reads poorly
 const looks: Record<
     PressStatus,
     {
         title: string
-        band: string
-        ink: string
+        screen: string
         soft: string
+        line: string
+        tag: string
         disc: string
         icon: string
-        tag: string
     }
 > = {
     producing: {
         title: "En producción",
-        band: "bg-[#15803d]",
-        ink: "text-white",
+        screen: "bg-[#15803d] text-white",
         soft: "text-[#dcfce7]",
+        line: "border-white/30",
+        tag: "text-[#bbf7d0]",
         disc: "bg-white",
-        icon: "text-[#15803d]",
-        tag: "text-[#86efac]"
+        icon: "text-[#15803d]"
     },
     paused: {
         title: "En pausa",
-        band: "bg-[#f59e0b]",
-        ink: "text-[#1c1305]",
+        screen: "bg-[#f59e0b] text-[#1c1305]",
         soft: "text-[#3d2a06]",
+        line: "border-[#1c1305]/30",
+        tag: "text-[#3d2a06]",
         disc: "bg-[#1c1305]",
-        icon: "text-[#f59e0b]",
-        tag: "text-[#fcd34d]"
+        icon: "text-[#f59e0b]"
     },
     idle: {
         title: "Sin producción",
-        band: "bg-[#2a323b]",
-        ink: "text-white",
-        soft: "text-[#c3ccd5]",
-        disc: "bg-[#0e1216]",
-        icon: "text-[#aab4bf]",
-        tag: "text-[#aab4bf]"
+        screen: "bg-[#374151] text-white",
+        soft: "text-[#d1d5db]",
+        line: "border-white/25",
+        tag: "text-[#d1d5db]",
+        disc: "bg-[#1f2937]",
+        icon: "text-[#d1d5db]"
     }
-}
-
-const icons: Record<PressStatus, typeof PlayIcon> = {
-    producing: PlayIcon,
-    paused: PauseIcon,
-    idle: StopIcon
 }
 
 // The plant's date, as Jueves 17/12/2026
@@ -101,7 +96,7 @@ function elapsed(iso: string, now: Date) {
     return hours > 0 ? `${hours} h ${rest} min` : `${rest} min`
 }
 
-// What the band says under the status
+// What goes under the status
 function statusLine(display: Display, now: Date) {
     const { order, lastOrder } = display
     if (display.status === "producing" && order) {
@@ -129,16 +124,19 @@ function useStageScale() {
     return scale
 }
 
-function Stage({ children }: { children: ReactNode }) {
+// The stage, and around it the same color, so a television of another shape shows no bars
+function Stage({ colors, children }: { colors: string; children: ReactNode }) {
     const scale = useStageScale()
     return (
-        <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-[#0e1216]">
+        <div
+            className={`fixed inset-0 flex items-center justify-center overflow-hidden font-sans ${colors}`}
+        >
             <div
                 className="shrink-0"
                 style={{ width: STAGE_WIDTH * scale, height: STAGE_HEIGHT * scale }}
             >
                 <div
-                    className="flex origin-top-left flex-col bg-[#0e1216] font-sans text-[#e8ecf0]"
+                    className="flex origin-top-left flex-col justify-between px-16 pt-11 pb-10"
                     style={{
                         width: STAGE_WIDTH,
                         height: STAGE_HEIGHT,
@@ -152,110 +150,136 @@ function Stage({ children }: { children: ReactNode }) {
     )
 }
 
-function Header({ pressNumber, now }: { pressNumber: string | number; now: Date }) {
+function Clock({ now, soft }: { now: Date; soft: string }) {
     return (
-        <header className="flex items-center justify-between border-b border-[#232a32] px-16 py-10">
-            <div className="flex items-baseline gap-5">
-                <span className="text-[40px] font-medium text-[#8b96a3]">Prensa</span>
-                <span className="text-[104px] leading-none font-extrabold">{pressNumber}</span>
-            </div>
-            <div className="flex flex-col items-end gap-1.5">
-                <span className="text-[64px] leading-none font-semibold tabular-nums">
-                    {plantTime(now)}
-                </span>
-                <span className="text-[26px] text-[#8b96a3]">
-                    {plantDate(now)} · Turno {suggestedShift(now)}
-                </span>
-            </div>
-        </header>
+        <div className="flex flex-col items-end gap-1.5">
+            <span className="text-[64px] leading-none font-bold tabular-nums">
+                {plantTime(now)}
+            </span>
+            <span className={`text-[26px] ${soft}`}>
+                {plantDate(now)} · Turno {suggestedShift(now)}
+            </span>
+        </div>
+    )
+}
+
+// While the press produces, a white dot that beats with a ring spreading out of it: something
+// moving on the screen means the press is producing and the screen is up to date. Without the
+// stream the dot stands still, so whoever walks by knows it may be behind
+function LiveDot({ live }: { live: boolean }) {
+    return (
+        <div
+            aria-hidden="true"
+            className="relative flex size-22 shrink-0 items-center justify-center"
+        >
+            {live && (
+                <span className="absolute inset-0 animate-ripple rounded-full border-4 border-white motion-reduce:animate-none" />
+            )}
+            <span
+                className={`size-10 rounded-full bg-white ${live ? "animate-beat motion-reduce:animate-none" : ""}`}
+            />
+        </div>
+    )
+}
+
+function StatusIcon({ status, live }: { status: PressStatus; live: boolean }) {
+    if (status === "producing") return <LiveDot live={live} />
+    const look = looks[status]
+    const Icon = status === "paused" ? PauseIcon : StopIcon
+    return (
+        <div
+            className={`flex size-22 shrink-0 items-center justify-center rounded-full ${look.disc}`}
+        >
+            <Icon aria-hidden="true" className={`size-11 stroke-[2.5] ${look.icon}`} />
+        </div>
+    )
+}
+
+function Part({ part, tag, big }: { part: ScreenPart; tag: string; big: boolean }) {
+    return (
+        <div className="flex min-w-0 flex-col gap-2">
+            <span className={`text-[24px] font-semibold ${tag}`}>
+                {positionNames[part.position]}
+            </span>
+            <span
+                className={`line-clamp-2 leading-[1.1] font-bold ${big ? "text-[64px]" : "text-[56px]"}`}
+            >
+                {part.partNumber.name}
+            </span>
+            <span className="font-mono text-[28px] opacity-85">{part.partNumber.code}</span>
+        </div>
     )
 }
 
 function Fact({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
     return (
-        <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[22px] text-[#8b96a3]">{label}</span>
-            <span className={`truncate text-[36px] font-semibold ${mono ? "font-mono" : ""}`}>
-                {children}
-            </span>
-        </div>
+        <span className="min-w-0 truncate">
+            {label} <strong className={`font-bold ${mono ? "font-mono" : ""}`}>{children}</strong>
+        </span>
     )
 }
 
-function PartCard({ part, tag, big }: { part: ScreenPart; tag: string; big: boolean }) {
-    return (
-        <div className="flex min-w-0 flex-col gap-3.5 rounded-[20px] border border-[#262e37] bg-[#161c22] px-10 py-9">
-            <span className={`text-[26px] font-semibold ${tag}`}>
-                {positionNames[part.position]}
-            </span>
-            <span
-                className={`line-clamp-2 leading-[1.1] font-bold ${big ? "text-[72px]" : "text-[60px]"}`}
-            >
-                {part.partNumber.name}
-            </span>
-            <span className="font-mono text-[32px] text-[#8b96a3]">{part.partNumber.code}</span>
-        </div>
-    )
-}
-
-function Board({ display, now, offline }: { display: Display; now: Date; offline: boolean }) {
+function Board({
+    display,
+    now,
+    live,
+    offline
+}: {
+    display: Display
+    now: Date
+    live: boolean
+    offline: boolean
+}) {
     const look = looks[display.status]
-    const Icon = icons[display.status]
     const { order, lastOrder } = display
     return (
-        <Stage>
-            <Header pressNumber={display.press.number} now={now} />
-
-            <section className={`flex items-center gap-10 px-16 py-11 ${look.band}`}>
-                <div
-                    className={`flex size-32 shrink-0 items-center justify-center rounded-full ${look.disc}`}
-                >
-                    <Icon aria-hidden="true" className={`size-16 stroke-[2.5] ${look.icon}`} />
+        <Stage colors={look.screen}>
+            <header className="flex items-center justify-between gap-10">
+                <div className="flex min-w-0 items-center gap-6">
+                    <StatusIcon status={display.status} live={live && !offline} />
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <span className="text-[64px] leading-none font-extrabold">
+                            {look.title}
+                        </span>
+                        <span className={`truncate text-[28px] ${look.soft}`}>
+                            {statusLine(display, now)}
+                        </span>
+                    </div>
                 </div>
-                <div className="flex flex-col gap-2.5">
-                    <h1
-                        className={`m-0 text-[120px] leading-none font-extrabold tracking-[-2px] ${look.ink}`}
-                    >
-                        {look.title}
-                    </h1>
-                    <p className={`m-0 text-[36px] ${look.soft}`}>{statusLine(display, now)}</p>
-                </div>
-            </section>
+                <Clock now={now} soft={look.soft} />
+            </header>
 
-            <main className="flex min-h-0 flex-1 flex-col gap-6 px-16 py-12">
+            <h1 className="m-0 text-[360px] leading-[0.9] font-black tracking-[-12px] whitespace-nowrap">
+                Prensa {display.press.number}
+            </h1>
+
+            <div className={`border-t-2 pt-8 ${look.line}`}>
                 {order ? (
-                    <>
-                        <p className="m-0 text-[28px] font-semibold text-[#8b96a3]">
-                            {display.status === "producing"
-                                ? "Pieza en producción"
-                                : "Pieza de la orden abierta"}
-                        </p>
-                        <div
-                            className={`grid gap-8 ${order.parts.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
-                        >
-                            {order.parts.map((part) => (
-                                <PartCard
-                                    key={part.position}
-                                    part={part}
-                                    tag={look.tag}
-                                    big={order.parts.length === 1}
-                                />
-                            ))}
-                        </div>
-                    </>
+                    <div
+                        className={`grid gap-12 ${order.parts.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+                    >
+                        {order.parts.map((part) => (
+                            <Part
+                                key={part.position}
+                                part={part}
+                                tag={look.tag}
+                                big={order.parts.length === 1}
+                            />
+                        ))}
+                    </div>
                 ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-                        <p className="m-0 text-[64px] font-bold text-[#aab4bf]">
+                    <div className="flex flex-col gap-2">
+                        <span className="text-[64px] leading-[1.1] font-bold">
                             Esperando orden de producción
-                        </p>
-                        <p className="m-0 text-[30px] text-[#8b96a3]">
+                        </span>
+                        <span className={`text-[28px] ${look.soft}`}>
                             La pantalla cambia sola en cuanto se abra una orden en esta prensa
-                        </p>
+                        </span>
                     </div>
                 )}
-            </main>
+            </div>
 
-            <footer className="flex items-end gap-[72px] border-t border-[#232a32] px-16 py-7">
+            <footer className={`flex items-center gap-16 text-[28px] ${look.soft}`}>
                 {order && (
                     <>
                         <Fact label="Orden">{order.number}</Fact>
@@ -264,7 +288,7 @@ function Board({ display, now, offline }: { display: Display; now: Date; offline
                             {order.lot}
                         </Fact>
                         <Fact label="Última hora">
-                            {order.lastHour === null ? "Sin horas" : hourLabel(order.lastHour)}
+                            {order.lastHour === null ? "sin horas" : hourLabel(order.lastHour)}
                         </Fact>
                     </>
                 )}
@@ -278,7 +302,7 @@ function Board({ display, now, offline }: { display: Display; now: Date; offline
                     </>
                 )}
                 {offline && (
-                    <span className="ml-auto rounded-full bg-[#7f1d1d] px-5 py-2 text-[24px] font-semibold text-[#fecaca]">
+                    <span className="ml-auto shrink-0 rounded-full bg-[#7f1d1d] px-5 py-2 text-[24px] font-semibold text-[#fecaca]">
                         Sin conexión con el servidor · reintentando
                     </span>
                 )}
@@ -311,6 +335,7 @@ const problems: Record<Exclude<PressScreen["kind"], "ok">, { title: string; deta
     }
 }
 
+// Dark, apart from the three statuses, so nobody takes it for one of them
 function Problem({
     pressNumber,
     kind,
@@ -322,12 +347,16 @@ function Problem({
 }) {
     const { title, detail } = problems[kind]
     return (
-        <Stage>
-            <Header pressNumber={pressNumber} now={now} />
-            <main className="flex flex-1 flex-col items-center justify-center gap-6 px-16 text-center">
+        <Stage colors="bg-[#0e1216] text-[#e8ecf0]">
+            <header className="flex items-center justify-between">
+                <span className="text-[96px] leading-none font-black">Prensa {pressNumber}</span>
+                <Clock now={now} soft="text-[#8b96a3]" />
+            </header>
+            <div className="flex flex-col gap-6">
                 <p className="m-0 text-[72px] font-bold text-[#fca5a5]">{title}</p>
                 <p className="m-0 text-[34px] text-[#8b96a3]">{detail}</p>
-            </main>
+            </div>
+            <span />
         </Stage>
     )
 }
@@ -341,7 +370,7 @@ export default function PressDisplay() {
     if (screen.kind === "ok" && screen.display !== lastGood) setLastGood(screen.display)
 
     // Always, even halfway through a load: that one may have started before the change was saved
-    usePressEvents(pressNumber, key, () => void revalidator.revalidate())
+    const live = usePressEvents(pressNumber, key, () => void revalidator.revalidate())
 
     useEffect(() => {
         const clock = setInterval(() => setNow(new Date()), CLOCK_MS)
@@ -354,9 +383,11 @@ export default function PressDisplay() {
         return () => clearInterval(timer)
     }, [revalidator])
 
-    if (screen.kind === "ok") return <Board display={screen.display} now={now} offline={false} />
+    if (screen.kind === "ok") {
+        return <Board display={screen.display} now={now} live={live} offline={false} />
+    }
     if (screen.kind === "offline" && lastGood) {
-        return <Board display={lastGood} now={now} offline />
+        return <Board display={lastGood} now={now} live={false} offline />
     }
     return <Problem pressNumber={pressNumber} kind={screen.kind} now={now} />
 }
