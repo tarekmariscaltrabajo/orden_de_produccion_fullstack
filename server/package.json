@@ -2,7 +2,7 @@
   "name": "orden-de-produccion-api",
   "version": "1.0.0",
   "description": "REST API for the production orders app",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "author": "Tarek Mariscal",
   "type": "commonjs",
   "main": "dist/index.js",

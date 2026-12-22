@@ -219,3 +219,7 @@ Todavía no está montada. Correrá en una PC de la planta, desde una copia apar
 - [ ] **Hacer obligatorias las prensas de un troquel**, cuando todos tengan las suyas.
 - [ ] **Hacer obligatorio el material de un troquel**, cuando todos tengan el suyo.
 - [ ] **Confirmar en planta si una salida guarda el lote que se llevó:** hoy la trazabilidad llega hasta la entrada a existencia y no dice a qué cliente salieron las piezas.
+
+## Derechos de autor
+
+© 2026 Tarek Mariscal. Todos los derechos reservados. Ver [LICENSE](LICENSE).
